@@ -16,19 +16,6 @@ import type {
   StDagValidation,
 } from "./st-dag.ts";
 
-/** Handle 沿所在边的交叉轴位置：数字为 px，百分比/关键字相对边起点 */
-export type HandleOffset = number | `${number}%` | "start" | "center" | "end";
-
-/** Handle 组件参数：边由画布 direction + type 决定，offset 仅调节交叉轴位置 */
-export interface HandleProps {
-  id?: string;
-  type: "source" | "target";
-  /** 沿所在边的交叉轴偏移（锚点居中对齐）；默认 center */
-  offset?: HandleOffset;
-  className?: string;
-  style?: CSSProperties;
-}
-
 /** 自定义节点组件收到的 props */
 export interface StDagNodeProps<T = Record<string, unknown>> {
   id: string;

@@ -12,7 +12,6 @@ export { default as useViewport } from "./hooks/useViewport.ts";
 export { default as useSelection } from "./hooks/useSelection.ts";
 export { default as useNodesInitialized } from "./hooks/useNodesInitialized.ts";
 export { default as useLayoutStatus } from "./hooks/useLayoutStatus.ts";
-export { default as Handle } from "./components/Handle.tsx";
 export { default as DefaultNode } from "./components/Nodes/DefaultNode.tsx";
 export { default as SourceNode } from "./components/Nodes/SourceNode.tsx";
 export { default as TargetNode } from "./components/Nodes/TargetNode.tsx";

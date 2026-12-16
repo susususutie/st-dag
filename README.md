@@ -337,7 +337,7 @@ const nodeTypes: StDagNodeTypes = { card: CardNode };
 
 内置类型 `default` / `source` / `target` 相当于内置的“自定义节点”：边框、背景、内边距、最小尺寸（`80×36`）、文字样式（12px 居中）等默认皮肤直接作用于 wrapper 的类型 class，不引入额外节点内容 class；悬停、聚焦、选中、按下状态也按类型 class 实现；这些类型名视为内置保留名，皮肤不属于公共 API，自定义类型不会命中。内置节点默认皮肤的颜色、圆角与阴影由 `--st-dag-node-*` 变量驱动，可按需在 `.st-dag` 上覆盖。
 
-自定义节点只渲染内部内容与 `Handle`，wrapper 基类不提供默认皮肤和选中/聚焦样式（键盘聚焦时的浏览器默认 outline 如不需要请自行覆盖）。配置了 `width` / `height` 时 wrapper 即最终节点盒，内容需要铺满（例如 `width: 100%; height: 100%; box-sizing: border-box`）；未配置时 wrapper 自动包裹内容。需要响应状态时，可用 `selected` prop，或用 `.st-dag__node--<type>[data-selected="true"]`、`:hover`、`:focus-visible` 等选择器；`--st-dag-node-*` 变量可按需复用。
+自定义节点只渲染内部内容，wrapper 基类不提供默认皮肤和选中/聚焦样式（键盘聚焦时的浏览器默认 outline 如不需要请自行覆盖）。配置了 `width` / `height` 时 wrapper 即最终节点盒，内容需要铺满（例如 `width: 100%; height: 100%; box-sizing: border-box`）；未配置时 wrapper 自动包裹内容。需要响应状态时，可用 `selected` prop，或用 `.st-dag__node--<type>[data-selected="true"]`、`:hover`、`:focus-visible` 等选择器；`--st-dag-node-*` 变量可按需复用。
 
 ## 结构要求
 

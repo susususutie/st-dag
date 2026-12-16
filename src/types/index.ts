@@ -34,8 +34,6 @@ export type {
   StDagSyncLayoutEngine,
 } from "./layout.ts";
 export type {
-  HandleOffset,
-  HandleProps,
   StDagEdgeStates,
   StDagEditResultCode,
   StDagPositionedNode,

@@ -156,7 +156,7 @@
 
 ## 5. 渲染契约
 
-- 节点：React 组件，通过 `nodeTypes` 注册；外层 `NodeWrapper`（`.st-dag__node.st-dag__node--<type>`）即节点盒，负责定位、尺寸、测量（ResizeObserver）、选中/焦点等交互状态暴露；基类 `.st-dag__node` 不附加聚焦/选中样式，状态样式仅做不改盒子尺寸的反馈（outline/box-shadow/border-color，不改 border-width），由节点类型自行实现。内置类型 `default`/`source`/`target` 视为内置自定义节点：默认盒子皮肤（含文字样式，最小尺寸 80×36）与 hover/focus/selected/active 状态直接作用于 wrapper 的类型 class，不额外引入节点内容 class，类型名视为内置保留名；自定义节点只负责内容与 handle，wrapper 不提供默认皮肤，配置 `width`/`height` 时内容需铺满节点盒，未配置时由内容撑开，可通过 wrapper 状态（`data-selected`/`:hover`/`:active`/`:focus-visible`）或 `selected` prop 实现状态样式。测量完成前隐藏。
+- 节点：React 组件，通过 `nodeTypes` 注册；外层 `NodeWrapper`（`.st-dag__node.st-dag__node--<type>`）即节点盒，负责定位、尺寸、测量（ResizeObserver）、选中/焦点等交互状态暴露；基类 `.st-dag__node` 不附加聚焦/选中样式，状态样式仅做不改盒子尺寸的反馈（outline/box-shadow/border-color，不改 border-width），由节点类型自行实现。内置类型 `default`/`source`/`target` 视为内置自定义节点：默认盒子皮肤（含文字样式，最小尺寸 80×36）与 hover/focus/selected/active 状态直接作用于 wrapper 的类型 class，不额外引入节点内容 class，类型名视为内置保留名；自定义节点只负责内容，wrapper 不提供默认皮肤，配置 `width`/`height` 时内容需铺满节点盒，未配置时由内容撑开，可通过 wrapper 状态（`data-selected`/`:hover`/`:active`/`:focus-visible`）或 `selected` prop 实现状态样式。测量完成前隐藏。
 - 边：每条逻辑边独立路由；正交折线；圆角；边样式由 CSS 变量与 `data-edge-id` 定制。
 - 固定视觉：不在 bezier/smoothstep/正交之间切换；圆角与描边由 CSS 变量控制。
 - 重叠策略：共线 overlap 单独统计；当前串并联数据的共享主干属于允许 overlap；crossing 必须为零。
@@ -266,7 +266,7 @@ nodes/edges
    - 边 `d` 使用 SVG user units；若存在 viewBox/transform，用 CTM 映射。
 2. **节点轮廓**
    - 使用节点框架的 border-box；不包含 shadow、toolbar、选中光晕。
-   - 圆角/描边/端口 handle 占用单独定义，纳入净空。
+   - 圆角/描边占用单独定义，纳入净空。
    - 叠加层若可能压边，作为独立 overlay 测试，不混入布局几何。
 3. **路径提取**
    - 主判据使用实际渲染的 `d`，不是只读布局 routes。

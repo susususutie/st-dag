@@ -145,48 +145,12 @@
 }
 
 .st-dag__node {
-  --st-dag-node-border-width: 0px;
   position: absolute;
   top: 0;
   left: 0;
   transform-origin: 0 0;
   pointer-events: auto;
   cursor: pointer;
-}
-
-.st-dag__handle {
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--st-dag-node-background);
-  border: 1px solid var(--st-dag-node-border);
-  box-sizing: border-box;
-}
-
-/* 绝对定位以 padding box 为基准，取负边框宽度让 handle 中心落在外边缘。 */
-.st-dag__handle[data-handle-position="left"] {
-  left: calc(-1 * var(--st-dag-node-border-width));
-  top: 50%;
-  transform: translateX(-50%) translateY(-50%);
-}
-
-.st-dag__handle[data-handle-position="right"] {
-  right: calc(-1 * var(--st-dag-node-border-width));
-  top: 50%;
-  transform: translateX(50%) translateY(-50%);
-}
-
-.st-dag__handle[data-handle-position="top"] {
-  top: calc(-1 * var(--st-dag-node-border-width));
-  left: 50%;
-  transform: translateX(-50%) translateY(-50%);
-}
-
-.st-dag__handle[data-handle-position="bottom"] {
-  bottom: calc(-1 * var(--st-dag-node-border-width));
-  left: 50%;
-  transform: translateX(-50%) translateY(50%);
 }
 
 .st-dag__error,
@@ -236,7 +200,6 @@
 .st-dag__node--default,
 .st-dag__node--source,
 .st-dag__node--target {
-  --st-dag-node-border-width: 1px;
   box-sizing: border-box;
   min-width: 80px;
   min-height: 36px;
@@ -245,7 +208,7 @@
   align-items: center;
   justify-content: center;
   padding: 8px 12px;
-  border: var(--st-dag-node-border-width) solid var(--st-dag-node-border);
+  border: 1px solid var(--st-dag-node-border);
   border-radius: var(--st-dag-node-radius);
   background: var(--st-dag-node-background);
   color: #18181b;

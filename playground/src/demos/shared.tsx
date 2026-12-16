@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Handle } from "st-dag";
 import type { StDagEdge, StDagGraph, StDagNode, StDagNodeProps, StDagNodeTypes } from "st-dag";
 
 type StatusColor = "primary" | "success" | "error" | "warning" | "processing" | "default";
@@ -22,13 +21,11 @@ export function StatusNode({ id, data }: StDagNodeProps) {
 
   return (
     <>
-      <Handle type="target" />
       <div className="title">
         <span className="dot" style={{ backgroundColor: color }} />
         <span className="label">{label}</span>
       </div>
       {desc && <div className="desc">{desc}</div>}
-      <Handle type="source" />
     </>
   );
 }
