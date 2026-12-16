@@ -20,9 +20,7 @@ interface NodeRendererProps {
 const BUILT_IN_NODE_TYPES: Record<string, ComponentType<StDagNodeProps>> = {
   default: DefaultNode,
   source: SourceNode,
-  input: SourceNode,
   target: TargetNode,
-  output: TargetNode,
 };
 
 /** 节点渲染器：选择 nodeTypes 组件后交给 NodeWrapper 定位与测量。 */

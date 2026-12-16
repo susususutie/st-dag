@@ -331,11 +331,13 @@ const nodeTypes: StDagNodeTypes = { card: CardNode };
 <StDag nodes={nodes} edges={edges} nodeTypes={nodeTypes} />;
 ```
 
-未注册 `type` 时使用默认节点，渲染 `data.label`；缺少 `label` 时显示节点 id。节点尺寸由 `ResizeObserver` 测量，也可以直接在节点数据里提供 `width` / `height`。
+未注册 `type` 时使用默认节点，渲染 `data.label`；缺少 `label` 时显示节点 id。节点尺寸由 `ResizeObserver` 测量，也可以直接在节点数据里提供 `width` / `height`；尺寸与测量都以外层 `NodeWrapper`（节点盒）为准。
 
-外层 `NodeWrapper` 统一承载定位与交互状态：class 为 `st-dag__node st-dag__node--<type>`（`type` 缺省为 `default`），并暴露 `data-selected` / `:hover` / `:active` / `:focus-visible`。wrapper 上的状态样式只做不改变盒子尺寸的反馈（如 `outline`、`box-shadow`、`border-color`，不改 `border-width`）。
+外层 `NodeWrapper` 统一承载定位、尺寸与交互状态：class 为 `st-dag__node st-dag__node--<type>`（`type` 缺省为 `default`），并暴露 `data-selected`（`"true"` / `"false"`）、`data-interactive` 以及原生的 `:hover` / `:active` / `:focus-visible`。基类 `.st-dag__node` 不附加任何聚焦、选中样式；状态样式由各类型自行实现（内置类型通过 `st-dag__node--<type>`，自定义节点通过 `selected` prop 或类型选择器）。状态样式只做不改变盒子尺寸的反馈（如 `outline`、`box-shadow`、`border-color`，不改 `border-width`）。
 
-自定义节点只负责自身内容与盒子样式；需要响应状态时，可用 `selected` prop，或用 `.st-dag__node--<type>[data-selected="true"] > ...` 等选择器。内置节点的默认盒子样式作用于 `.st-dag__node--default|source|target > div:not(.st-dag__handle)`，不引入额外 class。
+内置类型 `default` / `source` / `target` 相当于内置的“自定义节点”：边框、背景、内边距、最小尺寸（`80×36`）、文字样式（12px 居中）等默认皮肤直接作用于 wrapper 的类型 class，不引入额外节点内容 class；悬停、聚焦、选中、按下状态也按类型 class 实现；这些类型名视为内置保留名，皮肤不属于公共 API，自定义类型不会命中。内置节点默认皮肤的颜色、圆角与阴影由 `--st-dag-node-*` 变量驱动，可按需在 `.st-dag` 上覆盖。
+
+自定义节点只渲染内部内容与 `Handle`，wrapper 基类不提供默认皮肤和选中/聚焦样式（键盘聚焦时的浏览器默认 outline 如不需要请自行覆盖）。配置了 `width` / `height` 时 wrapper 即最终节点盒，内容需要铺满（例如 `width: 100%; height: 100%; box-sizing: border-box`）；未配置时 wrapper 自动包裹内容。需要响应状态时，可用 `selected` prop，或用 `.st-dag__node--<type>[data-selected="true"]`、`:hover`、`:focus-visible` 等选择器；`--st-dag-node-*` 变量可按需复用。
 
 ## 结构要求
 

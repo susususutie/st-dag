@@ -273,112 +273,52 @@
 
 /* ---------- 节点 ---------- */
 
-.demo-status-node {
+.st-dag__node--status {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 128px;
-  min-height: 40px;
+  flex-direction: column;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 2px;
   padding: 6px 12px;
   border: 1px solid #d4d4d8;
   border-radius: 6px;
   background: #fff;
   white-space: nowrap;
+
+  .title {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 100px;
+
+    .dot {
+      display: block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex: none;
+    }
+    .label {
+      color: #18181b;
+      font-size: 12px;
+    }
+  }
+
+  .desc {
+    color: rgba(0, 0, 0, 0.4);
+    font-size: 12px;
+    height: 14px;
+    line-height: 14px;
+  }
 }
 
-.demo-status-node--selected {
+.st-dag__node--status:hover,
+.st-dag__node--status:focus,
+.st-dag__node--status:focus:active,
+.st-dag__node--status[data-selected="true"] {
   border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
-}
-
-.demo-status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-}
-
-.demo-status-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.demo-status-label {
-  color: #18181b;
-  font-size: 12px;
-}
-
-.demo-status-desc {
-  color: rgba(0, 0, 0, 0.4);
-  font-size: 11px;
-}
-
-.demo-metric-node {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 130px;
-  padding: 8px 12px;
-  border: 1px solid #d4d4d8;
-  border-left: 3px solid #2563eb;
-  border-radius: 6px;
-  background: #fff;
-}
-
-.demo-metric-node--selected {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
-}
-
-.demo-spacing-node {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  padding: 6px 10px;
-  border: 1px solid #d4d4d8;
-  border-radius: 6px;
-  background: #fff;
-  white-space: nowrap;
-}
-
-.demo-spacing-node--selected {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
-}
-
-.demo-spacing-label {
-  color: #18181b;
-  font-size: 12px;
-}
-
-.demo-spacing-note {
-  color: rgba(0, 0, 0, 0.4);
-  font-size: 11px;
-}
-
-.demo-metric-label {
-  color: rgba(0, 0, 0, 0.55);
-  font-size: 11px;
-}
-
-.demo-metric-value {
-  color: #18181b;
-  font-size: 18px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.demo-metric-value small {
-  margin-left: 2px;
-  color: rgba(0, 0, 0, 0.45);
-  font-size: 11px;
-  font-weight: 400;
 }
 
 /* ---------- 编辑示例 ---------- */

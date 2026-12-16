@@ -18,11 +18,13 @@
   --st-dag-edge-stroke-processing: #1677ff;
 
   --st-dag-node-background: #fff;
-  --st-dag-node-border: #d4d4d8;
-  --st-dag-node-border-selected: #2563eb;
+  --st-dag-node-border: #e7e7e7;
+  --st-dag-node-border-hover: #c5c5c5;
+  --st-dag-node-border-selected: #a0a0a0;
   --st-dag-node-radius: 6px;
-  --st-dag-node-shadow:
-    0px 3.54px 4.55px 0px #d4d4d8, 0px 3.54px 4.55px 0px #d4d4d8, 0px 0.51px 1.01px 0px #d4d4d8;
+  --st-dag-node-shadow: 0px 0px 0px 4px #c5c5c5;
+  --st-dag-node-shadow-selected:
+    0px 3.54px 4.55px 0px #c5c5c5, 0px 3.54px 4.55px 0px #c5c5c5, 0px 0.51px 1.01px 0px #c5c5c5;
 
   --st-dag-error-background: #fef2f2;
   --st-dag-error-border: #fecaca;
@@ -51,6 +53,7 @@
   --st-dag-minimap-offset: 16px;
   --st-dag-minimap-shadow: 0 1px 2px rgb(15 23 42 / 8%);
   --st-dag-minimap-empty-color: #71717a;
+
   position: relative;
   width: 100%;
   height: 100%;
@@ -142,49 +145,13 @@
 }
 
 .st-dag__node {
+  --st-dag-node-border-width: 0px;
   position: absolute;
   top: 0;
   left: 0;
   transform-origin: 0 0;
   pointer-events: auto;
   cursor: pointer;
-  outline: none;
-  border-style: none;
-  border-radius: var(--st-dag-node-radius);
-}
-
-/* 交互态样式只做不改盒子尺寸的反馈（outline/box-shadow/border-color）。 */
-.st-dag__node:focus-visible,
-.st-dag__node[data-selected="true"] {
-  box-shadow: var(--st-dag-node-shadow);
-}
-
-/* 内置节点盒子样式按 type 定位到内容 div，不引入额外 class。 */
-.st-dag__node.st-dag__node--default:focus-visible > div:not(.st-dag__handle),
-.st-dag__node.st-dag__node--source:focus-visible > div:not(.st-dag__handle),
-.st-dag__node.st-dag__node--target:focus-visible > div:not(.st-dag__handle),
-.st-dag__node.st-dag__node--default[data-selected="true"] > div:not(.st-dag__handle),
-.st-dag__node.st-dag__node--source[data-selected="true"] > div:not(.st-dag__handle),
-.st-dag__node.st-dag__node--target[data-selected="true"] > div:not(.st-dag__handle) {
-  border-color: var(--st-dag-node-border-selected);
-}
-
-.st-dag__node:is(.st-dag__node--default, .st-dag__node--source, .st-dag__node--target)
-  > div:not(.st-dag__handle) {
-  box-sizing: border-box;
-  min-width: 120px;
-  min-height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 12px;
-  border: 1px solid var(--st-dag-node-border);
-  border-radius: var(--st-dag-node-radius);
-  background: var(--st-dag-node-background);
-  color: #18181b;
-  font-size: 12px;
-  line-height: 1.4;
-  text-align: center;
 }
 
 .st-dag__handle {
@@ -197,31 +164,27 @@
   box-sizing: border-box;
 }
 
-/* .st-dag__node:focus-visible > .st-dag__handle,
-.st-dag__node[data-selected="true"] > .st-dag__handle {
-  border-color: var(--st-dag-node-border-selected);
-} */
-
+/* 绝对定位以 padding box 为基准，取负边框宽度让 handle 中心落在外边缘。 */
 .st-dag__handle[data-handle-position="left"] {
-  left: 0;
+  left: calc(-1 * var(--st-dag-node-border-width));
   top: 50%;
   transform: translateX(-50%) translateY(-50%);
 }
 
 .st-dag__handle[data-handle-position="right"] {
-  right: 0;
+  right: calc(-1 * var(--st-dag-node-border-width));
   top: 50%;
   transform: translateX(50%) translateY(-50%);
 }
 
 .st-dag__handle[data-handle-position="top"] {
-  top: 0;
+  top: calc(-1 * var(--st-dag-node-border-width));
   left: 50%;
   transform: translateX(-50%) translateY(-50%);
 }
 
 .st-dag__handle[data-handle-position="bottom"] {
-  bottom: 0;
+  bottom: calc(-1 * var(--st-dag-node-border-width));
   left: 50%;
   transform: translateX(-50%) translateY(50%);
 }
@@ -266,6 +229,64 @@
 
 .st-dag__error code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ---------- 内置节点 ---------- */
+
+.st-dag__node--default,
+.st-dag__node--source,
+.st-dag__node--target {
+  --st-dag-node-border-width: 1px;
+  box-sizing: border-box;
+  min-width: 80px;
+  min-height: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: var(--st-dag-node-border-width) solid var(--st-dag-node-border);
+  border-radius: var(--st-dag-node-radius);
+  background: var(--st-dag-node-background);
+  color: #18181b;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.st-dag__node--default:hover,
+.st-dag__node--source:hover,
+.st-dag__node--target:hover {
+  border-color: var(--st-dag-node-border-hover);
+}
+
+.st-dag__node--default:focus,
+.st-dag__node--source:focus,
+.st-dag__node--target:focus {
+  outline: none;
+  border-color: var(--st-dag-node-border-hover);
+  box-shadow: var(--st-dag-node-shadow);
+}
+
+.st-dag__node--default:focus-visible,
+.st-dag__node--source:focus-visible,
+.st-dag__node--target:focus-visible {
+  outline: none;
+}
+
+/* 按下时立即切到选中阴影，避免从聚焦环跳到选中阴影。 */
+.st-dag__node--default:focus:active,
+.st-dag__node--source:focus:active,
+.st-dag__node--target:focus:active {
+  box-shadow: var(--st-dag-node-shadow-selected);
+}
+
+.st-dag__node--default[data-selected="true"],
+.st-dag__node--source[data-selected="true"],
+.st-dag__node--target[data-selected="true"] {
+  outline: none;
+  box-shadow: var(--st-dag-node-shadow-selected);
+  border-color: var(--st-dag-node-border-selected);
 }
 
 /* ---------- 附加组件 ---------- */

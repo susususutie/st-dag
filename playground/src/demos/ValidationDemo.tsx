@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StDag, type StDagGraph, type StDagValidation } from "st-dag";
-import { Toolbar, edge, graph, node, sourceNode, targetNode } from "./shared.tsx";
+import { Toolbar, edge, graph, defaultNode, sourceNode, targetNode } from "./shared.tsx";
 
 interface Scenario {
   key: string;
@@ -30,7 +30,12 @@ const SCENARIOS: Scenario[] = [
     label: "有向环",
     expect: "cycle",
     graph: graph(
-      [sourceNode("s", "开始"), node("a", "A"), node("b", "B"), targetNode("t", "结束")],
+      [
+        sourceNode("s", "开始"),
+        defaultNode("a", "A"),
+        defaultNode("b", "B"),
+        targetNode("t", "结束"),
+      ],
       [edge("s", "a"), edge("a", "b"), edge("b", "a"), edge("b", "t")],
     ),
   },
@@ -39,7 +44,7 @@ const SCENARIOS: Scenario[] = [
     label: "非平面（K5）",
     expect: "non-planar",
     graph: graph(
-      K5_IDS.map((id) => node(id, `K5-${id}`)),
+      K5_IDS.map((id) => defaultNode(id, `K5-${id}`)),
       K5_EDGES,
     ),
   },
@@ -49,7 +54,7 @@ const SCENARIOS: Scenario[] = [
     expect: "not-st-planar",
     graph: graph(
       ["s", "a", "b", "c", "d", "t"].map((id) =>
-        id === "s" ? sourceNode(id, "源") : id === "t" ? targetNode(id, "汇") : node(id, id),
+        id === "s" ? sourceNode(id, "源") : id === "t" ? targetNode(id, "汇") : defaultNode(id, id),
       ),
       [
         edge("s", "a"),

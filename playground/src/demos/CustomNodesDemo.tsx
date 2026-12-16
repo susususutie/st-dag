@@ -1,41 +1,20 @@
 import { useState } from "react";
-import { Handle, StDag, type StDagNodeProps, type StDagNodeTypes, type StDagNode } from "st-dag";
-import { STATUS_NODE_TYPES, Toolbar, edge, graph, sourceNode, targetNode } from "./shared.tsx";
-
-/** 指标节点：从 data 读取数值并渲染自定义结构 */
-function MetricNode({ id, data, selected }: StDagNodeProps) {
-  const label = typeof data.label === "string" ? data.label : id;
-  const value = typeof data.value === "number" ? data.value : 0;
-  const unit = typeof data.unit === "string" ? data.unit : "";
-  return (
-    <>
-      <Handle type="target" />
-      <div
-        className={["demo-metric-node", selected ? "demo-metric-node--selected" : ""]
-          .filter(Boolean)
-          .join(" ")}
-      >
-        <span className="demo-metric-label">{label}</span>
-        <span className="demo-metric-value">
-          {value}
-          <small>{unit}</small>
-        </span>
-      </div>
-      <Handle type="source" />
-    </>
-  );
-}
-
-const NODE_TYPES: StDagNodeTypes = {
-  ...STATUS_NODE_TYPES,
-  metric: MetricNode,
-};
+import { StDag, type StDagNode } from "st-dag";
+import {
+  STATUS_NODE_TYPES,
+  Toolbar,
+  edge,
+  graph,
+  sourceNode,
+  statusNode,
+  targetNode,
+} from "./shared.tsx";
 
 const GRAPH = graph(
   [
     sourceNode("s", "采集"),
-    { id: "m1", type: "metric", data: { label: "成功率", value: 99.2, unit: "%" } },
-    { id: "m2", type: "metric", data: { label: "平均耗时", value: 128, unit: "ms" } },
+    statusNode("m1", "处理", "processing"),
+    statusNode("m2", "检测", "warning"),
     targetNode("t", "汇总"),
   ] satisfies StDagNode[],
   [edge("s", "m1"), edge("s", "m2"), edge("m1", "t"), edge("m2", "t")],
@@ -55,7 +34,7 @@ export default function CustomNodesDemo() {
         <StDag
           nodes={GRAPH.nodes}
           edges={GRAPH.edges}
-          nodeTypes={NODE_TYPES}
+          nodeTypes={STATUS_NODE_TYPES}
           fitView
           style={{ height: "100%" }}
           onSelectionChange={setSelected}

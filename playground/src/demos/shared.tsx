@@ -14,7 +14,7 @@ const STATUS_COLORS: Record<StatusColor, string> = {
 };
 
 /** 状态节点：所有 demo 共用的自定义节点实现 */
-export function StatusNode({ id, data, selected }: StDagNodeProps) {
+export function StatusNode({ id, data }: StDagNodeProps) {
   const label = typeof data.label === "string" ? data.label : id;
   const status = typeof data.status === "string" ? data.status : "default";
   const desc = typeof data.desc === "string" ? data.desc : null;
@@ -23,17 +23,11 @@ export function StatusNode({ id, data, selected }: StDagNodeProps) {
   return (
     <>
       <Handle type="target" />
-      <div
-        className={["demo-status-node", selected ? "demo-status-node--selected" : ""]
-          .filter(Boolean)
-          .join(" ")}
-      >
-        <span className="demo-status-dot" style={{ backgroundColor: color }} />
-        <span className="demo-status-copy">
-          <span className="demo-status-label">{label}</span>
-          {desc && <span className="demo-status-desc">{desc}</span>}
-        </span>
+      <div className="title">
+        <span className="dot" style={{ backgroundColor: color }} />
+        <span className="label">{label}</span>
       </div>
+      {desc && <div className="desc">{desc}</div>}
       <Handle type="source" />
     </>
   );
@@ -43,8 +37,12 @@ export const STATUS_NODE_TYPES: StDagNodeTypes = {
   status: StatusNode,
 };
 
-export function node(id: string, label: string, _status?: StatusColor, _desc?: string): StDagNode {
-  return { id, data: { label } };
+export function statusNode(id: string, label: string, status: StatusColor = "default"): StDagNode {
+  return { id, type: "status", data: { status: status, label } };
+}
+
+export function defaultNode(id: string, label: string, width?: number, height?: number): StDagNode {
+  return { id, type: "default", data: { label }, width, height };
 }
 
 export function sourceNode(id: string, label: string): StDagNode {
@@ -79,9 +77,9 @@ export function Hint({ children }: { children: ReactNode }) {
 export const BASIC_GRAPH = graph(
   [
     sourceNode("s", "开始"),
-    node("a", "审批 A"),
-    node("b", "审批 B"),
-    node("c", "汇合"),
+    defaultNode("a", "审批 A"),
+    defaultNode("b", "审批 B"),
+    defaultNode("c", "汇合"),
     targetNode("t", "结束"),
   ],
   [edge("s", "a"), edge("s", "b"), edge("a", "c"), edge("b", "c"), edge("c", "t")],
@@ -103,9 +101,9 @@ export const PORTAL_GRAPH = graph(
 export const EDITING_GRAPH = graph(
   [
     sourceNode("s", "开始"),
-    node("a", "可移动节点"),
-    node("b", "后续"),
-    node("x", "旁路节点"),
+    defaultNode("a", "可移动节点"),
+    defaultNode("b", "后续"),
+    defaultNode("x", "旁路节点"),
     targetNode("t", "结束"),
   ],
   [edge("s", "a"), edge("a", "b"), edge("b", "t"), edge("s", "x"), edge("x", "t")],
@@ -114,12 +112,12 @@ export const EDITING_GRAPH = graph(
 /** 复杂串并联结构：三路并行，其中一路组内串行 */
 export const COMPLEX_NODES: StDagNode[] = [
   sourceNode("Start", "开始"),
-  node("A", "准备"),
-  node("B1", "分支 1"),
-  node("B2-1", "分支 2-1"),
-  node("B2-2", "分支 2-2"),
-  node("B3", "分支 3"),
-  node("C", "汇合"),
+  defaultNode("A", "准备"),
+  defaultNode("B1", "分支 1"),
+  defaultNode("B2-1", "分支 2-1"),
+  defaultNode("B2-2", "分支 2-2"),
+  defaultNode("B3", "分支 3"),
+  defaultNode("C", "汇合"),
   targetNode("End", "结束"),
 ];
 

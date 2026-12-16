@@ -1,45 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Handle,
   StDag,
   type StDagAlign,
   type StDagHandle,
   type StDagJustify,
   type StDagLayoutStatus,
   type StDagNode,
-  type StDagNodeProps,
   type StDagNodeTypes,
 } from "st-dag";
-import { Toolbar, edge } from "./shared.tsx";
+import { Toolbar, edge, defaultNode } from "./shared.tsx";
 
 type SizeMode = "same" | "mixed";
-
-/** 尺寸由节点自身决定：固定 wrapper 宽高，内容填满节点盒 */
-function SpacingNode({ id, data, selected }: StDagNodeProps) {
-  const label = typeof data.label === "string" ? data.label : id;
-  const note = typeof data.note === "string" ? data.note : null;
-  return (
-    <>
-      <Handle type="target" />
-      <div
-        className={["demo-spacing-node", selected ? "demo-spacing-node--selected" : ""]
-          .filter(Boolean)
-          .join(" ")}
-      >
-        <span className="demo-spacing-label">{label}</span>
-        {note && <span className="demo-spacing-note">{note}</span>}
-      </div>
-      <Handle type="source" />
-    </>
-  );
-}
 
 /** 连接点：拓扑上必须是节点，视觉上不渲染内容 */
 function JunctionNode() {
   return null;
 }
 
-const NODE_TYPES: StDagNodeTypes = { spacing: SpacingNode, junction: JunctionNode };
+const NODE_TYPES: StDagNodeTypes = { junction: JunctionNode };
 
 const EDGES = [
   edge("s", "a1"),
@@ -60,16 +38,6 @@ const EDGES = [
   edge("e2", "t"),
 ];
 
-function spacingNode(
-  id: string,
-  label: string,
-  width: number,
-  height: number,
-  note?: string,
-): StDagNode {
-  return { id, type: "spacing", data: { label, note }, width, height };
-}
-
 /** 1×1 连接点：满足 st-planar 拓扑，但不显示卡片 */
 function junctionNode(id: string): StDagNode {
   return { id, type: "junction", data: {}, width: 1, height: 1, interactive: false };
@@ -78,36 +46,36 @@ function junctionNode(id: string): StDagNode {
 /** 全部节点同尺寸，作为对齐基线：3 条奇数分支 + 2 条偶数分支 */
 const SAME_SIZE_NODES: StDagNode[] = [
   { id: "s", type: "source", data: { label: "开始" }, width: 120, height: 40 },
-  spacingNode("a1", "A1", 120, 40),
-  spacingNode("a2", "A2", 120, 40),
-  spacingNode("b1", "B1", 120, 40),
-  spacingNode("b2", "B2", 120, 40),
-  spacingNode("c1", "C1", 120, 40),
-  spacingNode("c2", "C2", 120, 40),
-  spacingNode("c3", "C3", 120, 40),
+  defaultNode("a1", "A1", 120, 40),
+  defaultNode("a2", "A2", 120, 40),
+  defaultNode("b1", "B1", 120, 40),
+  defaultNode("b2", "B2", 120, 40),
+  defaultNode("c1", "C1", 120, 40),
+  defaultNode("c2", "C2", 120, 40),
+  defaultNode("c3", "C3", 120, 40),
   junctionNode("j"),
-  spacingNode("d1", "D1", 120, 40),
-  spacingNode("d2", "D2", 120, 40),
-  spacingNode("e1", "E1", 120, 40),
-  spacingNode("e2", "E2", 120, 40),
+  defaultNode("d1", "D1", 120, 40),
+  defaultNode("d2", "D2", 120, 40),
+  defaultNode("e1", "E1", 120, 40),
+  defaultNode("e2", "E2", 120, 40),
   { id: "t", type: "target", data: { label: "结束" }, width: 120, height: 40 },
 ];
 
 /** 分支长度与节点宽高都不同，用于观察两种对齐的差异 */
 const MIXED_SIZE_NODES: StDagNode[] = [
   { id: "s", type: "source", data: { label: "开始" }, width: 120, height: 40 },
-  spacingNode("a1", "A1", 120, 40),
-  spacingNode("a2", "A2", 150, 200, "高节点"),
-  spacingNode("b1", "B1", 120, 40),
-  spacingNode("b2", "B2", 220, 56, "宽节点"),
-  spacingNode("c1", "C1", 120, 40),
-  spacingNode("c2", "C2", 120, 64, "略高"),
-  spacingNode("c3", "C3", 120, 40),
+  defaultNode("a1", "A1", 220, 66),
+  defaultNode("a2", "A2", 220, 154),
+  defaultNode("b1", "B1", 220, 66),
+  defaultNode("b2", "B2", 220, 110),
+  defaultNode("c1", "C1", 220, 66),
+  defaultNode("c2", "C2", 220, 110),
+  defaultNode("c3", "C3", 220, 66),
   junctionNode("j"),
-  spacingNode("d1", "D1", 180, 48, "宽分支"),
-  spacingNode("d2", "D2", 120, 40),
-  spacingNode("e1", "E1", 140, 72, "高分支"),
-  spacingNode("e2", "E2", 120, 56),
+  defaultNode("d1", "D1", 320, 66),
+  defaultNode("d2", "D2", 220, 66),
+  defaultNode("e1", "E1", 220, 72),
+  defaultNode("e2", "E2", 220, 66),
   { id: "t", type: "target", data: { label: "结束" }, width: 120, height: 40 },
 ];
 
