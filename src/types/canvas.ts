@@ -24,7 +24,7 @@ export interface StDagNodeProps<T = Record<string, unknown>> {
   selected: boolean;
 }
 
-export type StDagNodeTypes = Record<string, ComponentType<StDagNodeProps>>;
+export type StDagNodeTypes = Record<string, ComponentType<StDagNodeProps<any>>>;
 
 /** 逻辑边 id -> 状态名（success/error/warning/processing/primary 或自定义） */
 export type StDagEdgeStates = Record<string, string>;

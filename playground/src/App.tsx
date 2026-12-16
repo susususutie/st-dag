@@ -13,6 +13,7 @@ import MiniMapDemo from "./demos/MiniMapDemo.tsx";
 import NodeToolbarDemo from "./demos/NodeToolbarDemo.tsx";
 import ViewportPortalDemo from "./demos/ViewportPortalDemo.tsx";
 import OverlayPortalDemo from "./demos/OverlayPortalDemo.tsx";
+import OrchestrationDemo from "./demos/OrchestrationDemo.tsx";
 
 interface Scene {
   key: string;
@@ -59,6 +60,10 @@ const SCENES: Array<{ group: string; items: Scene[] }> = [
       { key: "minimap", label: "MiniMap 缩略图", render: <MiniMapDemo /> },
       { key: "node-toolbar", label: "NodeToolbar 节点工具栏", render: <NodeToolbarDemo /> },
     ],
+  },
+  {
+    group: "应用示例",
+    items: [{ key: "orchestration", label: "编排流程", render: <OrchestrationDemo /> }],
   },
 ];
 
