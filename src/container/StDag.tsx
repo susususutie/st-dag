@@ -48,8 +48,6 @@ import {
 
 const DEFAULT_RANK_GAP = 160;
 const DEFAULT_NODE_GAP = 16;
-const DEFAULT_NODE_WIDTH = 160;
-const DEFAULT_NODE_HEIGHT = 40;
 const DEFAULT_MIN_ZOOM = 0.2;
 const DEFAULT_MAX_ZOOM = 2;
 const DEFAULT_FIT_PADDING = 32;
@@ -99,19 +97,23 @@ function sameDimensions(
   return true;
 }
 
-function withFallbackDimensions(
+function configuredDimensions(node: StDagNode): StDagDimensions | undefined {
+  const { width, height } = node;
+  if (typeof width !== "number" || typeof height !== "number") return undefined;
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return undefined;
+  }
+  return { width, height };
+}
+
+function resolveDimensions(
   nodes: StDagNode[],
-  dimensions: ReadonlyMap<string, StDagDimensions>,
+  measured: ReadonlyMap<string, StDagDimensions>,
 ): Map<string, StDagDimensions> {
   const next = new Map<string, StDagDimensions>();
   for (const node of nodes) {
-    next.set(
-      node.id,
-      dimensions.get(node.id) ?? {
-        width: node.width ?? DEFAULT_NODE_WIDTH,
-        height: node.height ?? DEFAULT_NODE_HEIGHT,
-      },
-    );
+    const size = measured.get(node.id) ?? configuredDimensions(node);
+    if (size) next.set(node.id, size);
   }
   return next;
 }
@@ -244,13 +246,14 @@ function StDagInner({
   }, [graph, onInvalidRef, validation]);
 
   const layoutDimensions = useMemo(
-    () => withFallbackDimensions(graph.nodes, dimensions),
+    () => resolveDimensions(graph.nodes, dimensions),
     [dimensions, graph.nodes],
   );
+  const dimensionsReady = graph.nodes.length > 0 && layoutDimensions.size === graph.nodes.length;
   const optionsKey = layoutOptionsKey(direction, rankGap, nodeGap, align, justify);
 
   useEffect(() => {
-    if (!validation.ok) {
+    if (!validation.ok || !dimensionsReady) {
       layoutRequestRef.current += 1;
       setLayout(null);
       setLayoutError(null);
@@ -319,6 +322,7 @@ function StDagInner({
     };
   }, [
     align,
+    dimensionsReady,
     direction,
     graph,
     layoutDimensions,
@@ -372,8 +376,9 @@ function StDagInner({
       ...node,
       position: positions?.get(node.id) ?? { x: 0, y: 0 },
       selected: selectedIdRef.current === node.id,
+      measured: dimensions.get(node.id),
     }));
-  }, []);
+  }, [dimensions]);
 
   const fitViewInternal = useCallback(
     (options: StDagFitViewOptions = {}): boolean => {
@@ -391,10 +396,8 @@ function StDagInner({
       for (const node of active.graph.nodes) {
         const position = active.result.positions.get(node.id);
         if (!position) continue;
-        const size = active.dimensions.get(node.id) ?? {
-          width: node.width ?? DEFAULT_NODE_WIDTH,
-          height: node.height ?? DEFAULT_NODE_HEIGHT,
-        };
+        const size = active.dimensions.get(node.id) ?? configuredDimensions(node);
+        if (!size) return false;
         minX = Math.min(minX, position.x);
         minY = Math.min(minY, position.y);
         maxX = Math.max(maxX, position.x + size.width);
@@ -560,7 +563,15 @@ function StDagInner({
       }
 
       try {
-        const candidateDimensions = withFallbackDimensions(candidate.nodes, layoutDimensions);
+        const candidateDimensions = resolveDimensions(candidate.nodes, dimensions);
+        if (candidateDimensions.size !== candidate.nodes.length) {
+          return {
+            ok: false,
+            code: "layout-failed",
+            reason: "编辑后的图存在未确定尺寸的节点，请先配置 width/height 或等待节点测量完成",
+            validation: candidateValidation,
+          };
+        }
         const result = await engine({
           nodes: candidate.nodes,
           edges: candidate.edges,
@@ -615,10 +626,10 @@ function StDagInner({
     },
     [
       align,
+      checker,
+      dimensions,
       direction,
       engine,
-      checker,
-      layoutDimensions,
       justify,
       nodeGap,
       onGraphChangeRef,
@@ -738,14 +749,19 @@ function StDagInner({
       selectedNodeId: selectedId,
       viewport,
       layoutStatus: layout?.result.status ?? layoutError,
-      nodesInitialized:
-        graph.nodes.length > 0 &&
-        graph.nodes.every(
-          (node) =>
-            dimensions.has(node.id) || (node.width !== undefined && node.height !== undefined),
-        ),
+      nodesInitialized: dimensionsReady,
     });
-  }, [dimensions, getPositionedNodes, graph, layout, layoutError, selectedId, store, viewport]);
+  }, [
+    dimensions,
+    dimensionsReady,
+    getPositionedNodes,
+    graph,
+    layout,
+    layoutError,
+    selectedId,
+    store,
+    viewport,
+  ]);
 
   const contextValue: StDagContextValue = {
     uid,

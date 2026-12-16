@@ -35,10 +35,11 @@ export interface StDagViewport {
   zoom: number;
 }
 
-/** 供 hooks 读取的已定位节点：position 与 selected 由画布同步 */
+/** 供 hooks 读取的已定位节点：position/selected 由画布同步，measured 为 ResizeObserver 实测尺寸 */
 export interface StDagPositionedNode extends StDagNode {
   position: XYPosition;
   selected: boolean;
+  measured?: StDagDimensions;
 }
 
 /** 附加组件的停靠位置；none 表示交由外部容器定位 */

@@ -224,7 +224,7 @@ function NodeNote() {
 </StDag>;
 ```
 
-分组框同理：用 `useNodes()` 取目标节点的 `position`、`width`、`height`，取包围盒后画绝对定位的边框。
+分组框同理：等布局 `certified` 后，用 `useNodes()` 取目标节点，交给 `getNodesBounds(nodes)` 计算包围盒（自动按 `measured ?? width/height` 解析尺寸），再画绝对定位的边框。
 
 ### OverlayPortal
 
@@ -331,7 +331,7 @@ const nodeTypes: StDagNodeTypes = { card: CardNode };
 <StDag nodes={nodes} edges={edges} nodeTypes={nodeTypes} />;
 ```
 
-未注册 `type` 时使用默认节点，渲染 `data.label`；缺少 `label` 时显示节点 id。节点尺寸由 `ResizeObserver` 测量，也可以直接在节点数据里提供 `width` / `height`；尺寸与测量都以外层 `NodeWrapper`（节点盒）为准。
+未注册 `type` 时使用默认节点，渲染 `data.label`；缺少 `label` 时显示节点 id。节点尺寸由 `ResizeObserver` 实测，也可以在节点数据里提供 `width` / `height` 作为固定尺寸；不设默认尺寸，未测量且未配置时节点不参与布局。尺寸与测量都以外层 `NodeWrapper`（节点盒）为准。
 
 外层 `NodeWrapper` 统一承载定位、尺寸与交互状态：class 为 `st-dag__node st-dag__node--<type>`（`type` 缺省为 `default`），并暴露 `data-selected`（`"true"` / `"false"`）、`data-interactive` 以及原生的 `:hover` / `:active` / `:focus-visible`。基类 `.st-dag__node` 不附加任何聚焦、选中样式；状态样式由各类型自行实现（内置类型通过 `st-dag__node--<type>`，自定义节点通过 `selected` prop 或类型选择器）。状态样式只做不改变盒子尺寸的反馈（如 `outline`、`box-shadow`、`border-color`，不改 `border-width`）。
 

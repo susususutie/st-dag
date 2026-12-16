@@ -3,6 +3,7 @@ import {
   Background,
   StDag,
   ViewportPortal,
+  getNodesBounds,
   useLayoutStatus,
   useNode,
   useNodes,
@@ -13,18 +14,20 @@ import { PORTAL_GRAPH, Toolbar } from "./shared.tsx";
 function BranchRegion() {
   const status = useLayoutStatus();
   const nodes = useNodes().filter((node) => node.id === "a" || node.id === "b");
-  if (!status?.certified || nodes.length === 0) return null;
-
+  if (!status?.certified) return null;
+  const bounds = getNodesBounds(nodes);
+  if (!bounds) return null;
   const padding = 16;
-  const left = Math.min(...nodes.map((node) => node.position.x)) - padding;
-  const top = Math.min(...nodes.map((node) => node.position.y)) - padding;
-  const right = Math.max(...nodes.map((node) => node.position.x + (node.width ?? 0))) + padding;
-  const bottom = Math.max(...nodes.map((node) => node.position.y + (node.height ?? 0))) + padding;
 
   return (
     <div
       className="demo-portal-region"
-      style={{ left, top, width: right - left, height: bottom - top }}
+      style={{
+        left: bounds.x - padding,
+        top: bounds.y - padding,
+        width: bounds.width + padding * 2,
+        height: bounds.height + padding * 2,
+      }}
     >
       <span className="demo-portal-region-label">并行分支</span>
     </div>
@@ -35,9 +38,11 @@ function NodeNote() {
   const status = useLayoutStatus();
   const node = useNode("a");
   if (!status?.certified || !node) return null;
+  const rect = getNodesBounds([node]);
+  if (!rect) return null;
 
   return (
-    <div className="demo-portal-note" style={{ left: node.position.x, top: node.position.y - 46 }}>
+    <div className="demo-portal-note" style={{ left: rect.x, top: rect.y - 46 }}>
       审批 A · 节点注释
     </div>
   );
@@ -48,15 +53,14 @@ function WorldAction() {
   const node = useNode("c");
   const dag = useStDag();
   if (!status?.certified || !node) return null;
+  const rect = getNodesBounds([node]);
+  if (!rect) return null;
 
   return (
     <button
       type="button"
       className="demo-portal-world-btn"
-      style={{
-        left: node.position.x + (node.width ?? 0) / 2,
-        top: node.position.y + (node.height ?? 0) + 14,
-      }}
+      style={{ left: rect.x + rect.width / 2, top: rect.y + rect.height + 14 }}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => {
         event.stopPropagation();

@@ -541,6 +541,34 @@ describe("StDag 外部拖入", () => {
   });
 });
 
+describe("StDag 尺寸解析", () => {
+  it("无配置尺寸且未测量时不回退默认值", async () => {
+    const onLayoutStatus = vi.fn();
+    const engine = makeEngine();
+    const { container } = render(
+      <StDag
+        nodes={[
+          { id: "s", type: "source", data: { label: "开始" } },
+          { id: "t", type: "target", data: { label: "结束" } },
+        ]}
+        edges={[{ source: "s", target: "t" }]}
+        layoutEngine={engine}
+        width={800}
+        height={400}
+        onLayoutStatus={onLayoutStatus}
+      />,
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(engine).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-edge-id="s->t"]')).toBeNull();
+    expect(onLayoutStatus).not.toHaveBeenCalledWith(expect.objectContaining({ certified: true }));
+  });
+});
+
 describe("findEdgeIdAt", () => {
   it("从子元素向上查找边 id，无命中返回 null", () => {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");

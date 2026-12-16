@@ -82,14 +82,14 @@ export const BASIC_GRAPH = graph(
   [edge("s", "a"), edge("s", "b"), edge("a", "c"), edge("b", "c"), edge("c", "t")],
 );
 
-/** 画布层示例用的 DAG：显式尺寸，便于图坐标示例精确计算分组框 */
+/** 画布层示例用的 DAG：节点尺寸由内容/测量决定 */
 export const PORTAL_GRAPH = graph(
   [
-    { id: "s", type: "source", data: { label: "开始" }, width: 128, height: 40 },
-    { id: "a", data: { label: "审批 A" }, width: 128, height: 40 },
-    { id: "b", data: { label: "审批 B" }, width: 128, height: 40 },
-    { id: "c", data: { label: "汇合" }, width: 128, height: 40 },
-    { id: "t", type: "target", data: { label: "结束" }, width: 128, height: 40 },
+    sourceNode("s", "开始"),
+    defaultNode("a", "审批 A"),
+    defaultNode("b", "审批 B"),
+    defaultNode("c", "汇合"),
+    targetNode("t", "结束"),
   ],
   [edge("s", "a"), edge("s", "b"), edge("a", "c"), edge("b", "c"), edge("c", "t")],
 );

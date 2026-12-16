@@ -45,11 +45,11 @@ interface PositionedNode {
 function dimensionsOf(input: StDagLayoutInput): Map<string, StDagDimensions> {
   const dimensions = new Map<string, StDagDimensions>();
   for (const node of input.nodes) {
-    const measured = input.dimensions.get(node.id);
-    dimensions.set(node.id, {
-      width: measured?.width ?? node.width ?? 150,
-      height: measured?.height ?? node.height ?? 40,
-    });
+    const size = input.dimensions.get(node.id);
+    if (!size) {
+      throw new Error(`st-dag 布局缺少节点尺寸：${node.id}`);
+    }
+    dimensions.set(node.id, size);
   }
   return dimensions;
 }
@@ -143,8 +143,6 @@ export function createTrunkLayoutEngine(
       direction: trunkDirection,
       align: options.align,
       justify: options.justify,
-      defaultNodeWidth: 150,
-      defaultNodeHeight: 40,
     });
 
     const nodeMap = new Map<string, PositionedNode>();

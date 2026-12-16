@@ -47,14 +47,15 @@ export function layoutTrunk(
     direction = "horizontal",
     align = "center",
     justify = "start",
-    defaultNodeWidth = 150,
-    defaultNodeHeight = 40,
   } = opts;
   const normalized = steps;
 
   const result = new Map<string, XYPosition>();
-  const dim = (id: string): Dim =>
-    dims.get(id) ?? { width: defaultNodeWidth, height: defaultNodeHeight };
+  const dim = (id: string): Dim => {
+    const size = dims.get(id);
+    if (!size) throw new Error(`layoutTrunk: 缺少节点尺寸 ${id}`);
+    return size;
+  };
 
   const mainSize = (size: Dim) => (direction === "horizontal" ? size.width : size.height);
   const crossSize = (size: Dim) => (direction === "horizontal" ? size.height : size.width);
@@ -170,8 +171,6 @@ export function layoutTrunk(
 export function getNodesBounds(
   positions: Map<string, XYPosition>,
   dims: Map<string, Dim>,
-  defaultNodeWidth = 150,
-  defaultNodeHeight = 40,
 ): { x: number; y: number; width: number; height: number } | null {
   if (positions.size === 0) return null;
   let minX = Infinity;
@@ -179,7 +178,8 @@ export function getNodesBounds(
   let maxX = -Infinity;
   let maxY = -Infinity;
   for (const [id, pos] of positions) {
-    const d = dims.get(id) ?? { width: defaultNodeWidth, height: defaultNodeHeight };
+    const d = dims.get(id);
+    if (!d) throw new Error(`getNodesBounds: 缺少节点尺寸 ${id}`);
     minX = Math.min(minX, pos.x);
     minY = Math.min(minY, pos.y);
     maxX = Math.max(maxX, pos.x + d.width);

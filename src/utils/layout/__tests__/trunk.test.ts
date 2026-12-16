@@ -4,6 +4,8 @@ import type { LayoutStep } from "../structure.ts";
 import type { XYPosition } from "../../../types/general.ts";
 
 const DIMS = new Map<string, { width: number; height: number }>([
+  ["s", { width: 150, height: 40 }],
+  ["t", { width: 150, height: 40 }],
   ["a", { width: 100, height: 40 }],
   ["b", { width: 100, height: 40 }],
   ["c", { width: 100, height: 40 }],
