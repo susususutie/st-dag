@@ -45,23 +45,38 @@ export interface StDagPositionedNode extends StDagNode {
 /** 附加组件的停靠位置；none 表示交由外部容器定位 */
 export type StDagPanelPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right" | "none";
 
-/** 当前认证布局的只读快照，供 MiniMap 等附加组件读取 */
+/** 当前认证布局的只读快照，供 MiniMap、边锚定浮层等读取 */
 export interface StDagLayoutSnapshot {
   graph: StDagGraph;
   positions: ReadonlyMap<string, XYPosition>;
   dimensions: ReadonlyMap<string, StDagDimensions>;
+  /** 逻辑边 id -> 正交路由折点 */
+  edgeRoutes: ReadonlyMap<string, XYPosition[]>;
 }
 
 export interface StDagFitViewOptions {
   padding?: number;
 }
 
-/** 外部拖入节点时传给 onExternalDrop 的上下文 */
-export interface StDagExternalDropParams {
-  /** 命中的逻辑边 id；由事件目标的 [data-edge-id] 祖先推导 */
-  edgeId: string;
-  dataTransfer: DataTransfer;
-  event: DragEvent;
+export interface StDagInsertionSiteOptions {
+  /** 目标标记直径（图坐标像素），间距或可用线段不足的目标会被省略；默认 24 */
+  markerSize?: number;
+}
+
+/** 可拖入新节点的位置：拆单条边，或插在扇出点后/扇入点前 */
+export type StDagInsertionSite =
+  | { kind: "edge"; edgeId: string; point: XYPosition }
+  | {
+      kind: "node-out" | "node-in";
+      nodeId: string;
+      point: XYPosition;
+      /** 该操作会影响的逻辑边 id */
+      edgeIds: string[];
+    };
+
+export interface StDagInsertionSitesInput {
+  graph: StDagGraph;
+  edgeRoutes: ReadonlyMap<string, XYPosition[]>;
 }
 
 /**
@@ -111,10 +126,6 @@ export interface StDagProps {
   onLayoutStatus?: (status: StDagLayoutStatus) => void;
   onSelectionChange?: (nodeId: string | null) => void;
   onGraphChange?: (graph: StDagGraph) => void;
-  /** 外部拖入节点；返回 null 取消，返回节点后走插入边事务（校验/布局/回滚） */
-  onExternalDrop?: (
-    params: StDagExternalDropParams,
-  ) => StDagNode | null | Promise<StDagNode | null>;
   ref?: Ref<StDagHandle>;
 }
 
@@ -125,7 +136,9 @@ export type StDagEditFailureCode =
   | "self-loop"
   | "duplicate-edge"
   | "not-chain-node"
-  | "incident-edge";
+  | "incident-edge"
+  | "no-outgoing-edge"
+  | "no-incoming-edge";
 
 export interface StDagEditSuccess {
   ok: true;
@@ -179,6 +192,10 @@ export interface StDagHandle {
   getLayoutSnapshot: () => StDagLayoutSnapshot | null;
   /** 将节点插入到指定边；候选图校验或布局失败时回滚 */
   insertNodeOnEdge: (edgeId: string, node: StDagNode) => Promise<StDagEditResult>;
+  /** 在节点扇出点后插入节点，拆开该节点全部出边；候选图校验或布局失败时回滚 */
+  insertNodeAfterNode: (nodeId: string, node: StDagNode) => Promise<StDagEditResult>;
+  /** 在节点扇入点前插入节点，拆开该节点全部入边；候选图校验或布局失败时回滚 */
+  insertNodeBeforeNode: (nodeId: string, node: StDagNode) => Promise<StDagEditResult>;
   /** 将链式节点移动到指定边；候选图校验或布局失败时回滚 */
   moveNodeToEdge: (nodeId: string, edgeId: string) => Promise<StDagEditResult>;
 }

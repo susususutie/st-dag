@@ -85,6 +85,10 @@ describe("StDag 附加组件集成", () => {
     const snapshot = ref.current?.getLayoutSnapshot();
     expect(snapshot?.positions.get("a")).toEqual({ x: 200, y: 0 });
     expect(snapshot?.dimensions.get("a")).toEqual({ width: 100, height: 40 });
+    expect(snapshot?.edgeRoutes.get("s->a")).toEqual([
+      { x: 0, y: 20 },
+      { x: 100, y: 20 },
+    ]);
 
     await waitFor(() => expect(screen.getByTestId("st-dag-context-probe").textContent).toBe("1|3"));
     await waitFor(() =>

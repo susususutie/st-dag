@@ -13,7 +13,6 @@ interface EdgeRendererProps {
   routes: ReadonlyMap<string, XYPosition[]>;
   edgeStates?: Record<string, string>;
   structuralRoutes?: XYPosition[][];
-  dropTargetEdgeId: string | null;
 }
 
 interface RenderableEdge {
@@ -28,7 +27,6 @@ export default function EdgeRenderer({
   routes,
   edgeStates,
   structuralRoutes,
-  dropTargetEdgeId,
 }: EdgeRendererProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
@@ -68,7 +66,6 @@ export default function EdgeRenderer({
           edge={edge}
           points={points}
           state={edgeStates?.[id] ?? "default"}
-          dropTarget={dropTargetEdgeId === id}
         />
       ))}
     </svg>

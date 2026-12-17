@@ -5,7 +5,7 @@
 - 内置平面性检查与 `G + (s, t)` 可平面校验
 - 分层正交布局，输出节点坐标、边路由、端口与几何指标
 - 固定正交连线、圆角、平移缩放、fitView、节点选择
-- 外部拖入插入、链式节点移动、失败回滚
+- 实例方法拆边插入、扇出/扇入组插入、链式节点移动与失败回滚；`getInsertionSites` 基于布局快照计算插入目标，拖拽与目标渲染由业务实现
 - 内置串并联布局分解，渲染效果与旧版流程画布的中央主干/分叉汇合一致
 
 ## 安装
@@ -127,16 +127,18 @@ ref.current?.getGraph();
 ref.current?.getLayoutStatus();
 ```
 
-| 方法                             | 说明                                      |
-| -------------------------------- | ----------------------------------------- |
-| `fitView(options?)`              | 适配当前认证布局                          |
-| `zoomIn()` / `zoomOut()`         | 围绕画布中心缩放                          |
-| `getViewport()`                  | 读取 `{ x, y, zoom }`                     |
-| `getGraph()`                     | 读取当前节点与边                          |
-| `getLayoutStatus()`              | 读取最近一次布局认证状态                  |
-| `getLayoutSnapshot()`            | 读取认证布局的 graph/positions/dimensions |
-| `insertNodeOnEdge(edgeId, node)` | 拆边插入节点，返回编辑事务结果            |
-| `moveNodeToEdge(nodeId, edgeId)` | 移动链式节点到目标边                      |
+| 方法                                 | 说明                                                 |
+| ------------------------------------ | ---------------------------------------------------- |
+| `fitView(options?)`                  | 适配当前认证布局                                     |
+| `zoomIn()` / `zoomOut()`             | 围绕画布中心缩放                                     |
+| `getViewport()`                      | 读取 `{ x, y, zoom }`                                |
+| `getGraph()`                         | 读取当前节点与边                                     |
+| `getLayoutStatus()`                  | 读取最近一次布局认证状态                             |
+| `getLayoutSnapshot()`                | 读取认证布局的 graph/positions/dimensions/edgeRoutes |
+| `insertNodeOnEdge(edgeId, node)`     | 拆边插入节点，返回编辑事务结果                       |
+| `insertNodeAfterNode(nodeId, node)`  | 在节点扇出点后插入节点，拆开全部出边                 |
+| `insertNodeBeforeNode(nodeId, node)` | 在节点扇入点前插入节点，拆开全部入边                 |
+| `moveNodeToEdge(nodeId, edgeId)`     | 移动链式节点到目标边                                 |
 
 ## 编辑事务
 
@@ -153,24 +155,24 @@ if (!result?.ok) {
 }
 ```
 
-`moveNodeToEdge` 只允许入度 = 出度 = 1 的链式节点；源、汇与分支节点会被拒绝。
+`insertNodeAfterNode` 拆开节点全部出边生成 `node → new → 原后继`；`insertNodeBeforeNode` 拆开全部入边生成 `原前驱 → new → node`。`moveNodeToEdge` 只允许入度 = 出度 = 1 的链式节点；源、汇与分支节点会被拒绝。
 
-### 外部拖入
+### 拖拽与插入目标
 
-`onExternalDrop` 在 drop 命中边时调用。返回节点后，画布执行插入事务；返回 `null` 取消。
+画布不内建拖拽协议或 drop 命中，也不允许业务绕过事务直接写入图状态。业务自行监听 DOM 拖拽事件，用 `getInsertionSites(snapshot)` 计算可用的“+”目标位置，再用 `ViewportPortal` / `OverlayPortal` 渲染；drop 后按目标类型调用 `insertNodeOnEdge` / `insertNodeAfterNode` / `insertNodeBeforeNode` 走画布编辑事务。
 
 ```tsx
-<StDag
-  defaultNodes={nodes}
-  defaultEdges={edges}
-  onExternalDrop={({ edgeId, dataTransfer }) => {
-    if (dataTransfer.getData("text/plain") !== "new-node") return null;
-    return { id: `node-${Date.now()}`, data: { label: "拖入节点" } };
-  }}
-/>
+const snapshot = ref.current?.getLayoutSnapshot();
+if (!snapshot) return;
+
+// 边目标位于独占子段中点；node-out / node-in 端口位于扇出/扇入公共干线中点
+const sites = getInsertionSites(snapshot); // 默认 markerSize=24，可传 { markerSize }
+
+// 渲染与规则过滤由业务负责；落点后调用对应 handle 方法
+const result = await ref.current?.insertNodeOnEdge(site.edgeId, node);
 ```
 
-只有落在边的透明命中路径上才会触发插入；节点 id 重复、拆边后产生重复边或自环时自动回滚。
+`getInsertionSites` 会自动省略无法定位（无独占子段/公共干线）、可用长度不足或与其他目标间距小于 `markerSize` 的目标，结果携带端口受影响的 `edgeIds` 方便高亮。节点 id 重复、候选图非法或布局失败时事务自动回滚。playground 的“外部插入与链式移动”示例演示了完整拖拽流程。
 
 ## 附加组件
 

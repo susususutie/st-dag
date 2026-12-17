@@ -37,7 +37,13 @@ export type {
   NodeToolbarPosition,
   NodeToolbarProps,
 } from "./additional-components/NodeToolbar.tsx";
-export { insertNodeOnEdge, moveNodeToEdge } from "./utils/editing.ts";
+export {
+  insertNodeAfterNode,
+  insertNodeBeforeNode,
+  insertNodeOnEdge,
+  moveNodeToEdge,
+} from "./utils/editing.ts";
+export { getInsertionSites } from "./utils/insertion-sites.ts";
 export { getNodesBounds } from "./utils/nodes.ts";
 export type { NodesBounds } from "./utils/nodes.ts";
 export { createStDagLayoutEngine, stDagLayoutEngine } from "./utils/layout/default.ts";

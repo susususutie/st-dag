@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { StDagEdge, StDagNode } from "../../types/st-dag.ts";
-import { insertNodeOnEdge, moveNodeToEdge } from "../editing.ts";
+import {
+  insertNodeAfterNode,
+  insertNodeBeforeNode,
+  insertNodeOnEdge,
+  moveNodeToEdge,
+} from "../editing.ts";
 import type { StDagEditOutcome } from "../../types/canvas.ts";
 
 function makeGraph(nodes: string[], edges: Array<[string, string]>) {
@@ -69,6 +74,70 @@ describe("insertNodeOnEdge", () => {
     const outcome = insertNodeOnEdge(graph.nodes, graph.edges, "missing", { id: "x" });
 
     expect(expectFailure(outcome).code).toBe("edge-not-found");
+  });
+});
+
+describe("insertNodeAfterNode", () => {
+  const graph = makeGraph(
+    ["s", "a", "b", "c", "t"],
+    [
+      ["s", "a"],
+      ["a", "b"],
+      ["a", "c"],
+      ["b", "t"],
+      ["c", "t"],
+    ],
+  );
+
+  it("拆开节点全部出边：a->x->原后继", () => {
+    const outcome = insertNodeAfterNode(graph.nodes, graph.edges, "a", { id: "x" });
+    if (!outcome.ok) throw new Error(outcome.message);
+
+    expect(edgePairs(outcome.edges)).toEqual(["a->x", "b->t", "c->t", "s->a", "x->b", "x->c"]);
+  });
+
+  it("拒绝重复节点 id、不存在的节点与无出边节点", () => {
+    expect(
+      expectFailure(insertNodeAfterNode(graph.nodes, graph.edges, "a", { id: "b" })).code,
+    ).toBe("duplicate-node-id");
+    expect(
+      expectFailure(insertNodeAfterNode(graph.nodes, graph.edges, "missing", { id: "x" })).code,
+    ).toBe("node-not-found");
+    expect(
+      expectFailure(insertNodeAfterNode(graph.nodes, graph.edges, "t", { id: "x" })).code,
+    ).toBe("no-outgoing-edge");
+  });
+});
+
+describe("insertNodeBeforeNode", () => {
+  const graph = makeGraph(
+    ["s", "a", "b", "c", "t"],
+    [
+      ["s", "a"],
+      ["s", "b"],
+      ["a", "c"],
+      ["b", "c"],
+      ["c", "t"],
+    ],
+  );
+
+  it("拆开节点全部入边：原前驱->x->c", () => {
+    const outcome = insertNodeBeforeNode(graph.nodes, graph.edges, "c", { id: "x" });
+    if (!outcome.ok) throw new Error(outcome.message);
+
+    expect(edgePairs(outcome.edges)).toEqual(["a->x", "b->x", "c->t", "s->a", "s->b", "x->c"]);
+  });
+
+  it("拒绝重复节点 id、不存在的节点与无入边节点", () => {
+    expect(
+      expectFailure(insertNodeBeforeNode(graph.nodes, graph.edges, "c", { id: "a" })).code,
+    ).toBe("duplicate-node-id");
+    expect(
+      expectFailure(insertNodeBeforeNode(graph.nodes, graph.edges, "missing", { id: "x" })).code,
+    ).toBe("node-not-found");
+    expect(
+      expectFailure(insertNodeBeforeNode(graph.nodes, graph.edges, "s", { id: "x" })).code,
+    ).toBe("no-incoming-edge");
   });
 });
 

@@ -51,6 +51,8 @@ export default class StDagStore {
       getLayoutStatus: () => requireInstance().getLayoutStatus(),
       getLayoutSnapshot: () => requireInstance().getLayoutSnapshot(),
       insertNodeOnEdge: (edgeId, node) => requireInstance().insertNodeOnEdge(edgeId, node),
+      insertNodeAfterNode: (nodeId, node) => requireInstance().insertNodeAfterNode(nodeId, node),
+      insertNodeBeforeNode: (nodeId, node) => requireInstance().insertNodeBeforeNode(nodeId, node),
       moveNodeToEdge: (nodeId, edgeId) => requireInstance().moveNodeToEdge(nodeId, edgeId),
     };
   }

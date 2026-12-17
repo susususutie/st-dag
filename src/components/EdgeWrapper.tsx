@@ -7,11 +7,10 @@ export interface EdgeWrapperProps {
   edge: StDagEdge;
   points: XYPosition[];
   state: string;
-  dropTarget: boolean;
 }
 
 /** 单条边：可见路径 + 透明加宽命中区。 */
-export default function EdgeWrapper({ id, edge, points, state, dropTarget }: EdgeWrapperProps) {
+export default function EdgeWrapper({ id, edge, points, state }: EdgeWrapperProps) {
   const path = getRoundedPath(points);
   return (
     <g
@@ -20,7 +19,6 @@ export default function EdgeWrapper({ id, edge, points, state, dropTarget }: Edg
       data-edge-source={edge.source}
       data-edge-target={edge.target}
       data-edge-state={state}
-      data-drop-target={dropTarget ? "true" : undefined}
     >
       <path className="st-dag__edge-path" d={path} />
       <path className="st-dag__edge-interaction" d={path} />

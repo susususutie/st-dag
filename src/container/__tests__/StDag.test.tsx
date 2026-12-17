@@ -6,7 +6,7 @@ import type { StDagLayoutInput, StDagLayoutResult, StDagLayoutStatus } from "../
 import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st-dag.ts";
 import { findEdgeIdAt } from "../../utils/edge-hit.ts";
 import StDag from "../StDag.tsx";
-import type { StDagHandle, StDagEditResult, StDagExternalDropParams } from "../../types/canvas.ts";
+import type { StDagHandle, StDagEditResult } from "../../types/canvas.ts";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 
@@ -337,6 +337,82 @@ describe("StDag 校验与错误态", () => {
 });
 
 describe("StDag 编辑事务", () => {
+  it("扇出/扇入组插入走事务方法并更新图", async () => {
+    const ref = createRef<StDagHandle>();
+    const engine = makeEngine();
+    const { container } = render(
+      <StDag
+        ref={ref}
+        nodes={nodes}
+        edges={edges}
+        layoutEngine={engine}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector('[data-edge-id="s->a"]')).toBeTruthy());
+
+    let after: StDagEditResult | undefined;
+    await act(async () => {
+      after = await ref.current?.insertNodeAfterNode("s", { id: "x", width: 100, height: 40 });
+    });
+    expect(after?.ok).toBe(true);
+    expect(
+      ref.current
+        ?.getGraph()
+        .edges.map((edge) => `${edge.source}->${edge.target}`)
+        .sort(),
+    ).toEqual(["a->t", "s->x", "x->a"]);
+
+    let before: StDagEditResult | undefined;
+    await act(async () => {
+      before = await ref.current?.insertNodeBeforeNode("t", { id: "y", width: 100, height: 40 });
+    });
+    expect(before?.ok).toBe(true);
+    expect(
+      ref.current
+        ?.getGraph()
+        .edges.map((edge) => `${edge.source}->${edge.target}`)
+        .sort(),
+    ).toEqual(["a->y", "s->x", "x->a", "y->t"]);
+
+    let duplicate: StDagEditResult | undefined;
+    await act(async () => {
+      duplicate = await ref.current?.insertNodeAfterNode("s", { id: "x", width: 100, height: 40 });
+    });
+    expect(duplicate?.ok).toBe(false);
+    if (duplicate && !duplicate.ok) expect(duplicate.code).toBe("duplicate-node-id");
+  });
+
+  it("组插入候选图非法时回滚", async () => {
+    const ref = createRef<StDagHandle>();
+    const strictPlanarity: PlanarityChecker = {
+      test: (vertices) => ({ planar: vertices.length <= 3 }),
+    };
+    const { container } = render(
+      <StDag
+        ref={ref}
+        nodes={nodes}
+        edges={edges}
+        layoutEngine={makeEngine()}
+        planarity={strictPlanarity}
+        width={800}
+        height={400}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector('[data-edge-id="s->a"]')).toBeTruthy());
+
+    let rollback: StDagEditResult | undefined;
+    await act(async () => {
+      rollback = await ref.current?.insertNodeAfterNode("s", { id: "x", width: 100, height: 40 });
+    });
+    expect(rollback?.ok).toBe(false);
+    if (rollback && !rollback.ok) expect(rollback.code).toBe("invalid-graph");
+    expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "a", "t"]);
+    expect(container.querySelector('[data-node-id="x"]')).toBeNull();
+  });
+
   it("提交插入/移动，并在候选图非法时回滚", async () => {
     const ref = createRef<StDagHandle>();
     const engine = makeEngine();
@@ -412,132 +488,6 @@ describe("StDag 编辑事务", () => {
     if (rollback && !rollback.ok) expect(rollback.code).toBe("invalid-graph");
     expect(rejectedRef.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "a", "t"]);
     expect(rejected.container.querySelector('[data-node-id="y"]')).toBeNull();
-  });
-});
-
-describe("StDag 外部拖入", () => {
-  it("dragOver 高亮目标边，drop 后调用 onExternalDrop 并插入节点", async () => {
-    const ref = createRef<StDagHandle>();
-    const engine = makeEngine();
-    const dataTransfer = { dropEffect: "none" } as unknown as DataTransfer;
-    const droppedNode: StDagNode = {
-      id: "x",
-      data: { label: "拖入" },
-      width: 100,
-      height: 40,
-    };
-    const onExternalDrop = vi.fn(
-      async (_params: StDagExternalDropParams): Promise<StDagNode | null> => droppedNode,
-    );
-    const { container } = render(
-      <StDag
-        ref={ref}
-        nodes={nodes}
-        edges={edges}
-        layoutEngine={engine}
-        planarity={alwaysPlanar}
-        width={800}
-        height={400}
-        onExternalDrop={onExternalDrop}
-      />,
-    );
-
-    await waitFor(() => expect(container.querySelector('[data-edge-id="a->t"]')).toBeTruthy());
-    const edge = container.querySelector<SVGGElement>('[data-edge-id="a->t"]');
-    const hit = edge?.querySelector(".st-dag__edge-interaction");
-    if (!edge || !hit) throw new Error("缺少目标边命中路径");
-
-    fireEvent.dragOver(hit, { dataTransfer });
-    await waitFor(() => expect(edge.getAttribute("data-drop-target")).toBe("true"));
-
-    fireEvent.dragLeave(hit);
-    await waitFor(() => expect(edge.getAttribute("data-drop-target")).toBeNull());
-
-    fireEvent.drop(hit, { dataTransfer });
-    await waitFor(() => expect(onExternalDrop).toHaveBeenCalledTimes(1));
-    const params = onExternalDrop.mock.calls[0][0];
-    expect(params.edgeId).toBe("a->t");
-    expect(params.dataTransfer).toBe(dataTransfer);
-    expect(params.event).toBeInstanceOf(Event);
-
-    await waitFor(() =>
-      expect(ref.current?.getGraph().nodes.some((node) => node.id === "x")).toBe(true),
-    );
-    expect(ref.current?.getGraph().edges.map((edge) => `${edge.source}->${edge.target}`)).toEqual([
-      "s->a",
-      "a->x",
-      "x->t",
-    ]);
-    expect(engine).toHaveBeenCalledTimes(2);
-  });
-
-  it("onExternalDrop 返回 null 取消编辑，非边目标被忽略", async () => {
-    const ref = createRef<StDagHandle>();
-    const engine = makeEngine();
-    const dataTransfer = { dropEffect: "none" } as unknown as DataTransfer;
-    const onExternalDrop = vi.fn((_params: StDagExternalDropParams) => null);
-    const { container } = render(
-      <StDag
-        ref={ref}
-        nodes={nodes}
-        edges={edges}
-        layoutEngine={engine}
-        planarity={alwaysPlanar}
-        width={800}
-        height={400}
-        onExternalDrop={onExternalDrop}
-      />,
-    );
-
-    await waitFor(() => expect(container.querySelector('[data-edge-id="a->t"]')).toBeTruthy());
-    const hit = container.querySelector('[data-edge-id="a->t"] .st-dag__edge-interaction');
-    if (!hit) throw new Error("缺少目标边命中路径");
-
-    fireEvent.drop(hit, { dataTransfer });
-    await waitFor(() => expect(onExternalDrop).toHaveBeenCalledTimes(1));
-    expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "a", "t"]);
-    expect(engine).toHaveBeenCalledTimes(1);
-
-    fireEvent.drop(screen.getByTestId("st-dag"), { dataTransfer });
-    expect(onExternalDrop).toHaveBeenCalledTimes(1);
-  });
-
-  it("拖入节点导致候选图非法时回滚", async () => {
-    const ref = createRef<StDagHandle>();
-    const engine = makeEngine();
-    const dataTransfer = { dropEffect: "none" } as unknown as DataTransfer;
-    const onInvalid = vi.fn();
-    const strictPlanarity: PlanarityChecker = {
-      test: (vertices) => ({ planar: vertices.length <= 3 }),
-    };
-    const onExternalDrop = vi.fn((_params: StDagExternalDropParams): StDagNode => ({
-      id: "x",
-      width: 100,
-      height: 40,
-    }));
-    const { container } = render(
-      <StDag
-        ref={ref}
-        nodes={nodes}
-        edges={edges}
-        layoutEngine={engine}
-        planarity={strictPlanarity}
-        width={800}
-        height={400}
-        onInvalid={onInvalid}
-        onExternalDrop={onExternalDrop}
-      />,
-    );
-
-    await waitFor(() => expect(container.querySelector('[data-edge-id="a->t"]')).toBeTruthy());
-    const hit = container.querySelector('[data-edge-id="a->t"] .st-dag__edge-interaction');
-    if (!hit) throw new Error("缺少目标边命中路径");
-
-    fireEvent.drop(hit, { dataTransfer });
-    await waitFor(() => expect(onInvalid).toHaveBeenCalled());
-    expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "a", "t"]);
-    expect(container.querySelector('[data-node-id="x"]')).toBeNull();
-    expect(engine).toHaveBeenCalledTimes(1);
   });
 });
 

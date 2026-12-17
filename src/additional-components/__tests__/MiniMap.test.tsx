@@ -8,6 +8,7 @@ import { makeContextValue, withContext } from "./context-fixture.tsx";
 afterEach(cleanup);
 
 const snapshot: StDagLayoutSnapshot = {
+  edgeRoutes: new Map(),
   graph: {
     nodes: [{ id: "a" }, { id: "b" }],
     edges: [],

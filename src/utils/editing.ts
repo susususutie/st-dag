@@ -73,6 +73,74 @@ export function insertNodeOnEdge(
   };
 }
 
+/**
+ * 在节点扇出点后插入节点：拆开该节点全部出边，改为 nodeId->new->原后继。
+ *
+ * shortcut: 重连出的边使用默认 id、不继承原边 data，与 insertNodeOnEdge 保持一致。
+ */
+export function insertNodeAfterNode(
+  nodes: StDagNode[],
+  edges: StDagEdge[],
+  nodeId: string,
+  node: StDagNode,
+): StDagEditOutcome {
+  if (nodes.some((item) => item.id === node.id)) {
+    return failure("duplicate-node-id", `节点 id "${node.id}" 已存在`);
+  }
+  if (!nodes.some((item) => item.id === nodeId)) {
+    return failure("node-not-found", `找不到节点 "${nodeId}"`);
+  }
+  const outgoing = edges.filter((edge) => edge.source === nodeId);
+  if (outgoing.length === 0) {
+    return failure("no-outgoing-edge", `节点 "${nodeId}" 没有出边，不能在扇出后插入`);
+  }
+
+  const remaining = edges.filter((edge) => edge.source !== nodeId);
+  return {
+    ok: true,
+    nodes: [...nodes, node],
+    edges: [
+      ...remaining,
+      { source: nodeId, target: node.id },
+      ...outgoing.map((edge) => ({ source: node.id, target: edge.target })),
+    ],
+  };
+}
+
+/**
+ * 在节点扇入点前插入节点：拆开该节点全部入边，改为原前驱->new->nodeId。
+ *
+ * shortcut: 重连出的边使用默认 id、不继承原边 data，与 insertNodeOnEdge 保持一致。
+ */
+export function insertNodeBeforeNode(
+  nodes: StDagNode[],
+  edges: StDagEdge[],
+  nodeId: string,
+  node: StDagNode,
+): StDagEditOutcome {
+  if (nodes.some((item) => item.id === node.id)) {
+    return failure("duplicate-node-id", `节点 id "${node.id}" 已存在`);
+  }
+  if (!nodes.some((item) => item.id === nodeId)) {
+    return failure("node-not-found", `找不到节点 "${nodeId}"`);
+  }
+  const incoming = edges.filter((edge) => edge.target === nodeId);
+  if (incoming.length === 0) {
+    return failure("no-incoming-edge", `节点 "${nodeId}" 没有入边，不能在扇入前插入`);
+  }
+
+  const remaining = edges.filter((edge) => edge.target !== nodeId);
+  return {
+    ok: true,
+    nodes: [...nodes, node],
+    edges: [
+      ...remaining,
+      ...incoming.map((edge) => ({ source: edge.source, target: node.id })),
+      { source: node.id, target: nodeId },
+    ],
+  };
+}
+
 function chainFailureMessage(indegree: number, outdegree: number): string {
   if (indegree === 0 && outdegree === 0) return "孤立节点没有可修复的原位置";
   if (indegree === 0) return "不能移动源节点";

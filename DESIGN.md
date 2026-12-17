@@ -25,7 +25,8 @@
 - 严格校验输入；非法数据明确拒绝，不静默降级。
 - 固定正交连线；间距、对齐可配置。
 - 保留 React 原生、节点即组件、SVG 连线、开箱即用的交互与 UI 套件。
-- 支持外部拖入新节点到边、移动链式节点到其他边；提交结果仍为完美布局。
+- 支持通过实例方法把新节点插入边、移动链式节点到其他边；提交结果仍为完美布局。
+- 拖拽协议与拖拽目标渲染属于业务层，画布只暴露编辑事务与认证布局快照（含 `edgeRoutes`）。
 
 ### 1.2 非目标
 
@@ -111,10 +112,11 @@
 
 ### 3.4 编辑
 
-- MUST 把拖动定义为图编辑，不是自由布局拖动。
-- MUST 支持：外部拖入新节点到边；链式节点（入度=出度=1）移动到另一条边。
+- MUST 把编辑定义为图编辑，不是自由布局拖动。
+- MUST 支持：通过实例方法把新节点插入边；链式节点（入度=出度=1）移动到另一条边。
+- MUST NOT 内建 DOM 拖拽协议、drop 命中或拖拽目标渲染；业务通过布局快照（含 `edgeRoutes`）与实例方法组合编辑能力。
 - MUST NOT 在 v1 支持源节点、汇节点、分支节点的移动；必须明确拒绝。
-- MUST 在 drop 时执行：构造候选图 → 校验 → 布局 → 几何验收 → 提交/回滚。
+- MUST 在编辑提交时执行：构造候选图 → 校验 → 布局 → 几何验收 → 提交/回滚。
 - MUST 在编辑后重新校验；失败必须回滚到编辑前状态。
 - MUST NOT 允许会产生自环、重复边、多源/多汇、非 st-planar 的编辑。
 - 不要求拖动过程中保持完美；只要求提交结果完美。
@@ -168,11 +170,21 @@
 
 ## 6. 编辑契约
 
-### 6.1 外部插入
+### 6.1 插入节点
 
-- 从 palette 拖入节点到边 `u→v`：拆为 `u→new→v`。
-- 新节点生成唯一 id，携带 type/data；挂载测量后重排。
-- 默认所有边都可作为目标；排除会产生自环、重复边或非法图的目标。
+- 把节点插入边 `u→v`：拆为 `u→new→v`，通过 `insertNodeOnEdge` 提交事务。
+- 在节点扇出点后插入：拆开全部出边，`node→new→原后继`，通过 `insertNodeAfterNode` 提交事务。
+- 在节点扇入点前插入：拆开全部入边，`原前驱→new→node`，通过 `insertNodeBeforeNode` 提交事务。
+- 新节点生成唯一 id，携带 type/data；提交前必须已有可解析尺寸（配置或测量）。
+- 排除会产生自环、重复边或非法图的目标；受控模式下的编辑也必须通过这些事务方法进入画布。
+
+### 6.1.1 插入目标定位
+
+- `getInsertionSites(snapshot, options?)` 基于认证布局快照计算可用插入位置，不涉及 DOM 拖拽或目标渲染。
+- 边目标取该逻辑边独占子段（不与其他逻辑边共线重叠）的中点；无独占子段时不返回。
+- 扇出/扇入端口取该节点所有出道/入道公共干线的中点；无公共干线时不返回；结果携带受影响 `edgeIds`。
+- 可用线段短于标记直径（`markerSize`，默认 24）或目标中心间距小于 `markerSize` 时不返回；冲突按稳定顺序先到先得。
+- 仅保证内置 `stDagLayoutEngine` 输出；自定义布局引擎的定位配套留待后续设计。
 
 ### 6.2 链式节点移动
 
@@ -329,9 +341,10 @@ nodes/edges
 
 ## 8. 架构与 API 约束
 
-- 公共 API 以 `nodes/edges/nodeTypes/edgeStates/direction/rankGap/nodeGap/align/justify/layoutEngine/planarity/onInvalid/onLayoutStatus/onGraphChange/onExternalDrop` 为核心。
+- 公共 API 以 `nodes/edges/nodeTypes/edgeStates/direction/rankGap/nodeGap/align/justify/layoutEngine/planarity/onInvalid/onLayoutStatus/onGraphChange` 为核心；`getLayoutSnapshot()` 提供 graph/positions/dimensions/edgeRoutes。
 - 图状态由画布内部状态管理，并同步到 `StDagProvider` 的可订阅 store；edges 是一等数据；编辑失败保持原图。
-- 实例方法包括：`fitView`、`zoomIn`、`zoomOut`、`getViewport`、`getGraph`、`getNodes`、`getNode`、`getEdges`、`getEdge`、`selectNode`、`clearSelection`、`getLayoutStatus`、`getLayoutSnapshot`、`insertNodeOnEdge`、`moveNodeToEdge`。
+- 实例方法包括：`fitView`、`zoomIn`、`zoomOut`、`getViewport`、`getGraph`、`getNodes`、`getNode`、`getEdges`、`getEdge`、`selectNode`、`clearSelection`、`getLayoutStatus`、`getLayoutSnapshot`、`insertNodeOnEdge`、`insertNodeAfterNode`、`insertNodeBeforeNode`、`moveNodeToEdge`。
+- 插入目标定位导出 `getInsertionSites(snapshot, { markerSize? })`，返回边目标与节点端口（含受影响 `edgeIds`），不返回无法定位或间距不足的目标。
 - Provider/hooks：`StDagProvider`、`useStDag`、`useNodes`、`useNode`、`useEdges`、`useEdge`、`useViewport`、`useSelection`、`useNodesInitialized`、`useLayoutStatus`；一个 Provider 对应一个画布实例。
 - 不保留旧 flow 数据模型；输入始终是 nodes/edges，内部只构建布局专用的串并联分解。
 - 布局引擎接口：`StDagLayoutInput → StDagLayoutResult`；允许同步或异步。
@@ -390,13 +403,13 @@ nodes/edges
 - nodes/edges → 布局专用串并联分解。
 - 初始分层正交布局引擎 `stDagLayoutEngine`，输出 positions/routes/ports，并自认证。
 - `StDag` 骨架：nodes/edges 渲染、校验、默认/注入布局引擎、pan/zoom/fitView、编辑事务。
-- 外部拖入新节点到边：边命中、drop 高亮、拆边插入、校验/布局/回滚；链式节点移动 API。
+- 插入节点：拆边/扇出后/扇入前事务、校验/布局/回滚；链式节点移动 API；布局快照公开 `edgeRoutes`，`getInsertionSites` 提供目标定位，拖拽与目标渲染由业务层实现。
 - 最终 DOM/SVG 几何提取 `extractCanvasGeometry` 与 `M/L/Q` 解析；jsdom 集成测试把实际渲染路径送入独立几何校验器。
 - 当前串并联 golden fixture 通过默认校验与内置布局认证；三路连续并行组生成 K3,3 的输入被拒绝。
 - 主干布局已复现旧版流程画布的中央主干/分叉汇合视觉；编辑后重新构建串并联分解，支持 LR/RL/TB/BT，不存在通用分层回退。
 - 全项目重构完成：旧 DagFlow/store/hooks/additional-components 已删除，新实现按 types/utils/container/components/hooks/styles 分层；包名统一为 `st-dag`，主组件 `StDag`。
 - 内置 Controls、ControlButton、Background、MiniMap、NodeToolbar、OverlayPortal、ViewportPortal 与 `StDagContext`；`StDagProvider` + hooks 提供外部状态读取。
-- playground 覆盖基础布局、可布局的串并联、方向、间距对齐、自定义节点、外部插入/链式移动、非法图诊断、画布层与附加组件；真实浏览器 smoke 验证了渲染、附加组件与外部拖入插入。
+- playground 覆盖基础布局、可布局的串并联、方向、间距对齐、自定义节点、业务侧拖拽插入（`getInsertionSites` + 事务方法）、非法图诊断、画布层与附加组件。
 - 当前全量 19 个测试文件、153 个测试通过。
 
 待完成：

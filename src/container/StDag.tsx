@@ -8,11 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type {
-  CSSProperties,
-  DragEvent as ReactDragEvent,
-  PointerEvent as ReactPointerEvent,
-} from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import StDagProvider from "../components/StDagProvider.tsx";
 import ValidationErrorCard from "../components/ValidationErrorCard.tsx";
 import EdgeRenderer from "./EdgeRenderer.tsx";
@@ -40,13 +36,14 @@ import type { StDagGraph, StDagNode, StDagValidation } from "../types/st-dag.ts"
 import { stDagLayoutEngine } from "../utils/layout/default.ts";
 import { createPlanarityChecker } from "../utils/planarity.ts";
 import { validateStDag } from "../utils/validate.ts";
-import { findEdgeIdAt } from "../utils/edge-hit.ts";
 import {
+  insertNodeAfterNode as insertNodeAfterNodeEdit,
+  insertNodeBeforeNode as insertNodeBeforeNodeEdit,
   insertNodeOnEdge as insertNodeOnEdgeEdit,
   moveNodeToEdge as moveNodeToEdgeEdit,
 } from "../utils/editing.ts";
 
-const DEFAULT_RANK_GAP = 160;
+const DEFAULT_RANK_GAP = 120;
 const DEFAULT_NODE_GAP = 16;
 const DEFAULT_MIN_ZOOM = 0.2;
 const DEFAULT_MAX_ZOOM = 2;
@@ -151,7 +148,6 @@ function StDagInner({
   onLayoutStatus,
   onSelectionChange,
   onGraphChange,
-  onExternalDrop,
 }: StDagProps) {
   const store = useStDagStore();
   const uid = useId();
@@ -184,7 +180,6 @@ function StDagInner({
   const layoutRequestRef = useRef(0);
 
   const [panning, setPanning] = useState(false);
-  const [dropTargetEdgeId, setDropTargetEdgeId] = useState<string | null>(null);
   const panStateRef = useRef<PanState | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const didInitialFitRef = useRef(false);
@@ -198,7 +193,6 @@ function StDagInner({
   const onLayoutStatusRef = useLatestRef(onLayoutStatus);
   const onSelectionChangeRef = useLatestRef(onSelectionChange);
   const onGraphChangeRef = useLatestRef(onGraphChange);
-  const onExternalDropRef = useLatestRef(onExternalDrop);
 
   // 受控模式（nodes/edges）下引用变化时同步；非受控模式（defaultNodes/defaultEdges）仅初始化。
   const propsGraphRef = useRef({ nodes: nodesProp, edges: edgesProp });
@@ -472,6 +466,7 @@ function StDagInner({
       graph: active.graph,
       positions: active.result.positions,
       dimensions: active.dimensions,
+      edgeRoutes: active.result.routes,
     };
   }, []);
 
@@ -647,57 +642,6 @@ function StDagInner({
     ],
   );
 
-  const handleDragOver = useCallback(
-    (event: ReactDragEvent<HTMLDivElement>) => {
-      event.preventDefault();
-      const edgeId = onExternalDropRef.current ? findEdgeIdAt(event.target) : null;
-      setDropTargetEdgeId((current) => (current === edgeId ? current : edgeId));
-      if (event.dataTransfer) {
-        event.dataTransfer.dropEffect = edgeId ? "copy" : "none";
-      }
-    },
-    [onExternalDropRef],
-  );
-
-  const handleDragLeave = useCallback((event: ReactDragEvent<HTMLDivElement>) => {
-    const nextTarget = event.relatedTarget;
-    if (nextTarget instanceof Node && event.currentTarget.contains(nextTarget)) return;
-    setDropTargetEdgeId(null);
-  }, []);
-
-  const handleDrop = useCallback(
-    (event: ReactDragEvent<HTMLDivElement>) => {
-      event.preventDefault();
-      setDropTargetEdgeId(null);
-
-      const handler = onExternalDropRef.current;
-      if (!handler) return;
-      const edgeId = findEdgeIdAt(event.target);
-      if (!edgeId) return;
-
-      const { dataTransfer } = event;
-      let dropped: StDagNode | null | Promise<StDagNode | null>;
-      try {
-        // 在 drop 事件同步阶段调用，保证 dataTransfer 仍然有效。
-        dropped = handler({ edgeId, dataTransfer, event: event.nativeEvent });
-      } catch {
-        return;
-      }
-
-      void (async () => {
-        try {
-          const node = await dropped;
-          if (!node) return;
-          const current = graphRef.current;
-          await performEdit(insertNodeOnEdgeEdit(current.nodes, current.edges, edgeId, node));
-        } catch {
-          // 外部回调失败时不改图；performEdit 已处理校验/布局失败与回滚。
-        }
-      })();
-    },
-    [onExternalDropRef, performEdit],
-  );
-
   const handle = useMemo<StDagHandle>(
     () => ({
       fitView,
@@ -722,6 +666,14 @@ function StDagInner({
       insertNodeOnEdge: (edgeId, node) => {
         const current = graphRef.current;
         return performEdit(insertNodeOnEdgeEdit(current.nodes, current.edges, edgeId, node));
+      },
+      insertNodeAfterNode: (nodeId, node) => {
+        const current = graphRef.current;
+        return performEdit(insertNodeAfterNodeEdit(current.nodes, current.edges, nodeId, node));
+      },
+      insertNodeBeforeNode: (nodeId, node) => {
+        const current = graphRef.current;
+        return performEdit(insertNodeBeforeNodeEdit(current.nodes, current.edges, nodeId, node));
       },
       moveNodeToEdge: (nodeId, edgeId) => {
         const current = graphRef.current;
@@ -803,9 +755,6 @@ function StDagInner({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
         onClick={clearSelection}
       >
         {!validation.ok ? (
@@ -824,7 +773,6 @@ function StDagInner({
                   routes={certifiedLayout.routes}
                   edgeStates={edgeStates}
                   structuralRoutes={certifiedLayout.structuralRoutes}
-                  dropTargetEdgeId={dropTargetEdgeId}
                 />
               )}
               <NodeRenderer

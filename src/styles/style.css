@@ -9,8 +9,6 @@
   --st-dag-edge-stroke-width: 1.5;
   --st-dag-edge-stroke-hover: #475569;
   --st-dag-edge-stroke-width-hover: 2.5;
-  --st-dag-edge-stroke-drop-target: #2563eb;
-  --st-dag-edge-stroke-width-drop-target: 3;
   --st-dag-edge-stroke-primary: #1677ff;
   --st-dag-edge-stroke-success: #52c41a;
   --st-dag-edge-stroke-error: #ff4d4f;
@@ -129,12 +127,6 @@
 .st-dag__edge:hover .st-dag__edge-path {
   stroke: var(--st-dag-edge-stroke-hover);
   stroke-width: var(--st-dag-edge-stroke-width-hover);
-}
-
-.st-dag__edge[data-drop-target="true"] .st-dag__edge-path {
-  stroke: var(--st-dag-edge-stroke-drop-target);
-  stroke-width: var(--st-dag-edge-stroke-width-drop-target);
-  stroke-dasharray: 6 4;
 }
 
 .st-dag__nodes {
