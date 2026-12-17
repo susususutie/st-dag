@@ -189,7 +189,7 @@ import { Background, Controls, MiniMap, StDag } from "st-dag";
 ```
 
 - `Background`：`dots` 或 `grid`，随视口平移缩放。
-- `Controls`：缩放/适配视口按钮，`position` 可改。
+- `Controls`：放大/缩小/重置为 100%/适配视口按钮，`position` 与 `showZoom` 等可按需配置。
 - `MiniMap`：缩略图，绘制节点与当前视口，点击可平移定位。
 - `NodeToolbar`：按 `selectedNodeId` 或显式 `nodeId` 定位到节点附近，支持 top/right/bottom/left 与 start/center/end 对齐；内容不随画布缩放。
 - `ControlButton`：可放进 `Controls` 的自定义按钮，复用控制按钮样式。

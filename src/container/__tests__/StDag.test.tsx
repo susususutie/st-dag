@@ -232,6 +232,36 @@ describe("StDag 渲染", () => {
     expect(viewport?.x).toBeCloseTo(32, 3);
     expect(viewport?.y).toBeCloseTo(170.56, 2);
   });
+
+  it("fitView 与 zoomIn/zoomOut 的缩放结果收敛到 4 位小数", async () => {
+    const ref = createRef<StDagHandle>();
+    const wideEngine = vi.fn((input: StDagLayoutInput): StDagLayoutResult => ({
+      positions: new Map(input.nodes.map((node, index) => [node.id, { x: index * 250, y: 0 }])),
+      routes: new Map(),
+      status: { certified: true },
+    }));
+    render(
+      <StDag
+        ref={ref}
+        nodes={nodes}
+        edges={edges}
+        layoutEngine={wideEngine}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+      />,
+    );
+    await waitFor(() => expect(ref.current?.getLayoutStatus()?.certified).toBe(true));
+
+    act(() => ref.current?.fitView());
+    expect(ref.current?.getViewport().zoom).toBe(1.2267);
+
+    act(() => ref.current?.zoomIn());
+    expect(ref.current?.getViewport().zoom).toBe(1.472);
+
+    act(() => ref.current?.zoomOut());
+    expect(ref.current?.getViewport().zoom).toBe(1.2267);
+  });
 });
 
 describe("StDag 校验与错误态", () => {

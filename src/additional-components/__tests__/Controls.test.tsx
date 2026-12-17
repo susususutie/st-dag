@@ -23,6 +23,49 @@ describe("Controls", () => {
     expect(fitView).toHaveBeenCalledTimes(1);
   });
 
+  it("重置按钮围绕画布中心回到 100%", () => {
+    const setViewport = vi.fn();
+    render(
+      withContext(
+        makeContextValue({ viewport: { x: 0, y: 0, zoom: 1.5 }, setViewport }),
+        <Controls />,
+      ),
+    );
+    const reset = screen.getByRole("button", { name: "重置为 100%" });
+    expect((reset as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(reset);
+
+    const next = setViewport.mock.calls[0]?.[0];
+    expect(next.zoom).toBe(1);
+    expect(next.x).toBeCloseTo(400 - 400 / 1.5, 5);
+    expect(next.y).toBeCloseTo(200 - 200 / 1.5, 5);
+  });
+
+  it("已在 100% 或夹取极限时禁用重置按钮", () => {
+    const { rerender } = render(withContext(makeContextValue(), <Controls />));
+    expect(
+      (screen.getByRole("button", { name: "重置为 100%" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    rerender(
+      withContext(makeContextValue({ viewport: { x: 0, y: 0, zoom: 1.0000005 } }), <Controls />),
+    );
+    expect(
+      (screen.getByRole("button", { name: "重置为 100%" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    rerender(
+      withContext(
+        makeContextValue({ viewport: { x: 0, y: 0, zoom: 1.5 }, minZoom: 1.5, maxZoom: 2 }),
+        <Controls />,
+      ),
+    );
+    expect(
+      (screen.getByRole("button", { name: "重置为 100%" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
   it("默认停靠在左下角，可切换位置", () => {
     const { container, rerender } = render(withContext(makeContextValue(), <Controls />));
     const controls = container.querySelector<HTMLElement>(".st-dag__controls");
@@ -45,6 +88,7 @@ describe("Controls", () => {
     render(withContext(makeContextValue(), <Controls showZoom={false} />));
     expect(screen.queryByRole("button", { name: "放大" })).toBeNull();
     expect(screen.queryByRole("button", { name: "缩小" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "重置为 100%" })).toBeNull();
     expect(screen.getByRole("button", { name: "适配视口" })).toBeTruthy();
   });
 

@@ -6,7 +6,7 @@ import ControlButton from "./ControlButton.tsx";
 export interface ControlsProps {
   /** 画布内停靠位置，默认 "bottom-left" */
   position?: StDagPanelPosition;
-  /** 是否显示缩放按钮，默认 true */
+  /** 是否显示缩放按钮（放大/缩小/重置为 100%），默认 true */
   showZoom?: boolean;
   /** 缩放步进百分比；传入时按固定百分比步进，不传时复用 context 的 zoomIn/zoomOut */
   zoomStep?: number;
@@ -18,11 +18,14 @@ export interface ControlsProps {
   children?: ReactNode;
 }
 
+const RESET_ZOOM = 1;
+const ZOOM_EPSILON = 1e-6;
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-/** 缩放控制按钮组：围绕画布中心放大/缩小，或适配当前认证布局 */
+/** 缩放控制按钮组：围绕画布中心放大/缩小/重置 100%，或适配当前认证布局 */
 export default function Controls({
   position = "bottom-left",
   showZoom = true,
@@ -53,6 +56,8 @@ export default function Controls({
 
   const atMin = scalePercent <= minPercent;
   const atMax = scalePercent >= maxPercent;
+  const resetZoomTarget = clamp(RESET_ZOOM, minZoom, maxZoom);
+  const atResetZoom = Math.abs(viewport.zoom - resetZoomTarget) < ZOOM_EPSILON;
 
   return (
     <div
@@ -92,6 +97,17 @@ export default function Controls({
                 strokeWidth="1.5"
                 strokeLinecap="round"
               />
+            </svg>
+          </ControlButton>
+          <ControlButton
+            title="重置为 100%"
+            disabled={atResetZoom}
+            onClick={() => zoomTo(RESET_ZOOM * 100)}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <text x="8" y="12" textAnchor="middle" fill="currentColor" fontSize="13px">
+                1:1
+              </text>
             </svg>
           </ControlButton>
         </>

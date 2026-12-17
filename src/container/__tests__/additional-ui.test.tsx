@@ -111,13 +111,22 @@ describe("StDag 附加组件集成", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "缩小" }));
-    await waitFor(() => expect(ref.current?.getViewport().zoom).toBeCloseTo(1, 5));
+    await waitFor(() => expect(ref.current?.getViewport().zoom).toBe(1));
     viewport = ref.current?.getViewport();
     expect(viewport?.x).toBeCloseTo(0, 5);
     expect(viewport?.y).toBeCloseTo(0, 5);
 
     fireEvent.click(screen.getByRole("button", { name: "适配视口" }));
     await waitFor(() => expect(ref.current?.getViewport().zoom).toBeCloseTo(1.472, 3));
+
+    fireEvent.click(screen.getByRole("button", { name: "重置为 100%" }));
+    await waitFor(() => expect(ref.current?.getViewport().zoom).toBe(1));
+    viewport = ref.current?.getViewport();
+    expect(viewport?.x).toBeCloseTo(150, 5);
+    expect(viewport?.y).toBeCloseTo(180, 5);
+    expect(
+      (screen.getByRole("button", { name: "重置为 100%" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 
   it("未认证布局下 getLayoutSnapshot 返回 null", async () => {

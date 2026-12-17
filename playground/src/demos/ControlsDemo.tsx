@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { Background, ControlButton, Controls, StDag, type StDagPanelPosition } from "st-dag";
+import {
+  Background,
+  ControlButton,
+  Controls,
+  StDag,
+  OverlayPortal,
+  useViewport,
+  type StDagPanelPosition,
+} from "st-dag";
 import { BASIC_GRAPH, Toolbar } from "./shared.tsx";
 
 const POSITIONS: StDagPanelPosition[] = [
@@ -94,8 +102,16 @@ export default function ControlsDemo() {
               </svg>
             </ControlButton>
           </Controls>
+          <OverlayPortal>
+            <ShowZoom />
+          </OverlayPortal>
         </StDag>
       </div>
     </div>
   );
+}
+
+function ShowZoom() {
+  const { zoom } = useViewport();
+  return <div className="demo-portal-legend">{zoom}</div>;
 }

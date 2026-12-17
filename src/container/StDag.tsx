@@ -50,6 +50,7 @@ const DEFAULT_MAX_ZOOM = 2;
 const DEFAULT_FIT_PADDING = 32;
 const WHEEL_ZOOM_SPEED = 0.0015;
 const CENTER_ZOOM_STEP = 1.2;
+const ZOOM_PRECISION = 1e4;
 const defaultPlanarityChecker = createPlanarityChecker();
 
 interface ActiveLayout {
@@ -70,6 +71,11 @@ interface PanState {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
+}
+
+// 离散缩放收敛到 4 位小数，避免浮点尾数进入视口状态；滚轮连续缩放保留原始精度
+function roundZoom(zoom: number): number {
+  return Math.round(zoom * ZOOM_PRECISION) / ZOOM_PRECISION;
 }
 
 function layoutOptionsKey(
@@ -410,9 +416,11 @@ function StDagInner({
       const contentWidth = Math.max(1, maxX - minX);
       const contentHeight = Math.max(1, maxY - minY);
       const zoom = clamp(
-        Math.min(
-          Math.max(1, canvasWidth - padding * 2) / contentWidth,
-          Math.max(1, canvasHeight - padding * 2) / contentHeight,
+        roundZoom(
+          Math.min(
+            Math.max(1, canvasWidth - padding * 2) / contentWidth,
+            Math.max(1, canvasHeight - padding * 2) / contentHeight,
+          ),
         ),
         minZoom,
         maxZoom,
@@ -439,7 +447,7 @@ function StDagInner({
       const centerX = canvasSize.width / 2;
       const centerY = canvasSize.height / 2;
       setViewport((previous) => {
-        const nextZoom = clamp(previous.zoom * factor, minZoom, maxZoom);
+        const nextZoom = clamp(roundZoom(previous.zoom * factor), minZoom, maxZoom);
         if (nextZoom === previous.zoom) return previous;
         const scale = nextZoom / previous.zoom;
         return {
