@@ -1,7 +1,14 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useStDagContext } from "../contexts/StDagContext.tsx";
+import type { StDagDirection } from "../types/st-dag.ts";
 
-export type NodeToolbarPosition = "top" | "right" | "bottom" | "left";
+/**
+ * 节点工具栏相对节点的放置侧（流向语义，随 direction 切换保持含义不变）：
+ * - before/after：主轴侧（before=上游，after=下游）
+ * - cross-start/cross-end：交叉轴侧（cross-start=交叉轴坐标最小侧：LR 时为上方，TB 时为左侧）
+ * 视口角落定位（如 Controls/MiniMap 的 position）是另一类语义，仍使用物理方位。
+ */
+export type NodeToolbarPosition = "before" | "after" | "cross-start" | "cross-end";
 export type NodeToolbarAlign = "start" | "center" | "end";
 
 export interface NodeToolbarProps {
@@ -9,7 +16,7 @@ export interface NodeToolbarProps {
   nodeId?: string;
   /** 是否可见；不传时在目标节点存在时显示 */
   isVisible?: boolean;
-  /** 相对节点的位置，默认 "top" */
+  /** 相对节点的放置侧（流向语义），默认 "cross-start" */
   position?: NodeToolbarPosition;
   /** 沿节点边的对齐方式，默认 "center" */
   align?: NodeToolbarAlign;
@@ -18,16 +25,43 @@ export interface NodeToolbarProps {
   children?: ReactNode;
 }
 
-/** 节点工具栏：定位到目标节点附近，随视口平移/缩放 */
+type PhysicalSide = "top" | "right" | "bottom" | "left";
+
+function resolveSide(position: NodeToolbarPosition, direction: StDagDirection): PhysicalSide {
+  switch (position) {
+    case "before":
+      return direction === "LR"
+        ? "left"
+        : direction === "RL"
+          ? "right"
+          : direction === "TB"
+            ? "top"
+            : "bottom";
+    case "after":
+      return direction === "LR"
+        ? "right"
+        : direction === "RL"
+          ? "left"
+          : direction === "TB"
+            ? "bottom"
+            : "top";
+    case "cross-start":
+      return direction === "LR" || direction === "RL" ? "top" : "left";
+    case "cross-end":
+      return direction === "LR" || direction === "RL" ? "bottom" : "right";
+  }
+}
+
+/** 节点工具栏：定位到目标节点附近，随视口平移/缩放；位置按流向语义解析 */
 export default function NodeToolbar({
   nodeId,
   isVisible,
-  position = "top",
+  position = "cross-start",
   align = "center",
   offset = 10,
   children,
 }: NodeToolbarProps) {
-  const { viewport, getLayoutSnapshot, selectedNodeId } = useStDagContext();
+  const { viewport, getLayoutSnapshot, selectedNodeId, direction } = useStDagContext();
   const targetId = nodeId ?? selectedNodeId;
   const snapshot = getLayoutSnapshot();
   const nodePos = targetId ? snapshot?.positions.get(targetId) : undefined;
@@ -41,40 +75,50 @@ export default function NodeToolbar({
   const y = viewport.y + nodePos.y * zoom;
   const w = nodeDim.width * zoom;
   const h = nodeDim.height * zoom;
+  const side = resolveSide(position, direction);
+  const horizontalEdge = side === "top" || side === "bottom";
+  // 沿主轴的对齐要跟随主轴方向（RL/BT 翻转）；沿交叉轴的对齐不翻转（cross-start 恒为屏幕最小侧）
+  const alongMainAxis = horizontalEdge
+    ? direction === "LR" || direction === "RL"
+    : direction === "TB" || direction === "BT";
+  const mainReversed = direction === "RL" || direction === "BT";
+  const startIsMin = !alongMainAxis || !mainReversed;
 
   let left = x + w / 2;
   let top = y - offset;
   let translateX = "-50%";
   let translateY = "-100%";
 
-  if (position === "bottom") {
+  if (side === "bottom") {
     top = y + h + offset;
     translateY = "0";
-  } else if (position === "left") {
+  } else if (side === "left") {
     left = x - offset;
     top = y + h / 2;
     translateX = "-100%";
     translateY = "-50%";
-  } else if (position === "right") {
+  } else if (side === "right") {
     left = x + w + offset;
     top = y + h / 2;
     translateX = "0";
     translateY = "-50%";
   }
 
-  if (position === "top" || position === "bottom") {
-    if (align === "start") {
+  if (horizontalEdge) {
+    const atStart = align === "start" ? startIsMin : align === "end" ? !startIsMin : null;
+    if (atStart === true) {
       left = x;
       translateX = "0";
-    } else if (align === "end") {
+    } else if (atStart === false) {
       left = x + w;
       translateX = "-100%";
     }
   } else {
-    if (align === "start") {
+    const atStart = align === "start" ? startIsMin : align === "end" ? !startIsMin : null;
+    if (atStart === true) {
       top = y;
       translateY = "0";
-    } else if (align === "end") {
+    } else if (atStart === false) {
       top = y + h;
       translateY = "-100%";
     }

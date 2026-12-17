@@ -8,7 +8,8 @@ import {
 } from "st-dag";
 import { BASIC_GRAPH, DemoRange, DemoScene, DemoSelect } from "./shared.tsx";
 
-const POSITIONS: NodeToolbarPosition[] = ["top", "right", "bottom", "left"];
+const DIRECTIONS = ["LR", "RL", "TB", "BT"] as const;
+const POSITIONS: NodeToolbarPosition[] = ["before", "after", "cross-start", "cross-end"];
 const ALIGNS: NodeToolbarAlign[] = ["start", "center", "end"];
 const NODE_IDS = BASIC_GRAPH.nodes.map((n) => n.id);
 
@@ -16,7 +17,8 @@ const NODE_IDS = BASIC_GRAPH.nodes.map((n) => n.id);
 export default function NodeToolbarDemo() {
   const [nodeId, setNodeId] = useState<string>("");
   const [isVisible, setIsVisible] = useState<"auto" | "true" | "false">("auto");
-  const [position, setPosition] = useState<NodeToolbarPosition>("top");
+  const [direction, setDirection] = useState<(typeof DIRECTIONS)[number]>("LR");
+  const [position, setPosition] = useState<NodeToolbarPosition>("cross-start");
   const [align, setAlign] = useState<NodeToolbarAlign>("center");
   const [offset, setOffset] = useState(10);
 
@@ -30,6 +32,18 @@ export default function NodeToolbarDemo() {
           {NODE_IDS.map((id) => (
             <option key={id} value={id}>
               {id}
+            </option>
+          ))}
+        </DemoSelect>,
+        <DemoSelect
+          key="direction"
+          label="direction"
+          value={direction}
+          onChange={(v) => setDirection(v as (typeof DIRECTIONS)[number])}
+        >
+          {DIRECTIONS.map((d) => (
+            <option key={d} value={d}>
+              {d}
             </option>
           ))}
         </DemoSelect>,
@@ -80,6 +94,7 @@ export default function NodeToolbarDemo() {
       <StDag
         defaultNodes={BASIC_GRAPH.nodes}
         defaultEdges={BASIC_GRAPH.edges}
+        direction={direction}
         fitView
         style={{ height: "100%" }}
       >
