@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StDag, type StDagNode } from "st-dag";
 import {
   STATUS_NODE_TYPES,
-  Toolbar,
+  DemoScene,
   edge,
   graph,
   sourceNode,
@@ -25,21 +25,20 @@ export default function CustomNodesDemo() {
   const [selected, setSelected] = useState<string | null>(null);
 
   return (
-    <div className="demo-scene">
-      <Toolbar>
-        <span className="demo-toolbar-label">自定义 metric + 内置 source/target</span>
-        <span className="demo-badge demo-badge--muted">当前选中：{selected ?? "无"}</span>
-      </Toolbar>
-      <div className="demo-canvas">
-        <StDag
-          defaultNodes={GRAPH.nodes}
-          defaultEdges={GRAPH.edges}
-          nodeTypes={STATUS_NODE_TYPES}
-          fitView
-          style={{ height: "100%" }}
-          onSelectionChange={setSelected}
-        />
-      </div>
-    </div>
+    <DemoScene
+      actions={[
+        <span key="label">自定义 metric + 内置 source/target</span>,
+        <span key="selected">当前选中：{selected ?? "无"}</span>,
+      ]}
+    >
+      <StDag
+        defaultNodes={GRAPH.nodes}
+        defaultEdges={GRAPH.edges}
+        nodeTypes={STATUS_NODE_TYPES}
+        fitView
+        style={{ height: "100%" }}
+        onSelectionChange={setSelected}
+      />
+    </DemoScene>
   );
 }

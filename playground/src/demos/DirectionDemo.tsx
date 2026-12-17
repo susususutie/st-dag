@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { StDag, type StDagDirection, type StDagHandle, type StDagLayoutStatus } from "st-dag";
-import { BASIC_GRAPH, Toolbar } from "./shared.tsx";
+import { BASIC_GRAPH, DemoChips, DemoScene } from "./shared.tsx";
 
 const DIRECTIONS: Array<{ value: StDagDirection; label: string }> = [
   { value: "LR", label: "从左到右" },
@@ -20,30 +20,29 @@ export default function DirectionDemo() {
   }, [direction, status]);
 
   return (
-    <div className="demo-scene">
-      <Toolbar>
-        {DIRECTIONS.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            className={item.value === direction ? "demo-chip demo-chip--active" : "demo-chip"}
-            onClick={() => setDirection(item.value)}
-          >
-            {item.value} · {item.label}
-          </button>
-        ))}
-      </Toolbar>
-      <div className="demo-canvas">
-        <StDag
-          ref={canvasRef}
-          defaultNodes={BASIC_GRAPH.nodes}
-          defaultEdges={BASIC_GRAPH.edges}
-          direction={direction}
-          fitView
-          style={{ height: "100%" }}
-          onLayoutStatus={setStatus}
-        />
-      </div>
-    </div>
+    <DemoScene
+      actions={[
+        <DemoChips
+          key="direction"
+          label="方向"
+          value={direction}
+          options={DIRECTIONS.map((item) => ({
+            value: item.value,
+            label: `${item.value} · ${item.label}`,
+          }))}
+          onChange={setDirection}
+        />,
+      ]}
+    >
+      <StDag
+        ref={canvasRef}
+        defaultNodes={BASIC_GRAPH.nodes}
+        defaultEdges={BASIC_GRAPH.edges}
+        direction={direction}
+        fitView
+        style={{ height: "100%" }}
+        onLayoutStatus={setStatus}
+      />
+    </DemoScene>
   );
 }

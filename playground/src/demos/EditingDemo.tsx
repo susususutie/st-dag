@@ -11,7 +11,7 @@ import {
   type StDagHandle,
   type StDagNode,
 } from "st-dag";
-import { COMPLEX_GRAPH, defaultNode, Toolbar } from "./shared.tsx";
+import { COMPLEX_GRAPH, defaultNode, DemoCheckbox, DemoScene } from "./shared.tsx";
 
 interface InsertTarget {
   kind: "edge" | "node-out" | "node-in";
@@ -242,10 +242,11 @@ export default function EditingDemo() {
   };
 
   return (
-    <div className="demo-scene">
-      <Toolbar>
-        <div
-          className="demo-palette-card"
+    <DemoScene
+      actions={[
+        <button
+          key="new"
+          type="button"
           draggable
           data-testid="palette-new"
           onDragStart={(event) => {
@@ -259,9 +260,10 @@ export default function EditingDemo() {
           }}
         >
           新节点
-        </div>
-        <div
-          className="demo-palette-card demo-palette-card--danger"
+        </button>,
+        <button
+          key="dup"
+          type="button"
           draggable
           data-testid="palette-duplicate"
           onDragStart={(event) => {
@@ -275,64 +277,50 @@ export default function EditingDemo() {
           }}
         >
           重复 id "A"（应回滚）
-        </div>
-        <label>
-          <input
-            type="checkbox"
-            checked={forceShow}
-            onChange={(event) => setForceShow(event.target.checked)}
-          />
-          强制显示 +
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={showEdgeTargets}
-            onChange={(event) => setShowEdgeTargets(event.target.checked)}
-          />
-          边目标
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={showGroupPorts}
-            onChange={(event) => setShowGroupPorts(event.target.checked)}
-          />
-          扇出/扇入端口
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={hideB3Edge}
-            onChange={(event) => setHideB3Edge(event.target.checked)}
-          />
-          隐藏 A→B3
-        </label>
-        <button type="button" onClick={reset}>
+        </button>,
+        <DemoCheckbox key="force" label="强制显示 +" checked={forceShow} onChange={setForceShow} />,
+        <DemoCheckbox
+          key="edges"
+          label="边目标"
+          checked={showEdgeTargets}
+          onChange={setShowEdgeTargets}
+        />,
+        <DemoCheckbox
+          key="ports"
+          label="扇出/扇入端口"
+          checked={showGroupPorts}
+          onChange={setShowGroupPorts}
+        />,
+        <DemoCheckbox
+          key="hideB3"
+          label="隐藏 A→B3"
+          checked={hideB3Edge}
+          onChange={setHideB3Edge}
+        />,
+        <button key="reset" type="button" onClick={reset}>
           重置
-        </button>
-      </Toolbar>
-      <div className="demo-canvas">
-        <StDag
-          key={resetKey}
-          ref={dagRef}
-          nodes={graph.nodes}
-          edges={graph.edges}
-          fitView
-          edgeStates={edgeStates}
-          onGraphChange={(next) => {
-            pushLog(`onGraphChange：${next.nodes.length} 节点 / ${next.edges.length} 边`);
-          }}
-        >
-          <InsertTargets
-            active={dragging || forceShow}
-            hoverKey={hover ? targetKey(hover) : null}
-            rules={siteRules}
-            onHover={setHover}
-            onDrop={handleDropOnTarget}
-          />
-        </StDag>
-      </div>
-    </div>
+        </button>,
+      ]}
+    >
+      <StDag
+        key={resetKey}
+        ref={dagRef}
+        nodes={graph.nodes}
+        edges={graph.edges}
+        fitView
+        edgeStates={edgeStates}
+        onGraphChange={(next) => {
+          pushLog(`onGraphChange：${next.nodes.length} 节点 / ${next.edges.length} 边`);
+        }}
+      >
+        <InsertTargets
+          active={dragging || forceShow}
+          hoverKey={hover ? targetKey(hover) : null}
+          rules={siteRules}
+          onHover={setHover}
+          onDrop={handleDropOnTarget}
+        />
+      </StDag>
+    </DemoScene>
   );
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { StDagEdge, StDagGraph, StDagNode, StDagNodeProps, StDagNodeTypes } from "st-dag";
 
 type StatusColor = "primary" | "success" | "error" | "warning" | "processing" | "default";
@@ -58,16 +58,134 @@ export function graph(nodes: StDagNode[], edges: StDagEdge[]): StDagGraph {
   return { nodes, edges };
 }
 
-export interface ToolbarProps {
+interface ToolbarProps {
   children: ReactNode;
 }
 
-export function Toolbar({ children }: ToolbarProps) {
+function Toolbar({ children }: ToolbarProps) {
   return <div className="demo-toolbar">{children}</div>;
 }
 
-export function Hint({ children }: { children: ReactNode }) {
-  return <p className="demo-hint">{children}</p>;
+export function DemoCheckbox({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
+  );
+}
+
+export function DemoSelect({
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <label>
+      {label}
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        {children}
+      </select>
+    </label>
+  );
+}
+
+export function DemoRange({
+  label,
+  value,
+  min,
+  max,
+  step,
+  suffix = "",
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  suffix?: string;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label>
+      {label}
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+      {value}
+      {suffix}
+    </label>
+  );
+}
+
+export function DemoSwitch({
+  label,
+  checked,
+  onChange,
+  offLabel,
+  onLabel,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  offLabel: string;
+  onLabel: string;
+}) {
+  return (
+    <label>
+      {label}
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {checked ? onLabel : offLabel}
+    </label>
+  );
+}
+
+export function DemoChips<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: ReadonlyArray<{ value: T; label: string }>;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <span className="demo-chip-group">
+      <span>{label}</span>
+      {options.map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          aria-pressed={item.value === value}
+          onClick={() => onChange(item.value)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </span>
+  );
 }
 
 /** 基础 DAG：单源单汇 + 二路分叉/汇合 */
@@ -129,3 +247,27 @@ export const COMPLEX_GRAPH = graph(COMPLEX_NODES, [
   edge("B3", "C"),
   edge("C", "End"),
 ]);
+
+interface DemoSceneProps {
+  actions?: ReactNode[];
+  children: ReactNode;
+  canvasRef?: RefObject<HTMLDivElement | null>;
+  /** false 时 children 作为场景主体渲染，用于带侧栏等自定义布局 */
+  canvas?: boolean;
+}
+
+export function DemoScene({ actions, children, canvasRef, canvas = true }: DemoSceneProps) {
+  const items = actions?.filter(Boolean);
+  return (
+    <div className="demo-scene">
+      {items?.length ? <Toolbar>{items}</Toolbar> : null}
+      {canvas ? (
+        <div className="demo-canvas" ref={canvasRef}>
+          {children}
+        </div>
+      ) : (
+        children
+      )}
+    </div>
+  );
+}

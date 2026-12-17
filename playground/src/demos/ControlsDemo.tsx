@@ -8,7 +8,7 @@ import {
   useViewport,
   type StDagPanelPosition,
 } from "st-dag";
-import { BASIC_GRAPH, Toolbar } from "./shared.tsx";
+import { BASIC_GRAPH, DemoCheckbox, DemoRange, DemoScene, DemoSelect } from "./shared.tsx";
 
 const POSITIONS: StDagPanelPosition[] = [
   "top-left",
@@ -27,87 +27,73 @@ export default function ControlsDemo() {
   const [orientation, setOrientation] = useState<"horizontal" | "vertical">("vertical");
 
   return (
-    <div className="demo-scene">
-      <Toolbar>
-        <label className="demo-toolbar-label">
-          position
-          <select
-            value={position}
-            onChange={(e) => setPosition(e.target.value as StDagPanelPosition)}
-          >
-            {POSITIONS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="demo-toolbar-label">
-          <input
-            type="checkbox"
-            checked={showZoom}
-            onChange={(e) => setShowZoom(e.target.checked)}
-          />
-          showZoom
-        </label>
-        <label className="demo-toolbar-label">
-          zoomStep
-          <input
-            type="range"
-            min={5}
-            max={50}
-            step={5}
-            value={zoomStep}
-            onChange={(e) => setZoomStep(Number(e.target.value))}
-          />
-          {zoomStep}%
-        </label>
-        <label className="demo-toolbar-label">
-          <input
-            type="checkbox"
-            checked={showFitView}
-            onChange={(e) => setShowFitView(e.target.checked)}
-          />
-          showFitView
-        </label>
-        <label className="demo-toolbar-label">
-          orientation
-          <select
-            value={orientation}
-            onChange={(e) => setOrientation(e.target.value as "horizontal" | "vertical")}
-          >
-            <option value="vertical">vertical</option>
-            <option value="horizontal">horizontal</option>
-          </select>
-        </label>
-      </Toolbar>
-      <div className="demo-canvas">
-        <StDag
-          defaultNodes={BASIC_GRAPH.nodes}
-          defaultEdges={BASIC_GRAPH.edges}
-          fitView
-          style={{ height: "100%" }}
+    <DemoScene
+      actions={[
+        <DemoSelect
+          key="position"
+          label="position"
+          value={position}
+          onChange={(v) => setPosition(v as StDagPanelPosition)}
         >
-          <Background variant="dots" />
-          <Controls
-            position={position}
-            showZoom={showZoom}
-            zoomStep={zoomStep}
-            showFitView={showFitView}
-            orientation={orientation}
-          >
-            <ControlButton title="自定义按钮" onClick={() => {}}>
-              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <circle cx="8" cy="8" r="2.5" fill="currentColor" />
-              </svg>
-            </ControlButton>
-          </Controls>
-          <OverlayPortal>
-            <ShowZoom />
-          </OverlayPortal>
-        </StDag>
-      </div>
-    </div>
+          {POSITIONS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </DemoSelect>,
+        <DemoCheckbox key="showZoom" label="showZoom" checked={showZoom} onChange={setShowZoom} />,
+        <DemoRange
+          key="zoomStep"
+          label="zoomStep"
+          min={5}
+          max={50}
+          step={5}
+          value={zoomStep}
+          suffix="%"
+          onChange={setZoomStep}
+        />,
+        <DemoCheckbox
+          key="showFitView"
+          label="showFitView"
+          checked={showFitView}
+          onChange={setShowFitView}
+        />,
+        <DemoSelect
+          key="orientation"
+          label="orientation"
+          value={orientation}
+          onChange={(v) => setOrientation(v as "horizontal" | "vertical")}
+        >
+          <option value="vertical">vertical</option>
+          <option value="horizontal">horizontal</option>
+        </DemoSelect>,
+      ]}
+    >
+      <StDag
+        defaultNodes={BASIC_GRAPH.nodes}
+        defaultEdges={BASIC_GRAPH.edges}
+        fitView
+        style={{ height: "100%" }}
+      >
+        <Background variant="dots" />
+        <Controls
+          position={position}
+          showZoom={showZoom}
+          zoomStep={zoomStep}
+          showFitView={showFitView}
+          orientation={orientation}
+        >
+          <ControlButton title="自定义按钮" onClick={() => {}}>
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <circle cx="8" cy="8" r="2.5" fill="currentColor" />
+            </svg>
+          </ControlButton>
+        </Controls>
+        <OverlayPortal>
+          <ShowZoom />
+        </OverlayPortal>
+      </StDag>
+    </DemoScene>
   );
 }
 

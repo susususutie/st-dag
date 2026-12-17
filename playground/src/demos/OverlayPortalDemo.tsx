@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { Background, OverlayPortal, StDag, useStDagContext, useViewport } from "st-dag";
-import { PORTAL_GRAPH, Toolbar } from "./shared.tsx";
+import { PORTAL_GRAPH, DemoCheckbox, DemoScene } from "./shared.tsx";
 
 interface HoverInfo {
   x: number;
@@ -16,24 +16,7 @@ function StatusLegend() {
     <div className="demo-portal-legend">
       <strong>OverlayPortal</strong>
       <span>屏幕坐标，不随平移缩放</span>
-      <ul>
-        <li>
-          <span className="demo-portal-swatch demo-portal-swatch--primary" aria-hidden="true" />
-          主流程
-        </li>
-        <li>
-          <span className="demo-portal-swatch demo-portal-swatch--success" aria-hidden="true" />
-          成功
-        </li>
-        <li>
-          <span className="demo-portal-swatch demo-portal-swatch--warning" aria-hidden="true" />
-          警告
-        </li>
-        <li>
-          <span className="demo-portal-swatch demo-portal-swatch--error" aria-hidden="true" />
-          错误
-        </li>
-      </ul>
+      <div>主流程 / 成功 / 警告 / 错误</div>
       <span className="demo-value">zoom {Math.round(zoom * 100)}%</span>
     </div>
   );
@@ -102,48 +85,32 @@ export default function OverlayPortalDemo() {
   const canvasRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="demo-scene">
-      <Toolbar>
-        <label className="demo-toolbar-label">
-          <input
-            type="checkbox"
-            checked={showLegend}
-            onChange={(event) => setShowLegend(event.target.checked)}
-          />
-          图例
-        </label>
-        <label className="demo-toolbar-label">
-          <input
-            type="checkbox"
-            checked={showCursor}
-            onChange={(event) => setShowCursor(event.target.checked)}
-          />
-          光标提示
-        </label>
-        <label className="demo-toolbar-label">
-          <input
-            type="checkbox"
-            checked={showHint}
-            onChange={(event) => setShowHint(event.target.checked)}
-          />
-          底部提示
-        </label>
-      </Toolbar>
-      <div className="demo-canvas" ref={canvasRef}>
-        <StDag
-          defaultNodes={PORTAL_GRAPH.nodes}
-          defaultEdges={PORTAL_GRAPH.edges}
-          fitView
-          style={{ height: "100%" }}
-        >
-          <Background variant="dots" />
-          <OverlayPortal>
-            {showLegend && <StatusLegend />}
-            {showCursor && <CursorTooltip container={canvasRef} />}
-            {showHint && <CanvasHint />}
-          </OverlayPortal>
-        </StDag>
-      </div>
-    </div>
+    <DemoScene
+      canvasRef={canvasRef}
+      actions={[
+        <DemoCheckbox key="legend" label="图例" checked={showLegend} onChange={setShowLegend} />,
+        <DemoCheckbox
+          key="cursor"
+          label="光标提示"
+          checked={showCursor}
+          onChange={setShowCursor}
+        />,
+        <DemoCheckbox key="hint" label="底部提示" checked={showHint} onChange={setShowHint} />,
+      ]}
+    >
+      <StDag
+        defaultNodes={PORTAL_GRAPH.nodes}
+        defaultEdges={PORTAL_GRAPH.edges}
+        fitView
+        style={{ height: "100%" }}
+      >
+        <Background variant="dots" />
+        <OverlayPortal>
+          {showLegend && <StatusLegend />}
+          {showCursor && <CursorTooltip container={canvasRef} />}
+          {showHint && <CanvasHint />}
+        </OverlayPortal>
+      </StDag>
+    </DemoScene>
   );
 }

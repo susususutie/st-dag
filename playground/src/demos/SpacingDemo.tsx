@@ -8,7 +8,7 @@ import {
   type StDagNode,
   type StDagNodeTypes,
 } from "st-dag";
-import { Toolbar, edge, defaultNode } from "./shared.tsx";
+import { DemoChips, DemoRange, DemoScene, DemoSwitch, defaultNode, edge } from "./shared.tsx";
 
 type SizeMode = "same" | "mixed";
 
@@ -114,122 +114,80 @@ export default function SpacingDemo() {
   const metrics = status?.validation?.metrics;
 
   return (
-    <div className="demo-scene">
-      <Toolbar>
-        <div className="demo-switch" role="group" aria-label="节点尺寸">
-          <span className="demo-toolbar-label">节点尺寸</span>
-          <span
-            className={
-              sizeMode === "same"
-                ? "demo-switch__text demo-switch__text--active"
-                : "demo-switch__text"
-            }
-          >
-            相同
-          </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={sizeMode === "mixed"}
-            aria-label={sizeMode === "mixed" ? "切换为相同尺寸节点" : "切换为不同尺寸节点"}
-            className="demo-switch__control"
-            onClick={() => {
-              fitPendingRef.current = true;
-              setSizeMode(sizeMode === "same" ? "mixed" : "same");
-            }}
-          >
-            <span className="demo-switch__thumb" aria-hidden="true" />
-          </button>
-          <span
-            className={
-              sizeMode === "mixed"
-                ? "demo-switch__text demo-switch__text--active"
-                : "demo-switch__text"
-            }
-          >
-            不同
-          </span>
-        </div>
-        <label>
-          rankGap
-          <input
-            type="range"
-            min={40}
-            max={200}
-            step={10}
-            value={rankGap}
-            onChange={(event) => {
-              fitPendingRef.current = true;
-              setRankGap(Number(event.target.value));
-            }}
-          />
-          <span className="demo-value">{rankGap}px</span>
-        </label>
-        <label>
-          nodeGap
-          <input
-            type="range"
-            min={8}
-            max={72}
-            step={4}
-            value={nodeGap}
-            onChange={(event) => {
-              fitPendingRef.current = true;
-              setNodeGap(Number(event.target.value));
-            }}
-          />
-          <span className="demo-value">{nodeGap}px</span>
-        </label>
-        <div className="demo-chip-group" role="group" aria-label="主干对齐">
-          <span className="demo-toolbar-label">主干对齐</span>
-          {ALIGNS.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              aria-pressed={item.value === align}
-              className={item.value === align ? "demo-chip demo-chip--active" : "demo-chip"}
-              onClick={() => setAlign(item.value)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <div className="demo-chip-group" role="group" aria-label="分支对齐">
-          <span className="demo-toolbar-label">分支对齐</span>
-          {JUSTIFIES.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              aria-pressed={item.value === justify}
-              className={item.value === justify ? "demo-chip demo-chip--active" : "demo-chip"}
-              onClick={() => setJustify(item.value)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        {metrics && (
-          <span className="demo-metrics">
+    <DemoScene
+      actions={[
+        <DemoSwitch
+          key="size"
+          label="节点尺寸"
+          checked={sizeMode === "mixed"}
+          offLabel="相同"
+          onLabel="不同"
+          onChange={(checked) => {
+            fitPendingRef.current = true;
+            setSizeMode(checked ? "mixed" : "same");
+          }}
+        />,
+        <DemoRange
+          key="rankGap"
+          label="rankGap"
+          min={40}
+          max={200}
+          step={10}
+          value={rankGap}
+          suffix="px"
+          onChange={(v) => {
+            fitPendingRef.current = true;
+            setRankGap(v);
+          }}
+        />,
+        <DemoRange
+          key="nodeGap"
+          label="nodeGap"
+          min={8}
+          max={72}
+          step={4}
+          value={nodeGap}
+          suffix="px"
+          onChange={(v) => {
+            fitPendingRef.current = true;
+            setNodeGap(v);
+          }}
+        />,
+        <DemoChips
+          key="align"
+          label="主干对齐"
+          value={align}
+          options={ALIGNS}
+          onChange={setAlign}
+        />,
+        <DemoChips
+          key="justify"
+          label="分支对齐"
+          value={justify}
+          options={JUSTIFIES}
+          onChange={setJustify}
+        />,
+        metrics ? (
+          <span key="metrics">
             交叉 {metrics.crossings} · 折点 {metrics.bends} · 节点最小间距{" "}
             {metrics.minNodeGap === null ? "—" : Math.round(metrics.minNodeGap)}
           </span>
-        )}
-      </Toolbar>
-      <div className="demo-canvas">
-        <StDag
-          ref={canvasRef}
-          nodes={nodes}
-          edges={EDGES}
-          nodeTypes={NODE_TYPES}
-          rankGap={rankGap}
-          nodeGap={nodeGap}
-          align={align}
-          justify={justify}
-          fitView
-          style={{ height: "100%" }}
-          onLayoutStatus={setStatus}
-        />
-      </div>
-    </div>
+        ) : null,
+      ]}
+    >
+      <StDag
+        ref={canvasRef}
+        nodes={nodes}
+        edges={EDGES}
+        nodeTypes={NODE_TYPES}
+        rankGap={rankGap}
+        nodeGap={nodeGap}
+        align={align}
+        justify={justify}
+        fitView
+        style={{ height: "100%" }}
+        onLayoutStatus={setStatus}
+      />
+    </DemoScene>
   );
 }

@@ -10,6 +10,7 @@ import {
   type StDagNodeProps,
   type StDagNodeTypes,
 } from "st-dag";
+import { DemoScene } from "./shared.tsx";
 
 function StartEndNode({ id, data }: StDagNodeProps) {
   const label = typeof data.label === "string" ? data.label : id;
@@ -147,40 +148,39 @@ export default function OrchestrationDemo() {
   const selectedNode = nodes.find((node) => node.id === selected);
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-      <div className="demo-toolbar">
-        <button type="button" onClick={() => canvasRef.current?.fitView()}>
+    <DemoScene
+      actions={[
+        <button key="fit" type="button" onClick={() => canvasRef.current?.fitView()}>
           适配视口
-        </button>
-        <span className="demo-badge demo-badge--muted">
+        </button>,
+        <span key="selected">
           选中：
           {selectedNode && typeof selectedNode.data?.label === "string"
             ? selectedNode.data.label
             : "无"}
-        </span>
-      </div>
-      <div style={{ flex: 1 }}>
-        <StDag
-          ref={canvasRef}
-          defaultNodes={nodes}
-          defaultEdges={edges}
-          nodeTypes={nodeTypes}
-          fitView
-          rankGap={120}
-          nodeGap={16}
-          onSelectionChange={setSelected}
-          style={{
-            ["--st-dag-edge-stroke" as string]: "#eaeaea",
-            ["--st-dag-edge-stroke-hover" as string]: "#eaeaea",
-            ["--st-dag-edge-stroke-width" as string]: "2",
-            ["--st-dag-edge-stroke-width-hover" as string]: "2",
-          }}
-        >
-          <Background variant="dots" gap={20} size={1} />
-          <Controls />
-          <MiniMap />
-        </StDag>
-      </div>
-    </div>
+        </span>,
+      ]}
+    >
+      <StDag
+        ref={canvasRef}
+        defaultNodes={nodes}
+        defaultEdges={edges}
+        nodeTypes={nodeTypes}
+        fitView
+        rankGap={120}
+        nodeGap={16}
+        onSelectionChange={setSelected}
+        style={{
+          ["--st-dag-edge-stroke" as string]: "#eaeaea",
+          ["--st-dag-edge-stroke-hover" as string]: "#eaeaea",
+          ["--st-dag-edge-stroke-width" as string]: "2",
+          ["--st-dag-edge-stroke-width-hover" as string]: "2",
+        }}
+      >
+        <Background variant="dots" gap={20} size={1} />
+        <Controls />
+        <MiniMap />
+      </StDag>
+    </DemoScene>
   );
 }

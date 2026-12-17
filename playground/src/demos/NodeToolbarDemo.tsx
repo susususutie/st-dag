@@ -6,7 +6,7 @@ import {
   type NodeToolbarAlign,
   type NodeToolbarPosition,
 } from "st-dag";
-import { BASIC_GRAPH, Toolbar } from "./shared.tsx";
+import { BASIC_GRAPH, DemoRange, DemoScene, DemoSelect } from "./shared.tsx";
 
 const POSITIONS: NodeToolbarPosition[] = ["top", "right", "bottom", "left"];
 const ALIGNS: NodeToolbarAlign[] = ["start", "center", "end"];
@@ -23,91 +23,80 @@ export default function NodeToolbarDemo() {
   const visibleProp = isVisible === "auto" ? undefined : isVisible === "true";
 
   return (
-    <div className="demo-scene">
-      <Toolbar>
-        <label className="demo-toolbar-label">
-          nodeId
-          <select value={nodeId} onChange={(e) => setNodeId(e.target.value)}>
-            <option value="">(选中节点)</option>
-            {NODE_IDS.map((id) => (
-              <option key={id} value={id}>
-                {id}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="demo-toolbar-label">
-          isVisible
-          <select
-            value={isVisible}
-            onChange={(e) => setIsVisible(e.target.value as "auto" | "true" | "false")}
-          >
-            <option value="auto">auto</option>
-            <option value="true">true</option>
-            <option value="false">false</option>
-          </select>
-        </label>
-        <label className="demo-toolbar-label">
-          position
-          <select
-            value={position}
-            onChange={(e) => setPosition(e.target.value as NodeToolbarPosition)}
-          >
-            {POSITIONS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="demo-toolbar-label">
-          align
-          <select value={align} onChange={(e) => setAlign(e.target.value as NodeToolbarAlign)}>
-            {ALIGNS.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="demo-toolbar-label">
-          offset
-          <input
-            type="range"
-            min={0}
-            max={40}
-            value={offset}
-            onChange={(e) => setOffset(Number(e.target.value))}
-          />
-          {offset}
-        </label>
-      </Toolbar>
-      <div className="demo-canvas">
-        <StDag
-          defaultNodes={BASIC_GRAPH.nodes}
-          defaultEdges={BASIC_GRAPH.edges}
-          fitView
-          style={{ height: "100%" }}
+    <DemoScene
+      actions={[
+        <DemoSelect key="nodeId" label="nodeId" value={nodeId} onChange={setNodeId}>
+          <option value="">(选中节点)</option>
+          {NODE_IDS.map((id) => (
+            <option key={id} value={id}>
+              {id}
+            </option>
+          ))}
+        </DemoSelect>,
+        <DemoSelect
+          key="isVisible"
+          label="isVisible"
+          value={isVisible}
+          onChange={(v) => setIsVisible(v as "auto" | "true" | "false")}
         >
-          <Background variant="dots" />
-          <NodeToolbar
-            nodeId={nodeId || undefined}
-            isVisible={visibleProp}
-            position={position}
-            align={align}
-            offset={offset}
-          >
-            <div className="demo-node-toolbar">
-              <button type="button" className="demo-node-toolbar-btn">
-                编辑
-              </button>
-              <button type="button" className="demo-node-toolbar-btn">
-                删除
-              </button>
-            </div>
-          </NodeToolbar>
-        </StDag>
-      </div>
-    </div>
+          <option value="auto">auto</option>
+          <option value="true">true</option>
+          <option value="false">false</option>
+        </DemoSelect>,
+        <DemoSelect
+          key="position"
+          label="position"
+          value={position}
+          onChange={(v) => setPosition(v as NodeToolbarPosition)}
+        >
+          {POSITIONS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </DemoSelect>,
+        <DemoSelect
+          key="align"
+          label="align"
+          value={align}
+          onChange={(v) => setAlign(v as NodeToolbarAlign)}
+        >
+          {ALIGNS.map((a) => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </DemoSelect>,
+        <DemoRange
+          key="offset"
+          label="offset"
+          min={0}
+          max={40}
+          value={offset}
+          onChange={setOffset}
+        />,
+      ]}
+    >
+      <StDag
+        defaultNodes={BASIC_GRAPH.nodes}
+        defaultEdges={BASIC_GRAPH.edges}
+        fitView
+        style={{ height: "100%" }}
+      >
+        <Background variant="dots" />
+        <NodeToolbar
+          nodeId={nodeId || undefined}
+          isVisible={visibleProp}
+          position={position}
+          align={align}
+          offset={offset}
+        >
+          <div className="demo-node-toolbar">
+            <button type="button">编辑</button>
+            <button type="button">删除</button>
+          </div>
+        </NodeToolbar>
+      </StDag>
+    </DemoScene>
   );
 }

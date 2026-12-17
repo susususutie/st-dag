@@ -9,7 +9,7 @@ import {
   useNodes,
   useStDag,
 } from "st-dag";
-import { PORTAL_GRAPH, Toolbar } from "./shared.tsx";
+import { PORTAL_GRAPH, DemoCheckbox, DemoScene } from "./shared.tsx";
 
 function BranchRegion() {
   const status = useLayoutStatus();
@@ -79,48 +79,31 @@ export default function ViewportPortalDemo() {
   const [showAction, setShowAction] = useState(true);
 
   return (
-    <div className="demo-scene">
-      <Toolbar>
-        <label className="demo-toolbar-label">
-          <input
-            type="checkbox"
-            checked={showRegion}
-            onChange={(event) => setShowRegion(event.target.checked)}
-          />
-          分组框
-        </label>
-        <label className="demo-toolbar-label">
-          <input
-            type="checkbox"
-            checked={showNote}
-            onChange={(event) => setShowNote(event.target.checked)}
-          />
-          节点注释
-        </label>
-        <label className="demo-toolbar-label">
-          <input
-            type="checkbox"
-            checked={showAction}
-            onChange={(event) => setShowAction(event.target.checked)}
-          />
-          交互按钮
-        </label>
-      </Toolbar>
-      <div className="demo-canvas">
-        <StDag
-          defaultNodes={PORTAL_GRAPH.nodes}
-          defaultEdges={PORTAL_GRAPH.edges}
-          fitView
-          style={{ height: "100%" }}
-        >
-          <Background variant="dots" />
-          <ViewportPortal>
-            {showRegion && <BranchRegion />}
-            {showNote && <NodeNote />}
-            {showAction && <WorldAction />}
-          </ViewportPortal>
-        </StDag>
-      </div>
-    </div>
+    <DemoScene
+      actions={[
+        <DemoCheckbox key="region" label="分组框" checked={showRegion} onChange={setShowRegion} />,
+        <DemoCheckbox key="note" label="节点注释" checked={showNote} onChange={setShowNote} />,
+        <DemoCheckbox
+          key="action"
+          label="交互按钮"
+          checked={showAction}
+          onChange={setShowAction}
+        />,
+      ]}
+    >
+      <StDag
+        defaultNodes={PORTAL_GRAPH.nodes}
+        defaultEdges={PORTAL_GRAPH.edges}
+        fitView
+        style={{ height: "100%" }}
+      >
+        <Background variant="dots" />
+        <ViewportPortal>
+          {showRegion && <BranchRegion />}
+          {showNote && <NodeNote />}
+          {showAction && <WorldAction />}
+        </ViewportPortal>
+      </StDag>
+    </DemoScene>
   );
 }

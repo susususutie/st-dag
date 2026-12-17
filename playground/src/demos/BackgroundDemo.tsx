@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Background, StDag } from "st-dag";
-import { BASIC_GRAPH, Toolbar } from "./shared.tsx";
+import { BASIC_GRAPH, DemoRange, DemoScene, DemoSelect } from "./shared.tsx";
 
 /** Background：点阵/网格背景，随视口平移缩放 */
 export default function BackgroundDemo() {
@@ -9,49 +9,37 @@ export default function BackgroundDemo() {
   const [size, setSize] = useState(1);
 
   return (
-    <div className="demo-scene">
-      <Toolbar>
-        <label className="demo-toolbar-label">
-          variant
-          <select value={variant} onChange={(e) => setVariant(e.target.value as "dots" | "grid")}>
-            <option value="dots">dots</option>
-            <option value="grid">grid</option>
-          </select>
-        </label>
-        <label className="demo-toolbar-label">
-          gap
-          <input
-            type="range"
-            min={8}
-            max={48}
-            value={gap}
-            onChange={(e) => setGap(Number(e.target.value))}
-          />
-          {gap}
-        </label>
-        <label className="demo-toolbar-label">
-          size
-          <input
-            type="range"
-            min={0.5}
-            max={4}
-            step={0.5}
-            value={size}
-            onChange={(e) => setSize(Number(e.target.value))}
-          />
-          {size}
-        </label>
-      </Toolbar>
-      <div className="demo-canvas">
-        <StDag
-          defaultNodes={BASIC_GRAPH.nodes}
-          defaultEdges={BASIC_GRAPH.edges}
-          fitView
-          style={{ height: "100%" }}
+    <DemoScene
+      actions={[
+        <DemoSelect
+          key="variant"
+          label="variant"
+          value={variant}
+          onChange={(v) => setVariant(v as "dots" | "grid")}
         >
-          <Background variant={variant} gap={gap} size={size} />
-        </StDag>
-      </div>
-    </div>
+          <option value="dots">dots</option>
+          <option value="grid">grid</option>
+        </DemoSelect>,
+        <DemoRange key="gap" label="gap" min={8} max={48} value={gap} onChange={setGap} />,
+        <DemoRange
+          key="size"
+          label="size"
+          min={0.5}
+          max={4}
+          step={0.5}
+          value={size}
+          onChange={setSize}
+        />,
+      ]}
+    >
+      <StDag
+        defaultNodes={BASIC_GRAPH.nodes}
+        defaultEdges={BASIC_GRAPH.edges}
+        fitView
+        style={{ height: "100%" }}
+      >
+        <Background variant={variant} gap={gap} size={size} />
+      </StDag>
+    </DemoScene>
   );
 }

@@ -1,6 +1,14 @@
 import { useState } from "react";
-import { StDag, type StDagGraph, type StDagValidation } from "st-dag";
-import { Toolbar, edge, graph, defaultNode, sourceNode, targetNode } from "./shared.tsx";
+import { StDag, type StDagGraph } from "st-dag";
+import {
+  DemoChips,
+  DemoScene,
+  defaultNode,
+  edge,
+  graph,
+  sourceNode,
+  targetNode,
+} from "./shared.tsx";
 
 interface Scenario {
   key: string;
@@ -10,7 +18,6 @@ interface Scenario {
 }
 
 const K5_IDS = ["1", "2", "3", "4", "5"];
-
 const K5_EDGES = K5_IDS.flatMap((source, index) =>
   K5_IDS.slice(index + 1).map((target) => edge(source, target)),
 );
@@ -70,80 +77,31 @@ const SCENARIOS: Scenario[] = [
   },
 ];
 
-/** 校验：展示多源、环、非平面与不可 st-planar 的结构化诊断 */
+/** 校验：展示非法图示例（onInvalid 能力后续变更） */
 export default function ValidationDemo() {
   const [activeKey, setActiveKey] = useState(SCENARIOS[0].key);
-  const [validation, setValidation] = useState<StDagValidation | null>(null);
   const scenario = SCENARIOS.find((item) => item.key === activeKey) ?? SCENARIOS[0];
 
-  const codes = validation?.violations.map((violation) => violation.code) ?? [];
-
   return (
-    <div className="demo-scene">
-      <Toolbar>
-        {SCENARIOS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            className={item.key === activeKey ? "demo-chip demo-chip--active" : "demo-chip"}
-            onClick={() => {
-              setActiveKey(item.key);
-              setValidation(null);
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
-        <span className="demo-badge demo-badge--error">期望：{scenario.expect}</span>
-      </Toolbar>
-      <div className="demo-editing">
-        <div className="demo-canvas">
-          <StDag
-            key={scenario.key}
-            nodes={scenario.graph.nodes}
-            edges={scenario.graph.edges}
-            fitView
-            style={{ height: "100%" }}
-            onInvalid={setValidation}
-          />
-        </div>
-        <aside className="demo-panel">
-          <h3>结构化诊断</h3>
-          {validation ? (
-            <>
-              <dl className="demo-diagnostics">
-                <div>
-                  <dt>planar</dt>
-                  <dd>{String(validation.planar ?? "—")}</dd>
-                </div>
-                <div>
-                  <dt>stPlanar</dt>
-                  <dd>{String(validation.stPlanar ?? "—")}</dd>
-                </div>
-                <div>
-                  <dt>source</dt>
-                  <dd>{validation.source ?? "—"}</dd>
-                </div>
-                <div>
-                  <dt>sink</dt>
-                  <dd>{validation.sink ?? "—"}</dd>
-                </div>
-              </dl>
-              <ul className="demo-log">
-                {validation.violations.map((violation, index) => (
-                  <li key={`${violation.code}-${index}`}>
-                    <code>{violation.code}</code> {violation.message}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p className="demo-hint">等待校验结果…</p>
-          )}
-          <h3>当前 violation codes</h3>
-          <p className="demo-code-json">{codes.join(", ") || "—"}</p>
-        </aside>
-      </div>
-    </div>
+    <DemoScene
+      actions={[
+        <DemoChips
+          key="scenarios"
+          label="场景"
+          value={activeKey}
+          options={SCENARIOS.map((item) => ({ value: item.key, label: item.label }))}
+          onChange={setActiveKey}
+        />,
+        <span key="expect">期望：{scenario.expect}</span>,
+      ]}
+    >
+      <StDag
+        key={scenario.key}
+        nodes={scenario.graph.nodes}
+        edges={scenario.graph.edges}
+        fitView
+        style={{ height: "100%" }}
+      />
+    </DemoScene>
   );
 }

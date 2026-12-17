@@ -8,9 +8,9 @@ import {
   useSelection,
   useStDag,
 } from "st-dag";
-import { BASIC_GRAPH } from "./shared.tsx";
+import { BASIC_GRAPH, DemoScene } from "./shared.tsx";
 
-function Inspector() {
+function ProviderDemoInner() {
   const nodes = useNodes();
   const edges = useEdges();
   const selection = useSelection();
@@ -20,38 +20,33 @@ function Inspector() {
   const selectedLabel = typeof selection?.data?.label === "string" ? selection?.data?.label : null;
 
   return (
-    <div className="demo-panel">
-      <div className="demo-panel-row">
-        <span>节点 {nodes.length}</span>
-        <span>边 {edges.length}</span>
-        <span>{initialized ? "已测量" : "测量中"}</span>
-        <span>{status?.certified ? "认证通过" : "未认证"}</span>
-      </div>
-      <div className="demo-panel-row">
-        <span>选中：{selectedLabel ?? "无"}</span>
-        <button type="button" onClick={() => dag.fitView()}>
-          从 useStDag().fitView()
-        </button>
-      </div>
-    </div>
+    <DemoScene
+      actions={[
+        <span key="nodes">节点 {nodes.length}</span>,
+        <span key="edges">边 {edges.length}</span>,
+        <span key="init">{initialized ? "已测量" : "测量中"}</span>,
+        <span key="cert">{status?.certified ? "认证通过" : "未认证"}</span>,
+        <span key="sel">选中：{selectedLabel ?? "无"}</span>,
+        <button key="fit" type="button" onClick={() => dag.fitView()}>
+          适配视口
+        </button>,
+      ]}
+    >
+      <StDag
+        defaultNodes={BASIC_GRAPH.nodes}
+        defaultEdges={BASIC_GRAPH.edges}
+        fitView
+        style={{ height: "100%" }}
+      />
+    </DemoScene>
   );
 }
 
 /** Provider + hooks：画布与外层检查器共享同一份状态 */
 export default function ProviderDemo() {
   return (
-    <div className="demo-scene">
-      <StDagProvider>
-        <div className="demo-canvas">
-          <StDag
-            defaultNodes={BASIC_GRAPH.nodes}
-            defaultEdges={BASIC_GRAPH.edges}
-            fitView
-            style={{ height: "100%" }}
-          />
-        </div>
-        <Inspector />
-      </StDagProvider>
-    </div>
+    <StDagProvider>
+      <ProviderDemoInner />
+    </StDagProvider>
   );
 }

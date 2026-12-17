@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Background, MiniMap, StDag, type StDagPanelPosition } from "st-dag";
-import { BASIC_GRAPH, Toolbar } from "./shared.tsx";
+import { BASIC_GRAPH, DemoCheckbox, DemoRange, DemoScene, DemoSelect } from "./shared.tsx";
 
 const POSITIONS: StDagPanelPosition[] = [
   "top-left",
@@ -21,98 +21,66 @@ export default function MiniMapDemo() {
   const [autoShow, setAutoShow] = useState(false);
 
   return (
-    <div className="demo-scene">
-      <Toolbar>
-        <label className="demo-toolbar-label">
-          position
-          <select
-            value={position}
-            onChange={(e) => setPosition(e.target.value as StDagPanelPosition)}
-          >
-            {POSITIONS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="demo-toolbar-label">
-          width
-          <input
-            type="range"
-            min={100}
-            max={320}
-            value={width}
-            onChange={(e) => setWidth(Number(e.target.value))}
-          />
-          {width}
-        </label>
-        <label className="demo-toolbar-label">
-          height
-          <input
-            type="range"
-            min={80}
-            max={240}
-            value={height}
-            onChange={(e) => setHeight(Number(e.target.value))}
-          />
-          {height}
-        </label>
-        <label className="demo-toolbar-label">
-          padding
-          <input
-            type="range"
-            min={0}
-            max={24}
-            value={padding}
-            onChange={(e) => setPadding(Number(e.target.value))}
-          />
-          {padding}
-        </label>
-        <label className="demo-toolbar-label">
-          <input
-            type="checkbox"
-            checked={pannable}
-            onChange={(e) => setPannable(e.target.checked)}
-          />
-          pannable
-        </label>
-        <label className="demo-toolbar-label">
-          <input
-            type="checkbox"
-            checked={zoomable}
-            onChange={(e) => setZoomable(e.target.checked)}
-          />
-          zoomable
-        </label>
-        <label className="demo-toolbar-label">
-          <input
-            type="checkbox"
-            checked={autoShow}
-            onChange={(e) => setAutoShow(e.target.checked)}
-          />
-          autoShow
-        </label>
-      </Toolbar>
-      <div className="demo-canvas">
-        <StDag
-          defaultNodes={BASIC_GRAPH.nodes}
-          defaultEdges={BASIC_GRAPH.edges}
-          fitView
-          style={{ height: "100%" }}
+    <DemoScene
+      actions={[
+        <DemoSelect
+          key="position"
+          label="position"
+          value={position}
+          onChange={(v) => setPosition(v as StDagPanelPosition)}
         >
-          <Background variant="dots" />
-          <MiniMap
-            position={position}
-            width={width}
-            height={height}
-            padding={padding}
-            pannable={pannable}
-            zoomable={zoomable}
-            autoShow={autoShow}
-          />
-        </StDag>
-      </div>
-    </div>
+          {POSITIONS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </DemoSelect>,
+        <DemoRange
+          key="width"
+          label="width"
+          min={100}
+          max={320}
+          value={width}
+          onChange={setWidth}
+        />,
+        <DemoRange
+          key="height"
+          label="height"
+          min={80}
+          max={240}
+          value={height}
+          onChange={setHeight}
+        />,
+        <DemoRange
+          key="padding"
+          label="padding"
+          min={0}
+          max={24}
+          value={padding}
+          onChange={setPadding}
+        />,
+        <DemoCheckbox key="pannable" label="pannable" checked={pannable} onChange={setPannable} />,
+        <DemoCheckbox key="zoomable" label="zoomable" checked={zoomable} onChange={setZoomable} />,
+        <DemoCheckbox key="autoShow" label="autoShow" checked={autoShow} onChange={setAutoShow} />,
+      ]}
+    >
+      <StDag
+        defaultNodes={BASIC_GRAPH.nodes}
+        defaultEdges={BASIC_GRAPH.edges}
+        fitView
+        style={{ height: "100%" }}
+      >
+        <Background variant="dots" />
+        <MiniMap
+          position={position}
+          width={width}
+          height={height}
+          padding={padding}
+          pannable={pannable}
+          zoomable={zoomable}
+          autoShow={autoShow}
+        />
+      </StDag>
+    </DemoScene>
   );
 }
