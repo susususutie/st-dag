@@ -131,8 +131,8 @@ export default function OverlayPortalDemo() {
       </Toolbar>
       <div className="demo-canvas" ref={canvasRef}>
         <StDag
-          nodes={PORTAL_GRAPH.nodes}
-          edges={PORTAL_GRAPH.edges}
+          defaultNodes={PORTAL_GRAPH.nodes}
+          defaultEdges={PORTAL_GRAPH.edges}
           fitView
           style={{ height: "100%" }}
         >

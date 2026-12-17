@@ -67,12 +67,18 @@ export interface StDagExternalDropParams {
 /**
  * 画布公开 props。
  *
- * nodes/edges 引用变化会覆盖画布内部的编辑结果（受控用法）；引用保持不变时，
- * 编辑只更新画布内部状态（非受控用法），并通过 onGraphChange 通知外部。
+ * 受控模式：传入 nodes/edges（及 onGraphChange），defaultNodes/defaultEdges 不生效。
+ * 非受控模式：传入 defaultNodes/defaultEdges，仅初始化时读取；nodes/edges 不生效。
  */
 export interface StDagProps {
-  nodes: StDagNode[];
-  edges: StDagEdge[];
+  /** 受控节点（受控模式） */
+  nodes?: StDagNode[];
+  /** 受控边（受控模式） */
+  edges?: StDagEdge[];
+  /** 非受控初始节点（非受控模式） */
+  defaultNodes?: StDagNode[];
+  /** 非受控初始边（非受控模式） */
+  defaultEdges?: StDagEdge[];
   nodeTypes?: StDagNodeTypes;
   /** 逻辑边 id -> 状态名；通过 data-edge-state 暴露给 CSS */
   edgeStates?: StDagEdgeStates;

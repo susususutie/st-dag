@@ -108,8 +108,8 @@ export default function ViewportPortalDemo() {
       </Toolbar>
       <div className="demo-canvas">
         <StDag
-          nodes={PORTAL_GRAPH.nodes}
-          edges={PORTAL_GRAPH.edges}
+          defaultNodes={PORTAL_GRAPH.nodes}
+          defaultEdges={PORTAL_GRAPH.edges}
           fitView
           style={{ height: "100%" }}
         >

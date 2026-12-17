@@ -126,8 +126,10 @@ function resolveDimensions(
  */
 function StDagInner({
   ref,
-  nodes,
-  edges,
+  nodes: nodesProp,
+  edges: edgesProp,
+  defaultNodes,
+  defaultEdges,
   nodeTypes,
   edgeStates,
   direction = "LR",
@@ -155,6 +157,10 @@ function StDagInner({
   const uid = useId();
   const engine = layoutEngine ?? stDagLayoutEngine;
   const checker = planarity ?? defaultPlanarityChecker;
+
+  const controlled = nodesProp !== undefined || edgesProp !== undefined;
+  const nodes = controlled ? (nodesProp ?? []) : (defaultNodes ?? []);
+  const edges = controlled ? (edgesProp ?? []) : (defaultEdges ?? []);
 
   const [graph, setGraph] = useState<StDagGraph>(() => ({ nodes, edges }));
   const graphRef = useRef(graph);
@@ -194,16 +200,17 @@ function StDagInner({
   const onGraphChangeRef = useLatestRef(onGraphChange);
   const onExternalDropRef = useLatestRef(onExternalDrop);
 
-  // 仅当外部 arrays 引用变化时覆盖内部图状态，从而同时支持受控与非受控用法。
-  const propsGraphRef = useRef({ nodes, edges });
+  // 受控模式（nodes/edges）下引用变化时同步；非受控模式（defaultNodes/defaultEdges）仅初始化。
+  const propsGraphRef = useRef({ nodes: nodesProp, edges: edgesProp });
   useEffect(() => {
+    if (!controlled) return;
     const previous = propsGraphRef.current;
-    if (previous.nodes === nodes && previous.edges === edges) return;
-    propsGraphRef.current = { nodes, edges };
-    const next = { nodes, edges };
+    if (previous.nodes === nodesProp && previous.edges === edgesProp) return;
+    propsGraphRef.current = { nodes: nodesProp, edges: edgesProp };
+    const next = { nodes: nodesProp ?? [], edges: edgesProp ?? [] };
     graphRef.current = next;
     setGraph(next);
-  }, [nodes, edges]);
+  }, [controlled, nodesProp, edgesProp]);
 
   useEffect(() => {
     const element = rootRef.current;

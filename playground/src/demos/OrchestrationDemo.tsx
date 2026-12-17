@@ -162,8 +162,8 @@ export default function OrchestrationDemo() {
       <div style={{ flex: 1 }}>
         <StDag
           ref={canvasRef}
-          nodes={nodes}
-          edges={edges}
+          defaultNodes={nodes}
+          defaultEdges={edges}
           nodeTypes={nodeTypes}
           fitView
           rankGap={120}

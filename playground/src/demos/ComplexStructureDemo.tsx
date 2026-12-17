@@ -16,8 +16,8 @@ export default function ComplexStructureDemo() {
       <div className="demo-canvas">
         <StDag
           ref={canvasRef}
-          nodes={COMPLEX_GRAPH.nodes}
-          edges={COMPLEX_GRAPH.edges}
+          defaultNodes={COMPLEX_GRAPH.nodes}
+          defaultEdges={COMPLEX_GRAPH.edges}
           fitView
           style={{ height: "100%" }}
         />

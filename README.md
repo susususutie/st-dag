@@ -40,7 +40,7 @@ const edges = [
 ];
 
 export default function App() {
-  return <StDag nodes={nodes} edges={edges} fitView style={{ height: 560 }} />;
+  return <StDag fitView defaultNodes={nodes} defaultEdges={edges} />;
 }
 ```
 
@@ -78,8 +78,8 @@ interface StDagEdge<T = Record<string, unknown>> {
 
 ```tsx
 <StDag
-  nodes={nodes}
-  edges={edges}
+  defaultNodes={nodes}
+  defaultEdges={edges}
   onInvalid={(validation) => {
     console.log(
       validation.planar,
@@ -119,7 +119,7 @@ interface StDagEdge<T = Record<string, unknown>> {
 ```tsx
 const ref = useRef<StDagHandle>(null);
 
-<StDag ref={ref} nodes={nodes} edges={edges} fitView />;
+<StDag ref={ref} defaultNodes={nodes} defaultEdges={edges} fitView />;
 
 ref.current?.fitView({ padding: 48 });
 ref.current?.getViewport();
@@ -161,8 +161,8 @@ if (!result?.ok) {
 
 ```tsx
 <StDag
-  nodes={nodes}
-  edges={edges}
+  defaultNodes={nodes}
+  defaultEdges={edges}
   onExternalDrop={({ edgeId, dataTransfer }) => {
     if (dataTransfer.getData("text/plain") !== "new-node") return null;
     return { id: `node-${Date.now()}`, data: { label: "拖入节点" } };
@@ -179,7 +179,7 @@ if (!result?.ok) {
 ```tsx
 import { Background, Controls, MiniMap, StDag } from "st-dag";
 
-<StDag nodes={nodes} edges={edges} fitView>
+<StDag defaultNodes={nodes} defaultEdges={edges} fitView>
   <Background variant="dots" gap={20} />
   <Controls />
   <MiniMap />
@@ -217,7 +217,7 @@ function NodeNote() {
   );
 }
 
-<StDag nodes={nodes} edges={edges}>
+<StDag defaultNodes={nodes} defaultEdges={edges}>
   <ViewportPortal>
     <NodeNote />
   </ViewportPortal>
@@ -242,7 +242,7 @@ function ZoomHud() {
   );
 }
 
-<StDag nodes={nodes} edges={edges}>
+<StDag defaultNodes={nodes} defaultEdges={edges}>
   <OverlayPortal>
     <ZoomHud />
   </OverlayPortal>
@@ -276,7 +276,7 @@ function Inspector() {
 }
 
 <StDagProvider>
-  <StDag nodes={nodes} edges={edges} />
+  <StDag defaultNodes={nodes} defaultEdges={edges} />
   <Inspector />
 </StDagProvider>;
 ```
@@ -284,7 +284,7 @@ function Inspector() {
 也可以直接写在 `StDag` 的 `children` 中，无需外层 Provider：
 
 ```tsx
-<StDag nodes={nodes} edges={edges}>
+<StDag defaultNodes={nodes} defaultEdges={edges}>
   <Inspector />
 </StDag>
 ```
@@ -303,19 +303,25 @@ function Inspector() {
 
 ## 受控与非受控
 
-`nodes` / `edges` 引用变化时，画布会用新数组覆盖内部图；引用保持不变时，编辑只更新画布内部状态，并通过 `onGraphChange` 通知外部。
+大部分情况下非受控使用即可：
 
 ```tsx
-const [graph, setGraph] = useState({ nodes, edges });
-
-<StDag
-  nodes={graph.nodes}
-  edges={graph.edges}
-  onGraphChange={setGraph} // 受控：写回
-/>;
+<StDag defaultNodes={graph.nodes} defaultEdges={graph.edges} />
 ```
 
-不写回 `onGraphChange` 时即为非受控用法；需要恢复初始数据时，传入新的数组引用即可。
+受控使用时，通过 `onGraphChange` 同步状态并将 `nodes/edges` 作为受控 props 传入。
+
+```tsx
+import { useState } from "react";
+import { StDag, type StDagGraph } from "st-dag";
+
+const initialGraph: StDagGraph = { nodes: initialNodes, edges: initialEdges };
+
+function App() {
+  const [graph, setGraph] = useState(initialGraph);
+  return <StDag nodes={graph.nodes} edges={graph.edges} onGraphChange={setGraph} />;
+}
+```
 
 ## 自定义节点
 
@@ -328,7 +334,7 @@ function CardNode({ id, data, selected }: StDagNodeProps) {
 
 const nodeTypes: StDagNodeTypes = { card: CardNode };
 
-<StDag nodes={nodes} edges={edges} nodeTypes={nodeTypes} />;
+<StDag defaultNodes={nodes} defaultEdges={edges} nodeTypes={nodeTypes} />;
 ```
 
 未注册 `type` 时使用默认节点，渲染 `data.label`；缺少 `label` 时显示节点 id。节点尺寸由 `ResizeObserver` 实测，也可以在节点数据里提供 `width` / `height` 作为固定尺寸；不设默认尺寸，未测量且未配置时节点不参与布局。尺寸与测量都以外层 `NodeWrapper`（节点盒）为准。
@@ -361,7 +367,7 @@ const edges = [
   { source: "C", target: "End" },
 ];
 
-<StDag nodes={nodes} edges={edges} />;
+<StDag defaultNodes={nodes} defaultEdges={edges} />;
 ```
 
 不是串并联结构、包含嵌套并行组或空并行路径的图，即使可平面也会被 `validateStDag` 以 `not-layout-compatible` 拒绝。`LR` / `RL` / `TB` / `BT` 都基于同一套主干布局，通过坐标镜像/转置实现。
@@ -386,7 +392,7 @@ const edges = [
 边状态通过 `edgeStates` 按逻辑边 id 设置，会映射为 `data-edge-state`：
 
 ```tsx
-<StDag nodes={nodes} edges={edges} edgeStates={{ "a->b": "success" }} />
+<StDag defaultNodes={nodes} defaultEdges={edges} edgeStates={{ "a->b": "success" }} />
 ```
 
 内置状态 `primary` / `success` / `error` / `warning` / `processing` / `default` 对应 `--st-dag-edge-stroke-*` 变量，也可用自定义状态名在 CSS 中覆盖。

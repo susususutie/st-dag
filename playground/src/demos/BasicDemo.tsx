@@ -16,8 +16,8 @@ export default function BasicDemo() {
       <div className="demo-canvas">
         <StDag
           ref={canvasRef}
-          nodes={BASIC_GRAPH.nodes}
-          edges={BASIC_GRAPH.edges}
+          defaultNodes={BASIC_GRAPH.nodes}
+          defaultEdges={BASIC_GRAPH.edges}
           fitView
           style={{ height: "100%" }}
         />

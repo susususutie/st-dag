@@ -84,8 +84,8 @@ export default function NodeToolbarDemo() {
       </Toolbar>
       <div className="demo-canvas">
         <StDag
-          nodes={BASIC_GRAPH.nodes}
-          edges={BASIC_GRAPH.edges}
+          defaultNodes={BASIC_GRAPH.nodes}
+          defaultEdges={BASIC_GRAPH.edges}
           fitView
           style={{ height: "100%" }}
         >
