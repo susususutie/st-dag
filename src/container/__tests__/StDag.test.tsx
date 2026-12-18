@@ -6,7 +6,7 @@ import type { StDagLayoutInput, StDagLayoutResult, StDagLayoutStatus } from "../
 import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st-dag.ts";
 import { findEdgeIdAt } from "../../utils/edge-hit.ts";
 import StDag from "../StDag.tsx";
-import type { StDagHandle, StDagEditResult } from "../../types/canvas.ts";
+import type { StDagHandle, StDagEditResult, StDagNodeProps } from "../../types/canvas.ts";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 
@@ -518,6 +518,226 @@ describe("StDag 编辑事务", () => {
     if (rollback && !rollback.ok) expect(rollback.code).toBe("invalid-graph");
     expect(rejectedRef.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "a", "t"]);
     expect(rejected.container.querySelector('[data-node-id="y"]')).toBeNull();
+  });
+});
+
+describe("StDag 节点删除", () => {
+  it("deleteNodes 删除节点、清空选中并拒绝非法删除", async () => {
+    const ref = createRef<StDagHandle>();
+    const onGraphChange = vi.fn();
+    const onSelectionChange = vi.fn();
+    const { container } = render(
+      <StDag
+        ref={ref}
+        nodes={nodes}
+        edges={edges}
+        layoutEngine={makeEngine()}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        onGraphChange={onGraphChange}
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector('[data-edge-id="a->t"]')).toBeTruthy());
+
+    act(() => {
+      ref.current?.selectNode("a");
+    });
+    expect(ref.current?.getNode("a")?.selected).toBe(true);
+
+    let result: StDagEditResult | undefined;
+    await act(async () => {
+      result = await ref.current?.deleteNodes(["a"]);
+    });
+    expect(result?.ok).toBe(true);
+    expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "t"]);
+    expect(ref.current?.getGraph().edges.map((edge) => `${edge.source}->${edge.target}`)).toEqual([
+      "s->t",
+    ]);
+    expect(onSelectionChange).toHaveBeenLastCalledWith(null);
+    expect(onGraphChange).toHaveBeenCalledTimes(1);
+
+    let rejected: StDagEditResult | undefined;
+    await act(async () => {
+      rejected = await ref.current?.deleteNodes(["s", "t"]);
+    });
+    expect(rejected?.ok).toBe(false);
+    if (rejected && !rejected.ok) expect(rejected.code).toBe("undeletable-node");
+    expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "t"]);
+  });
+
+  it("deletable 开启后内置节点显示删除按钮并走事务", async () => {
+    const ref = createRef<StDagHandle>();
+    const engine = makeEngine();
+    const onSelectionChange = vi.fn();
+    const renderDag = (deletable: boolean) => (
+      <StDag
+        ref={ref}
+        nodes={nodes}
+        edges={edges}
+        layoutEngine={engine}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        deletable={deletable}
+        onSelectionChange={onSelectionChange}
+      />
+    );
+    const { container, rerender } = render(renderDag(false));
+    await waitFor(() => expect(container.querySelector('[data-edge-id="a->t"]')).toBeTruthy());
+    expect(container.querySelector(".st-dag__node-delete")).toBeNull();
+
+    rerender(renderDag(true));
+    await waitFor(() =>
+      expect(container.querySelector('[data-node-id="a"] .st-dag__node-delete')).toBeTruthy(),
+    );
+    expect(container.querySelector('[data-node-id="s"] .st-dag__node-delete')).toBeTruthy();
+    expect(container.querySelector('[data-node-id="t"] .st-dag__node-delete')).toBeTruthy();
+
+    const button = container.querySelector('[data-node-id="a"] .st-dag__node-delete');
+    if (!button) throw new Error("缺少删除按钮");
+    fireEvent.click(button);
+    await waitFor(() => expect(container.querySelector('[data-node-id="a"]')).toBeNull());
+    expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "t"]);
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  it("非受控模式删除后直接更新内部图", async () => {
+    const ref = createRef<StDagHandle>();
+    const engine = makeEngine();
+    const onGraphChange = vi.fn();
+    const { container } = render(
+      <StDag
+        ref={ref}
+        defaultNodes={nodes}
+        defaultEdges={edges}
+        layoutEngine={engine}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        deletable
+        onGraphChange={onGraphChange}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector('[data-edge-id="a->t"]')).toBeTruthy());
+
+    const button = container.querySelector('[data-node-id="a"] .st-dag__node-delete');
+    if (!button) throw new Error("缺少删除按钮");
+    fireEvent.click(button);
+    await waitFor(() => expect(container.querySelector('[data-node-id="a"]')).toBeNull());
+    expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "t"]);
+    expect(onGraphChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("自定义节点收到 deletable 与 deleteNode", async () => {
+    const propsById: Record<string, StDagNodeProps> = {};
+    const customNodes: StDagNode[] = ["s", "a", "t"].map((id) => ({
+      id,
+      type: "custom",
+      width: 100,
+      height: 40,
+    }));
+    const customEdges: StDagEdge[] = [
+      { source: "s", target: "a" },
+      { source: "a", target: "t" },
+    ];
+    const ref = createRef<StDagHandle>();
+    render(
+      <StDag
+        ref={ref}
+        nodes={customNodes}
+        edges={customEdges}
+        nodeTypes={{
+          custom: (props) => {
+            propsById[props.id] = props;
+            return <span>{props.id}</span>;
+          },
+        }}
+        layoutEngine={makeEngine()}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        deletable
+      />,
+    );
+    await waitFor(() => expect(propsById.a).toBeTruthy());
+    expect(propsById.s?.deletable).toBe(true);
+    expect(propsById.a?.deletable).toBe(true);
+    expect(propsById.t?.deletable).toBe(true);
+    expect(propsById.a?.structure).toMatchObject({
+      parallel: false,
+      isSource: false,
+      isSink: false,
+    });
+
+    let result: StDagEditResult | undefined;
+    await act(async () => {
+      result = await propsById.a!.deleteNode();
+    });
+    expect(result?.ok).toBe(true);
+    expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "t"]);
+  });
+
+  it("canDeleteNode 由业务按结构信息判定并同时约束按钮与实例方法", async () => {
+    const ref = createRef<StDagHandle>();
+    const seen: Record<string, StDagNodeProps["structure"]> = {};
+    const branchNodes: StDagNode[] = ["s", "a", "b", "t"].map((id) => ({
+      id,
+      width: 100,
+      height: 40,
+    }));
+    const branchEdges: StDagEdge[] = [
+      { source: "s", target: "a" },
+      { source: "s", target: "b" },
+      { source: "a", target: "t" },
+      { source: "b", target: "t" },
+    ];
+    const { container } = render(
+      <StDag
+        ref={ref}
+        nodes={branchNodes}
+        edges={branchEdges}
+        layoutEngine={makeEngine()}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        deletable
+        canDeleteNode={(node, structure) => {
+          seen[node.id] = structure;
+          return !structure.isSource && !structure.isSink;
+        }}
+      />,
+    );
+    await waitFor(() => expect(seen.a).toBeTruthy());
+    expect(seen.a).toMatchObject({
+      parallel: true,
+      branchCount: 2,
+      branchIndex: 0,
+      branchSize: 1,
+    });
+    expect(seen.s?.isSource).toBe(true);
+    expect(container.querySelector('[data-node-id="a"] .st-dag__node-delete')).toBeTruthy();
+    expect(container.querySelector('[data-node-id="b"] .st-dag__node-delete')).toBeTruthy();
+    expect(container.querySelector('[data-node-id="s"] .st-dag__node-delete')).toBeNull();
+    expect(container.querySelector('[data-node-id="t"] .st-dag__node-delete')).toBeNull();
+
+    let rejected: StDagEditResult | undefined;
+    await act(async () => {
+      rejected = await ref.current?.deleteNodes(["s"]);
+    });
+    expect(rejected?.ok).toBe(false);
+    if (rejected && !rejected.ok) expect(rejected.code).toBe("undeletable-node");
+    expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "a", "b", "t"]);
+
+    const button = container.querySelector('[data-node-id="a"] .st-dag__node-delete');
+    if (!button) throw new Error("缺少删除按钮");
+    fireEvent.click(button);
+    await waitFor(() => expect(container.querySelector('[data-node-id="a"]')).toBeNull());
+    expect(ref.current?.getGraph().edges.map((edge) => `${edge.source}->${edge.target}`)).toEqual([
+      "s->b",
+      "b->t",
+    ]);
   });
 });
 

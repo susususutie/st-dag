@@ -23,6 +23,14 @@
   --st-dag-node-shadow: 0px 0px 0px 4px #c5c5c5;
   --st-dag-node-shadow-selected:
     0px 3.54px 4.55px 0px #c5c5c5, 0px 3.54px 4.55px 0px #c5c5c5, 0px 0.51px 1.01px 0px #c5c5c5;
+  --st-dag-node-delete-size: 18px;
+  --st-dag-node-delete-background: #fff;
+  --st-dag-node-delete-border: #d4d4d8;
+  --st-dag-node-delete-color: #71717a;
+  --st-dag-node-delete-hover-background: #fef2f2;
+  --st-dag-node-delete-hover-border: #fecaca;
+  --st-dag-node-delete-hover-color: #dc2626;
+  --st-dag-node-delete-focus: #2563eb;
 
   --st-dag-error-background: #fef2f2;
   --st-dag-error-border: #fecaca;
@@ -242,6 +250,57 @@
   outline: none;
   box-shadow: var(--st-dag-node-shadow-selected);
   border-color: var(--st-dag-node-border-selected);
+}
+
+/* 节点删除按钮：默认隐藏，悬停、聚焦或选中时显示 */
+.st-dag__node-delete {
+  position: absolute;
+  top: calc(var(--st-dag-node-delete-size) / -2);
+  right: calc(var(--st-dag-node-delete-size) / -2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--st-dag-node-delete-size);
+  height: var(--st-dag-node-delete-size);
+  padding: 0;
+  border: 1px solid var(--st-dag-node-delete-border);
+  border-radius: 50%;
+  background: var(--st-dag-node-delete-background);
+  color: var(--st-dag-node-delete-color);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.st-dag__node:hover .st-dag__node-delete,
+.st-dag__node:focus-within .st-dag__node-delete,
+.st-dag__node[data-selected="true"] .st-dag__node-delete,
+.st-dag__node-delete:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.st-dag__node-delete:hover {
+  background: var(--st-dag-node-delete-hover-background);
+  border-color: var(--st-dag-node-delete-hover-border);
+  color: var(--st-dag-node-delete-hover-color);
+}
+
+.st-dag__node-delete:focus-visible {
+  outline: 2px solid var(--st-dag-node-delete-focus);
+  outline-offset: 1px;
+}
+
+.st-dag__node-delete svg {
+  display: block;
+  width: 10px;
+  height: 10px;
 }
 
 /* ---------- 附加组件 ---------- */

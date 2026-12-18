@@ -113,7 +113,7 @@
 ### 3.4 编辑
 
 - MUST 把编辑定义为图编辑，不是自由布局拖动。
-- MUST 支持：通过实例方法把新节点插入边；链式节点（入度=出度=1）移动到另一条边。
+- MUST 支持：通过实例方法把新节点插入边；链式节点（入度=出度=1）移动到另一条边；单个或批量删除节点。
 - MUST NOT 内建 DOM 拖拽协议、drop 命中或拖拽目标渲染；业务通过布局快照（含 `edgeRoutes`）与实例方法组合编辑能力。
 - MUST NOT 在 v1 支持源节点、汇节点、分支节点的移动；必须明确拒绝。
 - MUST 在编辑提交时执行：构造候选图 → 校验 → 布局 → 几何验收 → 提交/回滚。
@@ -158,7 +158,7 @@
 
 ## 5. 渲染契约
 
-- 节点：React 组件，通过 `nodeTypes` 注册；外层 `NodeWrapper`（`.st-dag__node.st-dag__node--<type>`）即节点盒，负责定位、尺寸、测量（ResizeObserver）、选中/焦点等交互状态暴露；基类 `.st-dag__node` 不附加聚焦/选中样式，状态样式仅做不改盒子尺寸的反馈（outline/box-shadow/border-color，不改 border-width），由节点类型自行实现。内置类型 `default`/`source`/`target` 视为内置自定义节点：默认盒子皮肤（含文字样式，最小尺寸 80×36）与 hover/focus/selected/active 状态直接作用于 wrapper 的类型 class，不额外引入节点内容 class，类型名视为内置保留名；自定义节点只负责内容，wrapper 不提供默认皮肤，配置 `width`/`height` 时内容需铺满节点盒，未配置时由内容撑开，可通过 wrapper 状态（`data-selected`/`:hover`/`:active`/`:focus-visible`）或 `selected` prop 实现状态样式。测量完成前隐藏。
+- 节点：React 组件，通过 `nodeTypes` 注册；外层 `NodeWrapper`（`.st-dag__node.st-dag__node--<type>`）即节点盒，负责定位、尺寸、测量（ResizeObserver）、选中/焦点等交互状态暴露；基类 `.st-dag__node` 不附加聚焦/选中样式，状态样式仅做不改盒子尺寸的反馈（outline/box-shadow/border-color，不改 border-width），由节点类型自行实现。内置类型 `default`/`source`/`target` 视为内置自定义节点：默认盒子皮肤（含文字样式，最小尺寸 80×36）与 hover/focus/selected/active 状态直接作用于 wrapper 的类型 class，不额外引入节点内容 class，类型名视为内置保留名（`junction` 为删除多入多出节点或隔离相邻并行组时补位的保留空白类型，不渲染内容）；节点 props 提供 `deletable`（外层 `deletable` 开启且业务规则允许删除）、`structure`（是否并行、分支数等结构事实）、`deleteNode()`；内置节点据此在 hover/聚焦/选中时显示删除按钮；业务删除规则通过外层 `canDeleteNode(node, structure)` 判定，库不内置业务拒绝逻辑；自定义节点只负责内容，wrapper 不提供默认皮肤，配置 `width`/`height` 时内容需铺满节点盒，未配置时由内容撑开，可通过 wrapper 状态（`data-selected`/`:hover`/`:active`/`:focus-visible`）或 `selected` prop 实现状态样式。测量完成前隐藏。
 - 边：每条逻辑边独立路由；正交折线；圆角；边样式由 CSS 变量与 `data-edge-id` 定制。
 - 固定视觉：不在 bezier/smoothstep/正交之间切换；圆角与描边由 CSS 变量控制。
 - 重叠策略：共线 overlap 单独统计；当前串并联数据的共享主干属于允许 overlap；crossing 必须为零。
@@ -193,7 +193,15 @@
 - 源节点、汇节点、分支节点拒绝；目标边过滤自环和重复边。
 - 这些操作在理论上保持 DAG、单源单汇、平面性，但仍 MUST 重新校验。
 
-### 6.3 事务模型
+### 6.3 节点删除
+
+- `deleteNodes(nodeIds)` 按剩余图的整体结果重连：链式节点折叠 pred→succ，单侧多分支直接重连；并行分支内删除折叠分支链，整条分支被删空时移除分支，并行组只剩一条分支时合并为串行；多入多出节点删除后若导致相邻并行组直接相连，则替换为不可交互的空白 `junction` 节点（1×1）维持可布局结构。
+- 普通节点默认允许删除（含源、汇，结果合法性由事务校验兜底）；不可交互补位节点、删空全部节点、产生自环或重复边时失败；候选图校验或布局认证失败时整体回滚。
+- 是否允许删除由业务判读：`canDeleteNode(node, structure)` 同时约束内置删除按钮与 `deleteNodes` 实例方法；库只提供 `structure`（是否并行、分支数、分支序号/大小、是否源/汇、是否可交互等）事实，不内置策略；`getNodeStructure(graph, id)` 提供同源查询。默认未传规则时全部可交互节点可删。
+- 通过统一编辑事务提交；删除选中节点时清空选择。
+- 外层 `deletable` 为 opt-in 的删除交互开关，经节点 props 下发；自定义节点自行实现删除 DOM。
+
+### 6.4 事务模型
 
 - dragStart：记录当前图快照。
 - dragMove：只做命中、高亮、ghost 预览，不修改最终坐标。

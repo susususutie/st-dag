@@ -5,7 +5,7 @@
 - 内置平面性检查与 `G + (s, t)` 可平面校验
 - 分层正交布局，输出节点坐标、边路由、端口与几何指标
 - 固定正交连线、圆角、平移缩放、fitView、节点选择
-- 实例方法拆边插入、扇出/扇入组插入、链式节点移动与失败回滚；`getInsertionSites` 基于布局快照计算插入目标，拖拽与目标渲染由业务实现
+- 实例方法拆边插入、扇出/扇入组插入、链式节点移动、节点删除与失败回滚；`getInsertionSites` 基于布局快照计算插入目标，拖拽与目标渲染由业务实现
 - 内置串并联布局分解，渲染效果与旧版流程画布的中央主干/分叉汇合一致
 
 ## 安装
@@ -139,6 +139,7 @@ ref.current?.getLayoutStatus();
 | `insertNodeAfterNode(nodeId, node)`  | 在节点扇出点后插入节点，拆开全部出边                 |
 | `insertNodeBeforeNode(nodeId, node)` | 在节点扇入点前插入节点，拆开全部入边                 |
 | `moveNodeToEdge(nodeId, edgeId)`     | 移动链式节点到目标边                                 |
+| `deleteNodes(nodeIds)`               | 删除一个或多个节点并重连剩余图，返回编辑事务结果     |
 
 ## 编辑事务
 
@@ -157,6 +158,84 @@ if (!result?.ok) {
 
 `insertNodeAfterNode` 拆开节点全部出边生成 `node → new → 原后继`；`insertNodeBeforeNode` 拆开全部入边生成 `原前驱 → new → node`。`moveNodeToEdge` 只允许入度 = 出度 = 1 的链式节点；源、汇与分支节点会被拒绝。
 
+`deleteNodes(nodeIds)` 以整体边界重连：链式节点折叠为 `pred → succ`；纯分叉 / 纯汇合节点直接连到前后驱；并行分支内删除节点按分支内链折叠，整条分支被删空时移除该分支，并行组只剩一条分支时自动合并为串行；多入多出的串行节点删除后，若导致相邻并行组直接相连，则插入一个 `type: "junction"`、`interactive: false` 的空白补位节点（`width/height = 1`）维持可布局结构。普通节点默认都允许删除（包括源、汇，结果是否仍满足单源单汇由事务校验兜底）；不可交互节点、删除全部节点以及重连会产生重复边的操作会被拒绝。候选图校验或布局认证失败时事务整体失败，原图保持不变。删除当前选中节点会同时清空选择。
+
+`deletable` 是内置删除交互的 opt-in 开关；开启后默认所有可交互节点都允许删除。任何业务上的删除限制都应通过 `canDeleteNode(node, structure)` 判断，库只提供结构事实（是否并行、几条分支、是否源/汇等），不内置业务规则：
+
+```ts
+interface StDagNodeStructure {
+  /** 是否位于并行分支内 */
+  parallel: boolean;
+  /** 所在并行组的分支数；非并行节点为 0 */
+  branchCount: number;
+  /** 所在分支序号（从 0 开始）；非并行节点为 null */
+  branchIndex: number | null;
+  /** 所在分支的节点数；非并行节点为 null */
+  branchSize: number | null;
+  isSource: boolean;
+  isSink: boolean;
+  interactive: boolean;
+}
+```
+
+```tsx
+<StDag
+  defaultNodes={nodes}
+  defaultEdges={edges}
+  deletable
+  canDeleteNode={(_node, structure) => !structure.isSource && !structure.isSink}
+/>
+```
+
+`canDeleteNode` 返回 `false` 时，节点不显示内置删除按钮，`deleteNodes()` 调用也返回 `undeletable-node`。同样的结构信息会作为 `structure` prop 传给节点组件，也可用导出的 `getNodeStructure(graph, nodeId)` 读取。
+
+### 节点删除
+
+默认（非受控模式）下用 `defaultNodes` / `defaultEdges` 初始化，编辑后画布内部图状态自动更新：
+
+```tsx
+const ref = useRef<StDagHandle>(null);
+
+<StDag ref={ref} defaultNodes={nodes} defaultEdges={edges} deletable fitView />;
+
+const result = await ref.current?.deleteNodes(["a", "b"]);
+if (!result?.ok) {
+  console.error(result?.code, result?.reason);
+}
+```
+
+受控模式（传入 `nodes` / `edges`）下需在 `onGraphChange` 同步图状态。
+
+需要内置删除按钮时开启 `deletable`；自定义节点从 props 读取 `deletable`、`structure` 与 `deleteNode()` 自行渲染入口（按钮需阻止事件冒泡，避免触发节点选中）：
+
+```tsx
+function CardNode({ id, data, deletable, structure, deleteNode }: StDagNodeProps) {
+  return (
+    <div>
+      {String(data.label ?? id)}
+      {structure.parallel && <small>{structure.branchCount} 条并行分支</small>}
+      {deletable && (
+        <button
+          type="button"
+          onPointerDown={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            void deleteNode();
+          }}
+        >
+          删除
+        </button>
+      )}
+    </div>
+  );
+}
+
+<StDag defaultNodes={nodes} defaultEdges={edges} nodeTypes={{ card: CardNode }} deletable />;
+```
+
+playground 的「节点删除」示例演示了非受控模式下的内置节点删除、单节点并行分支合并与批量删除，并通过 `canDeleteNode` 演示业务侧按结构信息限制删除权限。
+
 ### 拖拽与插入目标
 
 画布不内建拖拽协议或 drop 命中，也不允许业务绕过事务直接写入图状态。业务自行监听 DOM 拖拽事件，用 `getInsertionSites(snapshot)` 计算可用的“+”目标位置，再用 `ViewportPortal` / `OverlayPortal` 渲染；drop 后按目标类型调用 `insertNodeOnEdge` / `insertNodeAfterNode` / `insertNodeBeforeNode` 走画布编辑事务。
@@ -172,7 +251,7 @@ const sites = getInsertionSites(snapshot); // 默认 markerSize=24，可传 { ma
 const result = await ref.current?.insertNodeOnEdge(site.edgeId, node);
 ```
 
-`getInsertionSites` 会自动省略无法定位（无独占子段/公共干线）、可用长度不足或与其他目标间距小于 `markerSize` 的目标，结果携带端口受影响的 `edgeIds` 方便高亮。节点 id 重复、候选图非法或布局失败时事务自动回滚。playground 的“外部插入与链式移动”示例演示了完整拖拽流程。
+`getInsertionSites` 会自动省略无法定位（无独占子段/公共干线）、可用长度不足或与其他目标间距小于 `markerSize` 的目标，结果携带端口受影响的 `edgeIds` 方便高亮。节点 id 重复、候选图非法或布局失败时事务自动回滚。playground 的“外部插入”示例演示了完整拖拽流程。
 
 ## 附加组件
 
@@ -300,7 +379,7 @@ function Inspector() {
 
 可用 hooks：
 
-- `useStDag()`：实例 facade，含 `fitView`、`zoomIn`、`zoomOut`、`getGraph`、`getNodes`、`getNode`、`getEdges`、`getEdge`、`selectNode`、`clearSelection`、`insertNodeOnEdge`、`moveNodeToEdge` 等。
+- `useStDag()`：实例 facade，含 `fitView`、`zoomIn`、`zoomOut`、`getGraph`、`getNodes`、`getNode`、`getEdges`、`getEdge`、`selectNode`、`clearSelection`、`insertNodeOnEdge`、`moveNodeToEdge`、`deleteNodes` 等。
 - `useNodes()` / `useNode(id)`：带 `position`、`selected` 的节点。
 - `useEdges()` / `useEdge(id)`：当前边。
 - `useViewport()`：当前 `{ x, y, zoom }`。
@@ -337,8 +416,29 @@ function App() {
 ```tsx
 import type { StDagNodeProps, StDagNodeTypes } from "st-dag";
 
-function CardNode({ id, data, selected }: StDagNodeProps) {
-  return <div>{typeof data.label === "string" ? data.label : id}</div>;
+function CardNode({ id, data, selected, deletable, structure, deleteNode }: StDagNodeProps) {
+  return (
+    <div>
+      {typeof data.label === "string" ? data.label : id}
+      {structure.parallel && (
+        <span>
+          第 {structure.branchIndex! + 1} / {structure.branchCount} 条分支
+        </span>
+      )}
+      {deletable && (
+        <button
+          type="button"
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            void deleteNode();
+          }}
+        >
+          删除
+        </button>
+      )}
+    </div>
+  );
 }
 
 const nodeTypes: StDagNodeTypes = { card: CardNode };
@@ -421,7 +521,7 @@ const edges = [
 - 校验：`validateStDag`、`createPlanarityChecker`、`validateOrthogonalLayout`
 - DOM 几何：`extractCanvasGeometry`、`parseOrthogonalPath`、`normalizeViewportPoint`、`parseEdgeId`、`flattenQuadraticBezier`
 - Hooks：`useStDag`、`useNodes`、`useNode`、`useEdges`、`useEdge`、`useViewport`、`useSelection`、`useNodesInitialized`、`useLayoutStatus`
-- 编辑：`insertNodeOnEdge`、`moveNodeToEdge`
+- 编辑：`insertNodeOnEdge`、`insertNodeAfterNode`、`insertNodeBeforeNode`、`moveNodeToEdge`、`deleteNodes`、`getNodeStructure`
 - 附加组件：`Controls`、`ControlButton`、`Background`、`MiniMap`、`NodeToolbar`、`useStDagContext`
 - 画布层：`OverlayPortal`、`ViewportPortal`
 - 类型：`StDagProps`、`StDagHandle`、`StDagProviderProps`、`StDagNodeProps`、`StDagNodeTypes`、`StDagEdgeStates`、`StDagNode`、`StDagEdge`、`StDagGraph`、`StDagValidation`、`StDagLayoutStatus`、`StDagLayoutSnapshot` 等
@@ -443,4 +543,4 @@ vp run playground#build
 vp pack
 ```
 
-playground 覆盖基础布局、复杂串并联结构、方向、间距对齐、自定义节点、外部插入/链式移动、非法图诊断、画布层、附加组件与 Provider + Hooks。
+playground 覆盖基础布局、复杂串并联结构、方向、间距对齐、自定义节点、节点删除、外部插入、非法图诊断、画布层、附加组件与 Provider + Hooks。

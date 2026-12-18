@@ -1,13 +1,5 @@
 import { useState } from "react";
-import {
-  Background,
-  ControlButton,
-  Controls,
-  StDag,
-  OverlayPortal,
-  useViewport,
-  type StDagPanelPosition,
-} from "st-dag";
+import { Controls, StDag, type StDagPanelPosition } from "st-dag";
 import { BASIC_GRAPH, DemoCheckbox, DemoRange, DemoScene, DemoSelect } from "./shared.tsx";
 
 const POSITIONS: StDagPanelPosition[] = [
@@ -75,29 +67,14 @@ export default function ControlsDemo() {
         fitView
         style={{ height: "100%" }}
       >
-        <Background variant="dots" />
         <Controls
           position={position}
           showZoom={showZoom}
           zoomStep={zoomStep}
           showFitView={showFitView}
           orientation={orientation}
-        >
-          <ControlButton title="自定义按钮" onClick={() => {}}>
-            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-              <circle cx="8" cy="8" r="2.5" fill="currentColor" />
-            </svg>
-          </ControlButton>
-        </Controls>
-        <OverlayPortal>
-          <ShowZoom />
-        </OverlayPortal>
+        />
       </StDag>
     </DemoScene>
   );
-}
-
-function ShowZoom() {
-  const { zoom } = useViewport();
-  return <div className="demo-portal-legend">{zoom}</div>;
 }

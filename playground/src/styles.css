@@ -137,7 +137,6 @@ body {
   color: rgba(0, 0, 0, 0.45);
   font-size: 12px;
 }
-
 /* ========== 画布内容：ViewportPortal ========== */
 .demo-portal-region {
   position: absolute;
@@ -163,12 +162,6 @@ body {
   color: #6d28d9;
   font-size: 12px;
   pointer-events: none;
-}
-.demo-portal-world-btn {
-  position: absolute;
-  transform: translateX(-50%);
-  font-size: 12px;
-  cursor: pointer;
 }
 
 /* ========== 画布内容：OverlayPortal ========== */
@@ -370,6 +363,40 @@ body {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+
+.demo-step-delete {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid red;
+  border-radius: 50%;
+  background: #fff;
+  color: red;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.st-dag__node--step:hover .demo-step-delete,
+.st-dag__node--step:focus-within .demo-step-delete,
+.st-dag__node--step[data-selected="true"] .demo-step-delete,
+.demo-step-delete:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.demo-step-delete svg {
+  display: block;
+  width: 14px;
+  height: 14px;
 }
 
 .st-dag__node--start:focus,

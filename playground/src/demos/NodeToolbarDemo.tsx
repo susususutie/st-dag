@@ -1,11 +1,5 @@
 import { useState } from "react";
-import {
-  Background,
-  NodeToolbar,
-  StDag,
-  type NodeToolbarAlign,
-  type NodeToolbarPosition,
-} from "st-dag";
+import { NodeToolbar, StDag, type NodeToolbarAlign, type NodeToolbarPosition } from "st-dag";
 import { BASIC_GRAPH, DemoRange, DemoScene, DemoSelect } from "./shared.tsx";
 
 const DIRECTIONS = ["LR", "RL", "TB", "BT"] as const;
@@ -98,7 +92,6 @@ export default function NodeToolbarDemo() {
         fitView
         style={{ height: "100%" }}
       >
-        <Background variant="dots" />
         <NodeToolbar
           nodeId={nodeId || undefined}
           isVisible={visibleProp}

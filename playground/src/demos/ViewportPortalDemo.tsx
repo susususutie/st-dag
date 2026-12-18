@@ -1,14 +1,5 @@
 import { useState } from "react";
-import {
-  Background,
-  StDag,
-  ViewportPortal,
-  getNodesBounds,
-  useLayoutStatus,
-  useNode,
-  useNodes,
-  useStDag,
-} from "st-dag";
+import { StDag, ViewportPortal, getNodesBounds, useLayoutStatus, useNode, useNodes } from "st-dag";
 import { PORTAL_GRAPH, DemoCheckbox, DemoScene } from "./shared.tsx";
 
 function BranchRegion() {
@@ -48,47 +39,16 @@ function NodeNote() {
   );
 }
 
-function WorldAction() {
-  const status = useLayoutStatus();
-  const node = useNode("c");
-  const dag = useStDag();
-  if (!status?.certified || !node) return null;
-  const rect = getNodesBounds([node]);
-  if (!rect) return null;
-
-  return (
-    <button
-      type="button"
-      className="demo-portal-world-btn"
-      style={{ left: rect.x + rect.width / 2, top: rect.y + rect.height + 14 }}
-      onPointerDown={(event) => event.stopPropagation()}
-      onClick={(event) => {
-        event.stopPropagation();
-        dag.selectNode(node.id);
-      }}
-    >
-      选中汇合节点
-    </button>
-  );
-}
-
 /** ViewportPortal：图坐标层，内容随画布平移缩放 */
 export default function ViewportPortalDemo() {
   const [showRegion, setShowRegion] = useState(true);
   const [showNote, setShowNote] = useState(true);
-  const [showAction, setShowAction] = useState(true);
 
   return (
     <DemoScene
       actions={[
         <DemoCheckbox key="region" label="分组框" checked={showRegion} onChange={setShowRegion} />,
         <DemoCheckbox key="note" label="节点注释" checked={showNote} onChange={setShowNote} />,
-        <DemoCheckbox
-          key="action"
-          label="交互按钮"
-          checked={showAction}
-          onChange={setShowAction}
-        />,
       ]}
     >
       <StDag
@@ -97,11 +57,9 @@ export default function ViewportPortalDemo() {
         fitView
         style={{ height: "100%" }}
       >
-        <Background variant="dots" />
         <ViewportPortal>
           {showRegion && <BranchRegion />}
           {showNote && <NodeNote />}
-          {showAction && <WorldAction />}
         </ViewportPortal>
       </StDag>
     </DemoScene>

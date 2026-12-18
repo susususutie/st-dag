@@ -212,18 +212,6 @@ export const PORTAL_GRAPH = graph(
   [edge("s", "a"), edge("s", "b"), edge("a", "c"), edge("b", "c"), edge("c", "t")],
 );
 
-/** 链式移动 / 外部插入用的 DAG：两条互不相邻的链 */
-export const EDITING_GRAPH = graph(
-  [
-    sourceNode("s", "开始"),
-    defaultNode("a", "可移动节点"),
-    defaultNode("b", "后续"),
-    defaultNode("x", "旁路节点"),
-    targetNode("t", "结束"),
-  ],
-  [edge("s", "a"), edge("a", "b"), edge("b", "t"), edge("s", "x"), edge("x", "t")],
-);
-
 /** 复杂串并联结构：三路并行，其中一路组内串行 */
 export const COMPLEX_NODES: StDagNode[] = [
   sourceNode("Start", "开始"),

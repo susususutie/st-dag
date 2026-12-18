@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { StDagEdge, StDagNode } from "../../types/st-dag.ts";
 import {
+  deleteNodes,
   insertNodeAfterNode,
   insertNodeBeforeNode,
   insertNodeOnEdge,
@@ -138,6 +139,266 @@ describe("insertNodeBeforeNode", () => {
     expect(
       expectFailure(insertNodeBeforeNode(graph.nodes, graph.edges, "s", { id: "x" })).code,
     ).toBe("no-incoming-edge");
+  });
+});
+
+describe("deleteNodes", () => {
+  it("链式节点折叠为 pred->succ", () => {
+    const graph = makeGraph(
+      ["s", "x", "t"],
+      [
+        ["s", "x"],
+        ["x", "t"],
+      ],
+    );
+    const outcome = deleteNodes(graph.nodes, graph.edges, ["x"]);
+    if (!outcome.ok) throw new Error(outcome.message);
+
+    expect(outcome.nodes.map((node) => node.id)).toEqual(["s", "t"]);
+    expect(edgePairs(outcome.edges)).toEqual(["s->t"]);
+  });
+
+  it("纯分叉与纯汇合节点直接重连前后驱", () => {
+    const fanOut = makeGraph(
+      ["s", "a", "b", "c", "t"],
+      [
+        ["s", "a"],
+        ["a", "b"],
+        ["a", "c"],
+        ["b", "t"],
+        ["c", "t"],
+      ],
+    );
+    const outOutcome = deleteNodes(fanOut.nodes, fanOut.edges, ["a"]);
+    if (!outOutcome.ok) throw new Error(outOutcome.message);
+    expect(edgePairs(outOutcome.edges)).toEqual(["b->t", "c->t", "s->b", "s->c"]);
+
+    const fanIn = makeGraph(
+      ["s", "a", "b", "c", "t"],
+      [
+        ["s", "a"],
+        ["s", "b"],
+        ["a", "c"],
+        ["b", "c"],
+        ["c", "t"],
+      ],
+    );
+    const inOutcome = deleteNodes(fanIn.nodes, fanIn.edges, ["c"]);
+    if (!inOutcome.ok) throw new Error(inOutcome.message);
+    expect(edgePairs(inOutcome.edges)).toEqual(["a->t", "b->t", "s->a", "s->b"]);
+  });
+
+  it("多入多出节点替换为不可交互的空白 junction 节点", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "x", "c", "d", "t"],
+      [
+        ["s", "a"],
+        ["s", "b"],
+        ["a", "x"],
+        ["b", "x"],
+        ["x", "c"],
+        ["x", "d"],
+        ["c", "t"],
+        ["d", "t"],
+      ],
+    );
+    const outcome = deleteNodes(graph.nodes, graph.edges, ["x"]);
+    if (!outcome.ok) throw new Error(outcome.message);
+
+    const junction = outcome.nodes.find((node) => node.id === "__st_dag_junction_1");
+    expect(junction).toMatchObject({
+      type: "junction",
+      width: 1,
+      height: 1,
+      interactive: false,
+    });
+    expect(outcome.nodes.some((node) => node.id === "x")).toBe(false);
+    expect(edgePairs(outcome.edges)).toEqual([
+      "__st_dag_junction_1->c",
+      "__st_dag_junction_1->d",
+      "a->__st_dag_junction_1",
+      "b->__st_dag_junction_1",
+      "c->t",
+      "d->t",
+      "s->a",
+      "s->b",
+    ]);
+  });
+
+  it("junction id 与现有节点冲突时递增", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "x", "c", "d", "t", "__st_dag_junction_1"],
+      [
+        ["s", "a"],
+        ["s", "b"],
+        ["a", "x"],
+        ["b", "x"],
+        ["x", "c"],
+        ["x", "d"],
+        ["c", "t"],
+        ["d", "t"],
+      ],
+    );
+    const outcome = deleteNodes(graph.nodes, graph.edges, ["x"]);
+    if (!outcome.ok) throw new Error(outcome.message);
+
+    expect(outcome.nodes.some((node) => node.id === "__st_dag_junction_2")).toBe(true);
+  });
+
+  it("批量删除相邻节点按整体边界重连", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "t"],
+      [
+        ["s", "a"],
+        ["a", "b"],
+        ["b", "t"],
+      ],
+    );
+    const outcome = deleteNodes(graph.nodes, graph.edges, ["a", "b", "a"]);
+    if (!outcome.ok) throw new Error(outcome.message);
+
+    expect(outcome.nodes.map((node) => node.id)).toEqual(["s", "t"]);
+    expect(edgePairs(outcome.edges)).toEqual(["s->t"]);
+  });
+
+  it("默认允许删除源/汇，拒绝不可交互节点、不存在的节点与删空全部节点", () => {
+    const graph = makeGraph(
+      ["s", "x", "t"],
+      [
+        ["s", "x"],
+        ["x", "t"],
+      ],
+    );
+    const removedSource = deleteNodes(graph.nodes, graph.edges, ["s"]);
+    if (!removedSource.ok) throw new Error(removedSource.message);
+    expect(removedSource.nodes.map((node) => node.id)).toEqual(["x", "t"]);
+    expect(edgePairs(removedSource.edges)).toEqual(["x->t"]);
+
+    const removedSink = deleteNodes(graph.nodes, graph.edges, ["t"]);
+    if (!removedSink.ok) throw new Error(removedSink.message);
+    expect(removedSink.nodes.map((node) => node.id)).toEqual(["s", "x"]);
+    expect(edgePairs(removedSink.edges)).toEqual(["s->x"]);
+
+    expect(expectFailure(deleteNodes(graph.nodes, graph.edges, ["missing"])).code).toBe(
+      "node-not-found",
+    );
+    expect(expectFailure(deleteNodes(graph.nodes, graph.edges, ["s", "x", "t"])).code).toBe(
+      "undeletable-node",
+    );
+
+    const locked = graph.nodes.map((node) =>
+      node.id === "x" ? { ...node, interactive: false } : node,
+    );
+    expect(expectFailure(deleteNodes(locked, graph.edges, ["x"])).code).toBe("undeletable-node");
+  });
+
+  it("删除单节点并行分支后移除该分支，只剩一条分支时合并为串行", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "t"],
+      [
+        ["s", "a"],
+        ["s", "b"],
+        ["a", "t"],
+        ["b", "t"],
+      ],
+    );
+    const outcome = deleteNodes(graph.nodes, graph.edges, ["a"]);
+    if (!outcome.ok) throw new Error(outcome.message);
+    expect(outcome.nodes.map((node) => node.id)).toEqual(["s", "b", "t"]);
+    expect(edgePairs(outcome.edges)).toEqual(["b->t", "s->b"]);
+
+    const both = deleteNodes(graph.nodes, graph.edges, ["a", "b"]);
+    if (!both.ok) throw new Error(both.message);
+    expect(both.nodes.map((node) => node.id)).toEqual(["s", "t"]);
+    expect(edgePairs(both.edges)).toEqual(["s->t"]);
+  });
+
+  it("三路并行删除一条分支保持并行，再删一条合并为串行", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "c", "t"],
+      [
+        ["s", "a"],
+        ["s", "b"],
+        ["s", "c"],
+        ["a", "t"],
+        ["b", "t"],
+        ["c", "t"],
+      ],
+    );
+    const first = deleteNodes(graph.nodes, graph.edges, ["a"]);
+    if (!first.ok) throw new Error(first.message);
+    expect(edgePairs(first.edges)).toEqual(["b->t", "c->t", "s->b", "s->c"]);
+
+    const second = deleteNodes(first.nodes, first.edges, ["b"]);
+    if (!second.ok) throw new Error(second.message);
+    expect(second.nodes.map((node) => node.id)).toEqual(["s", "c", "t"]);
+    expect(edgePairs(second.edges)).toEqual(["c->t", "s->c"]);
+  });
+
+  it("多节点并行分支内删除折叠链，删空整条分支后移除分支", () => {
+    const graph = makeGraph(
+      ["s", "a1", "a2", "b1", "b2", "t"],
+      [
+        ["s", "a1"],
+        ["a1", "a2"],
+        ["a2", "t"],
+        ["s", "b1"],
+        ["b1", "b2"],
+        ["b2", "t"],
+      ],
+    );
+    const partial = deleteNodes(graph.nodes, graph.edges, ["a2"]);
+    if (!partial.ok) throw new Error(partial.message);
+    expect(edgePairs(partial.edges)).toEqual(["a1->t", "b1->b2", "b2->t", "s->a1", "s->b1"]);
+
+    const wholeBranch = deleteNodes(graph.nodes, graph.edges, ["a1", "a2"]);
+    if (!wholeBranch.ok) throw new Error(wholeBranch.message);
+    expect(wholeBranch.nodes.map((node) => node.id)).toEqual(["s", "b1", "b2", "t"]);
+    expect(edgePairs(wholeBranch.edges)).toEqual(["b1->b2", "b2->t", "s->b1"]);
+  });
+
+  it("批量删空节点后的并行组不会产生重复边", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "x", "c", "d", "t"],
+      [
+        ["s", "a"],
+        ["s", "b"],
+        ["a", "x"],
+        ["b", "x"],
+        ["x", "c"],
+        ["x", "d"],
+        ["c", "t"],
+        ["d", "t"],
+      ],
+    );
+    const outcome = deleteNodes(graph.nodes, graph.edges, ["c", "d"]);
+    if (!outcome.ok) throw new Error(outcome.message);
+    expect(outcome.nodes.map((node) => node.id)).toEqual(["s", "a", "b", "x", "t"]);
+    expect(edgePairs(outcome.edges)).toEqual(["a->x", "b->x", "s->a", "s->b", "x->t"]);
+  });
+
+  it("重连产生重复边时整体拒绝", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "t"],
+      [
+        ["s", "a"],
+        ["a", "b"],
+        ["s", "b"],
+        ["b", "t"],
+      ],
+    );
+    const outcome = deleteNodes(graph.nodes, graph.edges, ["a"]);
+
+    expect(expectFailure(outcome).code).toBe("duplicate-edge");
+  });
+
+  it("空 id 列表返回原图", () => {
+    const graph = makeGraph(["s", "t"], [["s", "t"]]);
+    const outcome = deleteNodes(graph.nodes, graph.edges, []);
+    if (!outcome.ok) throw new Error(outcome.message);
+
+    expect(outcome.nodes).toBe(graph.nodes);
+    expect(outcome.edges).toBe(graph.edges);
   });
 });
 

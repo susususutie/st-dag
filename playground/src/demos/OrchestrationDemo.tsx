@@ -21,7 +21,7 @@ type StepData = {
   action: string;
   desc?: string;
 };
-function StepNode({ data }: StDagNodeProps<StepData>) {
+function StepNode({ data, deletable, deleteNode }: StDagNodeProps<StepData>) {
   return (
     <>
       <div className="nodes">
@@ -47,20 +47,38 @@ function StepNode({ data }: StDagNodeProps<StepData>) {
         <span className="label">{data.action}</span>
       </div>
       {data.desc ? <div className="desc">{data.desc}</div> : null}
+      {deletable && (
+        <button
+          type="button"
+          className="demo-step-delete"
+          aria-label="删除节点"
+          title="删除节点"
+          onPointerDown={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            void deleteNode();
+          }}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path
+              d="M4 4l8 8M12 4l-8 8"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      )}
     </>
   );
-}
-
-/** 隐藏连接点：用于连接两组并行节点组，不渲染内容 */
-function JoinNode() {
-  return null;
 }
 
 const nodeTypes: StDagNodeTypes = {
   start: StartEndNode,
   step: StepNode,
   end: StartEndNode,
-  join: JoinNode,
 };
 
 const nodes: StDagNode[] = [
@@ -92,7 +110,7 @@ const nodes: StDagNode[] = [
     data: { nodes: [{ name: "备份校验" }], action: "校验备份完整性" },
   },
   // 隐藏连接点：连接两组并行节点组
-  { id: "j", type: "join", data: {}, width: 1, height: 1, interactive: false },
+  { id: "j", type: "junction", data: {}, width: 1, height: 1, interactive: false },
   // 第二组并行（偶数，4 路）
   {
     id: "transform",
@@ -166,6 +184,8 @@ export default function OrchestrationDemo() {
         defaultNodes={nodes}
         defaultEdges={edges}
         nodeTypes={nodeTypes}
+        deletable
+        canDeleteNode={(_node, structure) => !structure.isSource && !structure.isSink}
         fitView
         rankGap={120}
         nodeGap={16}

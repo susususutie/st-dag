@@ -29,3 +29,7 @@ release. Add a tool name to select part of the graph. For example, run
 - [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
 
 <!--VITE PLUS END-->
+
+## playground
+
+1. 示例代码需要尽可能简约，除了应用示例中复杂示例，其余一个示例只演示一个功能，不要堆砌无关功能。

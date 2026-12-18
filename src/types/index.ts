@@ -18,6 +18,7 @@ export type {
   StDagEdge,
   StDagGraph,
   StDagNode,
+  StDagNodeStructure,
   StDagValidation,
   StDagValidationOptions,
 } from "./st-dag.ts";

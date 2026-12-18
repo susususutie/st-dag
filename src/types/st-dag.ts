@@ -30,6 +30,21 @@ export interface StDagGraph {
   edges: StDagEdge[];
 }
 
+/** 节点在图结构中的判定信息；库只提供事实，是否允许删除等策略由业务决定 */
+export interface StDagNodeStructure {
+  /** 是否位于并行分支内 */
+  parallel: boolean;
+  /** 所在并行组的分支总数；非并行节点为 0 */
+  branchCount: number;
+  /** 所在分支序号（从 0 开始）；非并行节点为 null */
+  branchIndex: number | null;
+  /** 所在分支的节点总数；非并行节点为 null */
+  branchSize: number | null;
+  isSource: boolean;
+  isSink: boolean;
+  interactive: boolean;
+}
+
 export type GraphValidationCode =
   | "empty-graph"
   | "invalid-node-id"

@@ -1,3 +1,5 @@
+import { buildLayoutStructure, stepsToEdges } from "./layout/structure.ts";
+import type { LayoutStep } from "./layout/structure.ts";
 import type { StDagEdge, StDagNode } from "../types/st-dag.ts";
 import type { StDagEditFailureCode, StDagEditOutcome } from "../types/canvas.ts";
 
@@ -139,6 +141,239 @@ export function insertNodeBeforeNode(
       { source: node.id, target: nodeId },
     ],
   };
+}
+
+const JUNCTION_NODE_PREFIX = "__st_dag_junction_";
+const JUNCTION_NODE_SIZE = 1;
+
+function createJunctionNode(id: string): StDagNode {
+  return {
+    id,
+    type: "junction",
+    data: {},
+    width: JUNCTION_NODE_SIZE,
+    height: JUNCTION_NODE_SIZE,
+    interactive: false,
+  };
+}
+
+/**
+ * 从布局用的串并联结构重连剩余图：并行分支内删除节点按分支内折叠处理，
+ * 整条分支被删空时移除该分支；并行组只剩一条分支时展开为串行链。
+ * 删除中间串行节点后若两个并行组相邻，用空白 junction 隔离以维持可布局结构。
+ */
+function deleteNodesByStructure(
+  nodes: StDagNode[],
+  edges: StDagEdge[],
+  removedIds: Set<string>,
+  steps: LayoutStep[],
+): StDagEditOutcome {
+  const usedIds = new Set(nodes.map((node) => node.id));
+  const addedNodes: StDagNode[] = [];
+  let junctionIndex = 1;
+  const addJunction = (): string => {
+    let id = "";
+    do {
+      id = `${JUNCTION_NODE_PREFIX}${junctionIndex}`;
+      junctionIndex += 1;
+    } while (usedIds.has(id));
+    usedIds.add(id);
+    addedNodes.push(createJunctionNode(id));
+    return id;
+  };
+
+  const nextSteps: LayoutStep[] = [];
+  for (const step of steps) {
+    if (typeof step === "string") {
+      if (!removedIds.has(step)) nextSteps.push(step);
+      continue;
+    }
+
+    const branches = step
+      .map((path) => path.filter((id) => !removedIds.has(id)))
+      .filter((path) => path.length > 0);
+    if (branches.length >= 2) {
+      nextSteps.push(branches);
+    } else if (branches.length === 1) {
+      nextSteps.push(...branches[0]);
+    }
+  }
+
+  // 当前分解只支持一层并行组；中间节点被删除后若两个并行组相邻，用空白 junction 隔开。
+  for (let index = 1; index < nextSteps.length; index++) {
+    const previous = nextSteps[index - 1];
+    const current = nextSteps[index];
+    if (typeof previous !== "string" && typeof current !== "string") {
+      nextSteps.splice(index, 0, addJunction());
+      index += 1;
+    }
+  }
+
+  const generatedPairs = stepsToEdges(nextSteps);
+  const expectedPairs = new Set<string>();
+  for (const edge of generatedPairs) {
+    if (edge.source === edge.target) return failure("self-loop", "删除节点会产生自环");
+    const pair = pairKey(edge.source, edge.target);
+    if (expectedPairs.has(pair)) {
+      return failure("duplicate-edge", `删除节点会产生重复边 "${pair}"`);
+    }
+    expectedPairs.add(pair);
+  }
+
+  const nextEdges = edges.filter((edge) => {
+    if (removedIds.has(edge.source) || removedIds.has(edge.target)) return false;
+    return expectedPairs.has(pairKey(edge.source, edge.target));
+  });
+  const presentPairs = new Set(nextEdges.map((edge) => pairKey(edge.source, edge.target)));
+  for (const edge of generatedPairs) {
+    const pair = pairKey(edge.source, edge.target);
+    if (presentPairs.has(pair)) continue;
+    presentPairs.add(pair);
+    nextEdges.push({ source: edge.source, target: edge.target });
+  }
+
+  const nextNodes = nodes.filter((node) => !removedIds.has(node.id));
+  nextNodes.push(...addedNodes);
+  return { ok: true, nodes: nextNodes, edges: nextEdges };
+}
+
+/** 布局结构之外的兼容重连：按被删连通块的整体边界重连。 */
+function deleteNodesByBoundary(
+  nodes: StDagNode[],
+  edges: StDagEdge[],
+  removedIds: Set<string>,
+): StDagEditOutcome {
+  const adjacency = new Map<string, string[]>();
+  for (const id of removedIds) adjacency.set(id, []);
+  for (const edge of edges) {
+    if (removedIds.has(edge.source) && removedIds.has(edge.target)) {
+      adjacency.get(edge.source)?.push(edge.target);
+      adjacency.get(edge.target)?.push(edge.source);
+    }
+  }
+
+  const nextNodes = nodes.filter((node) => !removedIds.has(node.id));
+  const nextEdges = edges.filter(
+    (edge) => !removedIds.has(edge.source) && !removedIds.has(edge.target),
+  );
+  const pairs = collectPairs(nextEdges);
+  const usedIds = new Set(nodes.map((node) => node.id));
+  let junctionIndex = 1;
+
+  const addEdge = (source: string, target: string): StDagEditOutcome | null => {
+    if (source === target) return failure("self-loop", "删除节点会产生自环");
+    const pair = pairKey(source, target);
+    if (pairs.has(pair)) {
+      return failure("duplicate-edge", `删除节点会产生重复边 "${pair}"`);
+    }
+    pairs.add(pair);
+    nextEdges.push({ source, target });
+    return null;
+  };
+
+  const visited = new Set<string>();
+  for (const startId of removedIds) {
+    if (visited.has(startId)) continue;
+    const component = new Set<string>();
+    const queue = [startId];
+    visited.add(startId);
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      component.add(current);
+      for (const next of adjacency.get(current) ?? []) {
+        if (visited.has(next)) continue;
+        visited.add(next);
+        queue.push(next);
+      }
+    }
+
+    const predecessors = new Set<string>();
+    const successors = new Set<string>();
+    for (const edge of edges) {
+      if (
+        component.has(edge.target) &&
+        removedIds.has(edge.target) &&
+        !removedIds.has(edge.source)
+      ) {
+        predecessors.add(edge.source);
+      }
+      if (
+        component.has(edge.source) &&
+        removedIds.has(edge.source) &&
+        !removedIds.has(edge.target)
+      ) {
+        successors.add(edge.target);
+      }
+    }
+    if (predecessors.size === 0 || successors.size === 0) {
+      return failure("undeletable-node", "被删除节点缺少可重连的前驱或后继");
+    }
+
+    if (predecessors.size > 1 && successors.size > 1) {
+      let junctionId = "";
+      do {
+        junctionId = `${JUNCTION_NODE_PREFIX}${junctionIndex}`;
+        junctionIndex += 1;
+      } while (usedIds.has(junctionId));
+      usedIds.add(junctionId);
+      nextNodes.push(createJunctionNode(junctionId));
+      for (const predecessor of predecessors) {
+        const error = addEdge(predecessor, junctionId);
+        if (error) return error;
+      }
+      for (const successor of successors) {
+        const error = addEdge(junctionId, successor);
+        if (error) return error;
+      }
+    } else {
+      for (const predecessor of predecessors) {
+        for (const successor of successors) {
+          const error = addEdge(predecessor, successor);
+          if (error) return error;
+        }
+      }
+    }
+  }
+
+  return { ok: true, nodes: nextNodes, edges: nextEdges };
+}
+
+/**
+ * 删除节点并按剩余图重连边界。
+ *
+ * 链式节点折叠为 pred->succ；单侧多分支（纯分叉/纯汇合）直接重连；
+ * 并行分支删空时移除分支，并行组只剩一条分支时合并为串行；
+ * 多入多出的串行节点替换为不可交互的空白 junction 节点以维持布局。
+ * 普通节点默认可删（含源/汇，由事务校验结果兜底）；是否允许删除可由业务另设规则。
+ * 批量删除按整体结果计算，不做中间态校验。
+ */
+export function deleteNodes(
+  nodes: StDagNode[],
+  edges: StDagEdge[],
+  nodeIds: string[],
+): StDagEditOutcome {
+  const removedIds = new Set(nodeIds);
+  if (removedIds.size === 0) return { ok: true, nodes, edges };
+
+  const existingIds = new Set(nodes.map((node) => node.id));
+  for (const id of removedIds) {
+    if (!existingIds.has(id)) return failure("node-not-found", `找不到节点 "${id}"`);
+  }
+  for (const node of nodes) {
+    if (!removedIds.has(node.id)) continue;
+    if (node.interactive === false) {
+      return failure("undeletable-node", `节点 "${node.id}" 是不可交互节点，不能删除`);
+    }
+  }
+  if (removedIds.size === nodes.length) {
+    return failure("undeletable-node", "不能删除全部节点");
+  }
+
+  const built = buildLayoutStructure({ nodes, edges });
+  if (built.ok) {
+    return deleteNodesByStructure(nodes, edges, removedIds, built.structure.steps);
+  }
+  return deleteNodesByBoundary(nodes, edges, removedIds);
 }
 
 function chainFailureMessage(indegree: number, outdegree: number): string {

@@ -6,18 +6,10 @@ import {
   type StDagJustify,
   type StDagLayoutStatus,
   type StDagNode,
-  type StDagNodeTypes,
 } from "st-dag";
 import { DemoChips, DemoRange, DemoScene, DemoSwitch, defaultNode, edge } from "./shared.tsx";
 
 type SizeMode = "same" | "mixed";
-
-/** 连接点：拓扑上必须是节点，视觉上不渲染内容 */
-function JunctionNode() {
-  return null;
-}
-
-const NODE_TYPES: StDagNodeTypes = { junction: JunctionNode };
 
 const EDGES = [
   edge("s", "a1"),
@@ -179,7 +171,6 @@ export default function SpacingDemo() {
         ref={canvasRef}
         nodes={nodes}
         edges={EDGES}
-        nodeTypes={NODE_TYPES}
         rankGap={rankGap}
         nodeGap={nodeGap}
         align={align}

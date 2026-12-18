@@ -54,6 +54,7 @@ export default class StDagStore {
       insertNodeAfterNode: (nodeId, node) => requireInstance().insertNodeAfterNode(nodeId, node),
       insertNodeBeforeNode: (nodeId, node) => requireInstance().insertNodeBeforeNode(nodeId, node),
       moveNodeToEdge: (nodeId, edgeId) => requireInstance().moveNodeToEdge(nodeId, edgeId),
+      deleteNodes: (nodeIds) => requireInstance().deleteNodes(nodeIds),
     };
   }
 

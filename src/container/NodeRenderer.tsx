@@ -3,10 +3,12 @@ import NodeWrapper from "../components/NodeWrapper.tsx";
 import DefaultNode from "../components/Nodes/DefaultNode.tsx";
 import SourceNode from "../components/Nodes/SourceNode.tsx";
 import TargetNode from "../components/Nodes/TargetNode.tsx";
-import type { StDagNodeProps, StDagNodeTypes } from "../types/canvas.ts";
+import JunctionNode from "../components/Nodes/JunctionNode.tsx";
+import type { StDagEditResult, StDagNodeProps, StDagNodeTypes } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
 import type { StDagDimensions } from "../types/layout.ts";
-import type { StDagNode } from "../types/st-dag.ts";
+import type { StDagNode, StDagNodeStructure } from "../types/st-dag.ts";
+import { createNodeStructureFallback } from "../utils/node-structure.ts";
 
 interface NodeRendererProps {
   nodes: StDagNode[];
@@ -15,12 +17,17 @@ interface NodeRendererProps {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onMeasure: (id: string, dimensions: StDagDimensions) => void;
+  deletable: boolean;
+  structures: ReadonlyMap<string, StDagNodeStructure>;
+  canDeleteNode?: (node: StDagNode, structure: StDagNodeStructure) => boolean;
+  onDeleteNode: (id: string) => Promise<StDagEditResult>;
 }
 
 const BUILT_IN_NODE_TYPES: Record<string, ComponentType<StDagNodeProps>> = {
   default: DefaultNode,
   source: SourceNode,
   target: TargetNode,
+  junction: JunctionNode,
 };
 
 /** 节点渲染器：选择 nodeTypes 组件后交给 NodeWrapper 定位与测量。 */
@@ -31,6 +38,10 @@ export default function NodeRenderer({
   selectedId,
   onSelect,
   onMeasure,
+  deletable,
+  structures,
+  canDeleteNode,
+  onDeleteNode,
 }: NodeRendererProps) {
   return (
     <div className="st-dag__nodes">
@@ -38,6 +49,11 @@ export default function NodeRenderer({
         const nodeType = node.type ?? "default";
         const NodeComponent: ComponentType<StDagNodeProps> =
           nodeTypes?.[nodeType] ?? BUILT_IN_NODE_TYPES[nodeType] ?? DefaultNode;
+        const structure = structures.get(node.id) ?? createNodeStructureFallback(node);
+        const nodeDeletable =
+          deletable &&
+          node.interactive !== false &&
+          (canDeleteNode ? canDeleteNode(node, structure) : true);
         return (
           <NodeWrapper
             key={node.id}
@@ -45,8 +61,11 @@ export default function NodeRenderer({
             NodeComponent={NodeComponent}
             position={positions?.get(node.id)}
             selected={selectedId === node.id}
+            deletable={nodeDeletable}
+            structure={structure}
             onSelect={onSelect}
             onMeasure={onMeasure}
+            onDelete={onDeleteNode}
           />
         );
       })}

@@ -1,17 +1,20 @@
 import { useEffect, useRef } from "react";
 import type { ComponentType } from "react";
-import type { StDagNodeProps } from "../types/canvas.ts";
+import type { StDagEditResult, StDagNodeProps } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
 import type { StDagDimensions } from "../types/layout.ts";
-import type { StDagNode } from "../types/st-dag.ts";
+import type { StDagNode, StDagNodeStructure } from "../types/st-dag.ts";
 
 export interface NodeWrapperProps {
   node: StDagNode;
   NodeComponent: ComponentType<StDagNodeProps>;
   position: XYPosition | undefined;
   selected: boolean;
+  deletable: boolean;
+  structure: StDagNodeStructure;
   onSelect: (id: string) => void;
   onMeasure: (id: string, dimensions: StDagDimensions) => void;
+  onDelete: (id: string) => Promise<StDagEditResult>;
 }
 
 /** 单个节点容器：定位、测量、选择。 */
@@ -25,8 +28,11 @@ export default function NodeWrapper({
   NodeComponent,
   position,
   selected,
+  deletable,
+  structure,
   onSelect,
   onMeasure,
+  onDelete,
 }: NodeWrapperProps) {
   const elementRef = useRef<HTMLDivElement>(null);
   const interactive = node.interactive !== false;
@@ -87,7 +93,15 @@ export default function NodeWrapper({
           : undefined
       }
     >
-      <NodeComponent id={node.id} type={node.type} data={node.data ?? {}} selected={isSelected} />
+      <NodeComponent
+        id={node.id}
+        type={node.type}
+        data={node.data ?? {}}
+        selected={isSelected}
+        deletable={deletable}
+        structure={structure}
+        deleteNode={() => onDelete(node.id)}
+      />
     </div>
   );
 }

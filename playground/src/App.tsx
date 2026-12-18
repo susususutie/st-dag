@@ -5,6 +5,7 @@ import ComplexStructureDemo from "./demos/ComplexStructureDemo.tsx";
 import DirectionDemo from "./demos/DirectionDemo.tsx";
 import SpacingDemo from "./demos/SpacingDemo.tsx";
 import CustomNodesDemo from "./demos/CustomNodesDemo.tsx";
+import DeletionDemo from "./demos/DeletionDemo.tsx";
 import EditingDemo from "./demos/EditingDemo.tsx";
 import ValidationDemo from "./demos/ValidationDemo.tsx";
 import BackgroundDemo from "./demos/BackgroundDemo.tsx";
@@ -38,7 +39,8 @@ const SCENES: Array<{ group: string; items: Scene[] }> = [
     group: "节点",
     items: [
       { key: "custom-nodes", label: "自定义节点", render: <CustomNodesDemo /> },
-      { key: "editing", label: "外部插入与链式移动", render: <EditingDemo /> },
+      { key: "deletion", label: "节点删除", render: <DeletionDemo /> },
+      { key: "editing", label: "外部插入", render: <EditingDemo /> },
     ],
   },
   {

@@ -34,9 +34,11 @@ import type {
 } from "../types/layout.ts";
 import type { StDagGraph, StDagNode, StDagValidation } from "../types/st-dag.ts";
 import { stDagLayoutEngine } from "../utils/layout/default.ts";
+import { collectNodeStructures, createNodeStructureFallback } from "../utils/node-structure.ts";
 import { createPlanarityChecker } from "../utils/planarity.ts";
 import { validateStDag } from "../utils/validate.ts";
 import {
+  deleteNodes as deleteNodesEdit,
   insertNodeAfterNode as insertNodeAfterNodeEdit,
   insertNodeBeforeNode as insertNodeBeforeNodeEdit,
   insertNodeOnEdge as insertNodeOnEdgeEdit,
@@ -147,6 +149,8 @@ function StDagInner({
   minZoom = DEFAULT_MIN_ZOOM,
   maxZoom = DEFAULT_MAX_ZOOM,
   fitView: fitViewOnInit = false,
+  deletable = false,
+  canDeleteNode,
   children,
   style,
   className,
@@ -195,7 +199,10 @@ function StDagInner({
     [containerSize.height, containerSize.width, height, width],
   );
 
+  const nodeStructures = useMemo(() => collectNodeStructures(graph), [graph]);
+
   const onInvalidRef = useLatestRef(onInvalid);
+  const canDeleteNodeRef = useLatestRef(canDeleteNode);
   const onLayoutStatusRef = useLatestRef(onLayoutStatus);
   const onSelectionChangeRef = useLatestRef(onSelectionChange);
   const onGraphChangeRef = useLatestRef(onGraphChange);
@@ -687,6 +694,35 @@ function StDagInner({
         const current = graphRef.current;
         return performEdit(moveNodeToEdgeEdit(current.nodes, current.edges, nodeId, edgeId));
       },
+      deleteNodes: async (nodeIds) => {
+        if (nodeIds.length === 0) return { ok: true, graph: graphRef.current };
+        const current = graphRef.current;
+        const policy = canDeleteNodeRef.current;
+        if (policy) {
+          const structures = collectNodeStructures(current);
+          for (const id of new Set(nodeIds)) {
+            const node = current.nodes.find((item) => item.id === id);
+            if (!node) continue;
+            const structure = structures.get(id) ?? createNodeStructureFallback(node);
+            if (!policy(node, structure)) {
+              return {
+                ok: false,
+                code: "undeletable-node",
+                reason: `业务规则不允许删除节点 "${id}"`,
+              };
+            }
+          }
+        }
+        const result = await performEdit(deleteNodesEdit(current.nodes, current.edges, nodeIds));
+        if (
+          result.ok &&
+          selectedIdRef.current !== null &&
+          nodeIds.includes(selectedIdRef.current)
+        ) {
+          clearSelection();
+        }
+        return result;
+      },
     }),
     [
       clearSelection,
@@ -790,6 +826,10 @@ function StDagInner({
                 selectedId={selectedId}
                 onSelect={handleSelectNode}
                 onMeasure={handleMeasure}
+                deletable={deletable}
+                structures={nodeStructures}
+                canDeleteNode={canDeleteNode}
+                onDeleteNode={(id) => handle.deleteNodes([id])}
               />
               <div className="st-dag__viewport-portal" data-st-dag-viewport-portal />
             </div>

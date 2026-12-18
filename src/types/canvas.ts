@@ -13,6 +13,7 @@ import type {
   StDagEdge,
   StDagGraph,
   StDagNode,
+  StDagNodeStructure,
   StDagValidation,
 } from "./st-dag.ts";
 
@@ -22,6 +23,12 @@ export interface StDagNodeProps<T = Record<string, unknown>> {
   type?: string;
   data: T;
   selected: boolean;
+  /** 画布开启 deletable 且当前节点允许删除时为 true；内置节点据此显示删除按钮 */
+  deletable: boolean;
+  /** 当前节点在图结构中的位置信息，供业务判断删除权限等策略 */
+  structure: StDagNodeStructure;
+  /** 删除当前节点，走画布编辑事务；失败时返回原因 */
+  deleteNode: () => Promise<StDagEditResult>;
 }
 
 export type StDagNodeTypes = Record<string, ComponentType<StDagNodeProps<any>>>;
@@ -118,6 +125,10 @@ export interface StDagProps {
   maxZoom?: number;
   /** 首次拿到认证布局后自动 fitView */
   fitView?: boolean;
+  /** 开启内置节点删除交互，并通过节点 props 向下传递；默认 false */
+  deletable?: boolean;
+  /** 业务删除权限判定；默认允许所有可交互节点。结构信息由画布提供 */
+  canDeleteNode?: (node: StDagNode, structure: StDagNodeStructure) => boolean;
   /** 附加组件（Background/Controls/MiniMap/NodeToolbar 等），以子节点形式渲染 */
   children?: ReactNode;
   style?: CSSProperties;
@@ -138,7 +149,8 @@ export type StDagEditFailureCode =
   | "not-chain-node"
   | "incident-edge"
   | "no-outgoing-edge"
-  | "no-incoming-edge";
+  | "no-incoming-edge"
+  | "undeletable-node";
 
 export interface StDagEditSuccess {
   ok: true;
@@ -198,4 +210,6 @@ export interface StDagHandle {
   insertNodeBeforeNode: (nodeId: string, node: StDagNode) => Promise<StDagEditResult>;
   /** 将链式节点移动到指定边；候选图校验或布局失败时回滚 */
   moveNodeToEdge: (nodeId: string, edgeId: string) => Promise<StDagEditResult>;
+  /** 批量删除节点并重连剩余图；候选图校验或布局失败时整体回滚 */
+  deleteNodes: (nodeIds: string[]) => Promise<StDagEditResult>;
 }

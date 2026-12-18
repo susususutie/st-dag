@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { Background, OverlayPortal, StDag, useStDagContext, useViewport } from "st-dag";
+import { OverlayPortal, StDag, useStDagContext, useViewport } from "st-dag";
 import { PORTAL_GRAPH, DemoCheckbox, DemoScene } from "./shared.tsx";
 
 interface HoverInfo {
@@ -104,7 +104,6 @@ export default function OverlayPortalDemo() {
         fitView
         style={{ height: "100%" }}
       >
-        <Background variant="dots" />
         <OverlayPortal>
           {showLegend && <StatusLegend />}
           {showCursor && <CursorTooltip container={canvasRef} />}

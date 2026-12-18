@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Background, MiniMap, StDag, type StDagPanelPosition } from "st-dag";
+import { MiniMap, StDag, type StDagPanelPosition } from "st-dag";
 import { BASIC_GRAPH, DemoCheckbox, DemoRange, DemoScene, DemoSelect } from "./shared.tsx";
 
 const POSITIONS: StDagPanelPosition[] = [
@@ -70,7 +70,6 @@ export default function MiniMapDemo() {
         fitView
         style={{ height: "100%" }}
       >
-        <Background variant="dots" />
         <MiniMap
           position={position}
           width={width}
