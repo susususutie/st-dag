@@ -185,7 +185,6 @@ export default function OrchestrationDemo() {
         defaultEdges={edges}
         nodeTypes={nodeTypes}
         deletable
-        canDeleteNode={(_node, structure) => !structure.isSource && !structure.isSink}
         fitView
         rankGap={120}
         nodeGap={16}

@@ -567,7 +567,7 @@ describe("StDag 节点删除", () => {
     expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "t"]);
   });
 
-  it("deletable 开启后内置节点显示删除按钮并走事务", async () => {
+  it("deletable 开启后内置中间节点显示删除按钮，source/target 内置不可删除", async () => {
     const ref = createRef<StDagHandle>();
     const engine = makeEngine();
     const onSelectionChange = vi.fn();
@@ -592,8 +592,8 @@ describe("StDag 节点删除", () => {
     await waitFor(() =>
       expect(container.querySelector('[data-node-id="a"] .st-dag__node-delete')).toBeTruthy(),
     );
-    expect(container.querySelector('[data-node-id="s"] .st-dag__node-delete')).toBeTruthy();
-    expect(container.querySelector('[data-node-id="t"] .st-dag__node-delete')).toBeTruthy();
+    expect(container.querySelector('[data-node-id="s"] .st-dag__node-delete')).toBeNull();
+    expect(container.querySelector('[data-node-id="t"] .st-dag__node-delete')).toBeNull();
 
     const button = container.querySelector('[data-node-id="a"] .st-dag__node-delete');
     if (!button) throw new Error("缺少删除按钮");
@@ -662,13 +662,13 @@ describe("StDag 节点删除", () => {
       />,
     );
     await waitFor(() => expect(propsById.a).toBeTruthy());
-    expect(propsById.s?.deletable).toBe(true);
+    expect(propsById.s?.deletable).toBe(false);
     expect(propsById.a?.deletable).toBe(true);
-    expect(propsById.t?.deletable).toBe(true);
+    expect(propsById.t?.deletable).toBe(false);
     expect(propsById.a?.structure).toMatchObject({
       parallel: false,
       isSource: false,
-      isSink: false,
+      isTarget: false,
     });
 
     let result: StDagEditResult | undefined;
@@ -679,7 +679,7 @@ describe("StDag 节点删除", () => {
     expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "t"]);
   });
 
-  it("canDeleteNode 由业务按结构信息判定并同时约束按钮与实例方法", async () => {
+  it("deletable 函数按结构判定业务节点，source/target 内置不可删除", async () => {
     const ref = createRef<StDagHandle>();
     const seen: Record<string, StDagNodeProps["structure"]> = {};
     const branchNodes: StDagNode[] = ["s", "a", "b", "t"].map((id) => ({
@@ -702,10 +702,9 @@ describe("StDag 节点删除", () => {
         planarity={alwaysPlanar}
         width={800}
         height={400}
-        deletable
-        canDeleteNode={(node, structure) => {
+        deletable={(node, structure) => {
           seen[node.id] = structure;
-          return !structure.isSource && !structure.isSink;
+          return node.id !== "b";
         }}
       />,
     );
@@ -715,19 +714,31 @@ describe("StDag 节点删除", () => {
       branchCount: 2,
       branchIndex: 0,
       branchSize: 1,
+      isSource: false,
+      isTarget: false,
     });
-    expect(seen.s?.isSource).toBe(true);
+    // source/target 由画布硬约束拦截，不会进入业务函数
+    expect(seen.s).toBeUndefined();
+    expect(seen.t).toBeUndefined();
     expect(container.querySelector('[data-node-id="a"] .st-dag__node-delete')).toBeTruthy();
-    expect(container.querySelector('[data-node-id="b"] .st-dag__node-delete')).toBeTruthy();
+    expect(container.querySelector('[data-node-id="b"] .st-dag__node-delete')).toBeNull();
     expect(container.querySelector('[data-node-id="s"] .st-dag__node-delete')).toBeNull();
     expect(container.querySelector('[data-node-id="t"] .st-dag__node-delete')).toBeNull();
 
-    let rejected: StDagEditResult | undefined;
+    let rejectedSource: StDagEditResult | undefined;
     await act(async () => {
-      rejected = await ref.current?.deleteNodes(["s"]);
+      rejectedSource = await ref.current?.deleteNodes(["s"]);
     });
-    expect(rejected?.ok).toBe(false);
-    if (rejected && !rejected.ok) expect(rejected.code).toBe("undeletable-node");
+    expect(rejectedSource?.ok).toBe(false);
+    if (rejectedSource && !rejectedSource.ok) expect(rejectedSource.code).toBe("undeletable-node");
+
+    let rejectedBusiness: StDagEditResult | undefined;
+    await act(async () => {
+      rejectedBusiness = await ref.current?.deleteNodes(["b"]);
+    });
+    expect(rejectedBusiness?.ok).toBe(false);
+    if (rejectedBusiness && !rejectedBusiness.ok)
+      expect(rejectedBusiness.code).toBe("undeletable-node");
     expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "a", "b", "t"]);
 
     const button = container.querySelector('[data-node-id="a"] .st-dag__node-delete');

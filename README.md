@@ -160,7 +160,7 @@ if (!result?.ok) {
 
 `deleteNodes(nodeIds)` 以整体边界重连：链式节点折叠为 `pred → succ`；纯分叉 / 纯汇合节点直接连到前后驱；并行分支内删除节点按分支内链折叠，整条分支被删空时移除该分支，并行组只剩一条分支时自动合并为串行；多入多出的串行节点删除后，若导致相邻并行组直接相连，则插入一个 `type: "junction"`、`interactive: false` 的空白补位节点（`width/height = 1`）维持可布局结构。普通节点默认都允许删除（包括源、汇，结果是否仍满足单源单汇由事务校验兜底）；不可交互节点、删除全部节点以及重连会产生重复边的操作会被拒绝。候选图校验或布局认证失败时事务整体失败，原图保持不变。删除当前选中节点会同时清空选择。
 
-`deletable` 是内置删除交互的 opt-in 开关；开启后默认所有可交互节点都允许删除。任何业务上的删除限制都应通过 `canDeleteNode(node, structure)` 判断，库只提供结构事实（是否并行、几条分支、是否源/汇等），不内置业务规则：
+`deletable` 是内置删除交互的 opt-in 开关：`true` 使用默认规则（允许删除可交互的中间节点）；传入函数时按节点/结构单独判定。`source/target` 结构节点和不可交互节点由画布内置禁止删除，不受 `deletable` 放行。
 
 ```ts
 interface StDagNodeStructure {
@@ -173,21 +173,26 @@ interface StDagNodeStructure {
   /** 所在分支的节点数；非并行节点为 null */
   branchSize: number | null;
   isSource: boolean;
-  isSink: boolean;
+  isTarget: boolean;
   interactive: boolean;
 }
 ```
 
 ```tsx
+<StDag defaultNodes={nodes} defaultEdges={edges} deletable />
+```
+
+需要业务限制时传函数（例如禁止删除并行分支节点）：
+
+```tsx
 <StDag
   defaultNodes={nodes}
   defaultEdges={edges}
-  deletable
-  canDeleteNode={(_node, structure) => !structure.isSource && !structure.isSink}
+  deletable={(_node, structure) => !structure.parallel}
 />
 ```
 
-`canDeleteNode` 返回 `false` 时，节点不显示内置删除按钮，`deleteNodes()` 调用也返回 `undeletable-node`。同样的结构信息会作为 `structure` prop 传给节点组件，也可用导出的 `getNodeStructure(graph, nodeId)` 读取。
+`deletable` 判定为 `false` 时，节点不显示内置删除按钮；`deleteNodes()` 遇到内置禁止或函数拒绝时返回 `undeletable-node`。同样的结构信息会作为 `structure` prop 传给节点组件，也可用导出的 `getNodeStructure(graph, nodeId)` 读取。
 
 ### 节点删除
 
@@ -234,7 +239,7 @@ function CardNode({ id, data, deletable, structure, deleteNode }: StDagNodeProps
 <StDag defaultNodes={nodes} defaultEdges={edges} nodeTypes={{ card: CardNode }} deletable />;
 ```
 
-playground 的「节点删除」示例演示了非受控模式下的内置节点删除、单节点并行分支合并与批量删除，并通过 `canDeleteNode` 演示业务侧按结构信息限制删除权限。
+playground 的「节点删除」示例演示了非受控模式下的内置节点删除、单节点并行分支合并与批量删除；`source/target` 由画布内置禁止删除。
 
 ### 拖拽与插入目标
 

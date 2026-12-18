@@ -9,7 +9,7 @@ export function createNodeStructureFallback(node: StDagNode): StDagNodeStructure
     branchIndex: null,
     branchSize: null,
     isSource: false,
-    isSink: false,
+    isTarget: false,
     interactive: node.interactive !== false,
   };
 }
@@ -24,7 +24,7 @@ export function collectNodeStructures(graph: StDagGraph): Map<string, StDagNodeS
     result.set(node.id, {
       ...createNodeStructureFallback(node),
       isSource: built.structure.source === node.id,
-      isSink: built.structure.sink === node.id,
+      isTarget: built.structure.sink === node.id,
     });
   }
 

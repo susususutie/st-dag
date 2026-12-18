@@ -67,7 +67,6 @@ export default function DeletionDemo() {
         defaultNodes={GRAPH.nodes}
         defaultEdges={GRAPH.edges}
         deletable
-        canDeleteNode={(_node, structure) => !structure.isSource && !structure.isSink}
         onGraphChange={(next) => {
           setMessage(`图已更新：${next.nodes.length} 节点 / ${next.edges.length} 边`);
         }}

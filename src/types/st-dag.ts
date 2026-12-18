@@ -41,7 +41,7 @@ export interface StDagNodeStructure {
   /** 所在分支的节点总数；非并行节点为 null */
   branchSize: number | null;
   isSource: boolean;
-  isSink: boolean;
+  isTarget: boolean;
   interactive: boolean;
 }
 

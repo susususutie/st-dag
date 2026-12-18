@@ -150,7 +150,6 @@ function StDagInner({
   maxZoom = DEFAULT_MAX_ZOOM,
   fitView: fitViewOnInit = false,
   deletable = false,
-  canDeleteNode,
   children,
   style,
   className,
@@ -202,7 +201,7 @@ function StDagInner({
   const nodeStructures = useMemo(() => collectNodeStructures(graph), [graph]);
 
   const onInvalidRef = useLatestRef(onInvalid);
-  const canDeleteNodeRef = useLatestRef(canDeleteNode);
+  const deletableRef = useLatestRef(deletable);
   const onLayoutStatusRef = useLatestRef(onLayoutStatus);
   const onSelectionChangeRef = useLatestRef(onSelectionChange);
   const onGraphChangeRef = useLatestRef(onGraphChange);
@@ -697,20 +696,26 @@ function StDagInner({
       deleteNodes: async (nodeIds) => {
         if (nodeIds.length === 0) return { ok: true, graph: graphRef.current };
         const current = graphRef.current;
-        const policy = canDeleteNodeRef.current;
-        if (policy) {
-          const structures = collectNodeStructures(current);
-          for (const id of new Set(nodeIds)) {
-            const node = current.nodes.find((item) => item.id === id);
-            if (!node) continue;
-            const structure = structures.get(id) ?? createNodeStructureFallback(node);
-            if (!policy(node, structure)) {
-              return {
-                ok: false,
-                code: "undeletable-node",
-                reason: `业务规则不允许删除节点 "${id}"`,
-              };
-            }
+        const deletableOption = deletableRef.current;
+        const policy = typeof deletableOption === "function" ? deletableOption : undefined;
+        const structures = collectNodeStructures(current);
+        for (const id of new Set(nodeIds)) {
+          const node = current.nodes.find((item) => item.id === id);
+          if (!node) continue;
+          const structure = structures.get(id) ?? createNodeStructureFallback(node);
+          if (structure.isSource || structure.isTarget) {
+            return {
+              ok: false,
+              code: "undeletable-node",
+              reason: `不允许删除 ${structure.isSource ? "source" : "target"} 节点 "${id}"`,
+            };
+          }
+          if (policy && !policy(node, structure)) {
+            return {
+              ok: false,
+              code: "undeletable-node",
+              reason: `业务规则不允许删除节点 "${id}"`,
+            };
           }
         }
         const result = await performEdit(deleteNodesEdit(current.nodes, current.edges, nodeIds));
@@ -828,7 +833,6 @@ function StDagInner({
                 onMeasure={handleMeasure}
                 deletable={deletable}
                 structures={nodeStructures}
-                canDeleteNode={canDeleteNode}
                 onDeleteNode={(id) => handle.deleteNodes([id])}
               />
               <div className="st-dag__viewport-portal" data-st-dag-viewport-portal />

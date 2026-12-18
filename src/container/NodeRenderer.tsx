@@ -17,9 +17,8 @@ interface NodeRendererProps {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onMeasure: (id: string, dimensions: StDagDimensions) => void;
-  deletable: boolean;
+  deletable: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
   structures: ReadonlyMap<string, StDagNodeStructure>;
-  canDeleteNode?: (node: StDagNode, structure: StDagNodeStructure) => boolean;
   onDeleteNode: (id: string) => Promise<StDagEditResult>;
 }
 
@@ -40,9 +39,10 @@ export default function NodeRenderer({
   onMeasure,
   deletable,
   structures,
-  canDeleteNode,
   onDeleteNode,
 }: NodeRendererProps) {
+  const deletePolicy = typeof deletable === "function" ? deletable : undefined;
+  const deletableEnabled = !!deletable;
   return (
     <div className="st-dag__nodes">
       {nodes.map((node) => {
@@ -51,9 +51,11 @@ export default function NodeRenderer({
           nodeTypes?.[nodeType] ?? BUILT_IN_NODE_TYPES[nodeType] ?? DefaultNode;
         const structure = structures.get(node.id) ?? createNodeStructureFallback(node);
         const nodeDeletable =
-          deletable &&
+          deletableEnabled &&
           node.interactive !== false &&
-          (canDeleteNode ? canDeleteNode(node, structure) : true);
+          !structure.isSource &&
+          !structure.isTarget &&
+          (deletePolicy ? deletePolicy(node, structure) : true);
         return (
           <NodeWrapper
             key={node.id}

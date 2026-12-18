@@ -30,7 +30,7 @@ describe("getNodeStructure", () => {
       branchIndex: null,
       branchSize: null,
       isSource: true,
-      isSink: false,
+      isTarget: false,
       interactive: true,
     });
     expect(getNodeStructure(value, "a1")).toMatchObject({
@@ -39,7 +39,7 @@ describe("getNodeStructure", () => {
       branchIndex: 0,
       branchSize: 2,
       isSource: false,
-      isSink: false,
+      isTarget: false,
     });
     expect(getNodeStructure(value, "a2")).toMatchObject({
       parallel: true,
@@ -55,7 +55,7 @@ describe("getNodeStructure", () => {
     });
     expect(getNodeStructure(value, "t")).toMatchObject({
       isSource: false,
-      isSink: true,
+      isTarget: true,
     });
   });
 

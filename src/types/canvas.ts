@@ -23,7 +23,7 @@ export interface StDagNodeProps<T = Record<string, unknown>> {
   type?: string;
   data: T;
   selected: boolean;
-  /** 画布开启 deletable 且当前节点允许删除时为 true；内置节点据此显示删除按钮 */
+  /** 画布开启删除且当前节点允许删除时为 true；内置节点据此显示删除按钮 */
   deletable: boolean;
   /** 当前节点在图结构中的位置信息，供业务判断删除权限等策略 */
   structure: StDagNodeStructure;
@@ -125,10 +125,8 @@ export interface StDagProps {
   maxZoom?: number;
   /** 首次拿到认证布局后自动 fitView */
   fitView?: boolean;
-  /** 开启内置节点删除交互，并通过节点 props 向下传递；默认 false */
-  deletable?: boolean;
-  /** 业务删除权限判定；默认允许所有可交互节点。结构信息由画布提供 */
-  canDeleteNode?: (node: StDagNode, structure: StDagNodeStructure) => boolean;
+  /** 开启内置节点删除交互；true 使用默认规则，函数按节点/结构单独判定。默认 false */
+  deletable?: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
   /** 附加组件（Background/Controls/MiniMap/NodeToolbar 等），以子节点形式渲染 */
   children?: ReactNode;
   style?: CSSProperties;
