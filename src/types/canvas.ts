@@ -138,6 +138,8 @@ export interface StDagProps {
   movable?: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
   /** 附加组件（Background/Controls/MiniMap/NodeToolbar 等），以子节点形式渲染 */
   children?: ReactNode;
+  /** 根节点 id；未传入时自动生成 stdag- 前缀 id */
+  id?: string;
   style?: CSSProperties;
   className?: string;
   onInvalid?: (validation: StDagValidation) => void;

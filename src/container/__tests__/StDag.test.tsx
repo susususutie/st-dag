@@ -818,6 +818,17 @@ describe("StDag 尺寸解析", () => {
   });
 });
 
+describe("根节点 id", () => {
+  it("未传 id 时使用 st-dag- 前缀，传入 id 时使用传入值", () => {
+    const { rerender } = render(<StDag nodes={nodes} edges={edges} planarity={alwaysPlanar} />);
+    const root = screen.getByTestId("st-dag");
+    expect(root.id).toMatch(/^st-dag-/);
+
+    rerender(<StDag id="my-dag" nodes={nodes} edges={edges} planarity={alwaysPlanar} />);
+    expect(screen.getByTestId("st-dag").id).toBe("my-dag");
+  });
+});
+
 describe("findEdgeIdAt", () => {
   it("从子元素向上查找边 id，无命中返回 null", () => {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");

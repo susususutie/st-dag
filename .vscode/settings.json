@@ -19,5 +19,5 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "explicit"
   },
-  "cSpell.words": ["pannable", "zoomable"]
+  "cSpell.words": ["pannable", "stdag", "zoomable"]
 }

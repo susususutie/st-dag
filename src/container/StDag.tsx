@@ -154,6 +154,7 @@ function StDagInner({
   deletable = false,
   movable = false,
   children,
+  id,
   style,
   className,
   onInvalid,
@@ -162,7 +163,8 @@ function StDagInner({
   onGraphChange,
 }: StDagProps) {
   const store = useStDagStore();
-  const uid = useId();
+  const reactId = useId();
+  const uid = id ?? `st-dag-${reactId.replace(/:/g, "")}`;
   const engine = layoutEngine ?? stDagLayoutEngine;
   const checker = planarity ?? defaultPlanarityChecker;
 
