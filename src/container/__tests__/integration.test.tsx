@@ -3,7 +3,7 @@ import { createRef } from "react";
 import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { StDagHandle, StDagEditResult } from "../../types/canvas.ts";
-import type { StDagEdge, StDagNode } from "../../types/st-dag.ts";
+import type { StDagEdge, StDagNode } from "../../types/st.ts";
 import StDag from "../StDag.tsx";
 import { COMPLEX_EDGES, COMPLEX_NODES } from "./fixtures.ts";
 

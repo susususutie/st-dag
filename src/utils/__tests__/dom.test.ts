@@ -210,7 +210,7 @@ describe("parseEdgeId", () => {
 describe("extractCanvasGeometry", () => {
   it("按显式 viewport 反解节点 border-box 到内容坐标", () => {
     const root = createRoot(`
-      <div class="st-dag__viewport">
+      <div class="st__viewport">
         <div data-node-id="a"></div>
         <div data-node-id="b"></div>
       </div>
@@ -236,7 +236,7 @@ describe("extractCanvasGeometry", () => {
 
   it("缺省 viewport 时从 viewport 元素 transform 反解", () => {
     const root = createRoot(`
-      <div class="st-dag__viewport" style="transform: matrix(2, 0, 0, 2, 40, -25)">
+      <div class="st__viewport" style="transform: matrix(2, 0, 0, 2, 40, -25)">
         <div data-node-id="a"></div>
         <div data-node-id="b"></div>
       </div>
@@ -256,7 +256,7 @@ describe("extractCanvasGeometry", () => {
 
   it("提取边路径、端点与计算描边宽度，并支持自定义节点选择器", () => {
     const root = createRoot(`
-      <div class="st-dag__viewport">
+      <div class="st__viewport">
         <div class="canvas-node" data-node-id="a"></div>
         <div class="canvas-node" data-node-id="b"></div>
         <svg>
@@ -292,7 +292,7 @@ describe("extractCanvasGeometry", () => {
 
   it("边 id 无法反解端点时明确报错", () => {
     const root = createRoot(`
-      <div class="st-dag__viewport">
+      <div class="st__viewport">
         <div data-node-id="a"></div>
         <div data-node-id="b"></div>
         <g data-edge-id="c->d"><path d="M0 0L10 0"></path></g>
@@ -322,7 +322,7 @@ describe("extractCanvasGeometry", () => {
     expect(d).toBe("M100 20L 195,20Q 200,20 200,25L 200,215Q 200,220 205,220L300 220");
 
     const root = createRoot(`
-      <div class="st-dag__viewport">
+      <div class="st__viewport">
         <div data-node-id="a"></div>
         <div data-node-id="b"></div>
         <svg>

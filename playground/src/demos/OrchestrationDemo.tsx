@@ -216,10 +216,10 @@ export default function OrchestrationDemo() {
         nodeGap={16}
         onSelectionChange={setSelected}
         style={{
-          ["--st-dag-edge-stroke" as string]: "#eaeaea",
-          ["--st-dag-edge-stroke-hover" as string]: "#eaeaea",
-          ["--st-dag-edge-stroke-width" as string]: "2",
-          ["--st-dag-edge-stroke-width-hover" as string]: "2",
+          ["--st-edge-stroke" as string]: "#eaeaea",
+          ["--st-edge-stroke-hover" as string]: "#eaeaea",
+          ["--st-edge-stroke-width" as string]: "2",
+          ["--st-edge-stroke-width-hover" as string]: "2",
         }}
       >
         <NodeDropTargets />

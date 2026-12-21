@@ -1,5 +1,5 @@
 import type { Viewport, XYPosition } from "../types/general.ts";
-import type { OrthogonalBox, OrthogonalEdge, OrthogonalRoute } from "../types/st-dag.ts";
+import type { OrthogonalBox, OrthogonalEdge, OrthogonalRoute } from "../types/st.ts";
 
 /** 与 geometry.ts 的默认 epsilon 保持一致 */
 const DEFAULT_EPSILON = 1e-6;
@@ -274,7 +274,7 @@ export interface CanvasGeometryOptions {
   edgeSelector?: string;
   /** 显式视口；缺省时从 viewportSelector 命中元素的 transform 反解 */
   viewport?: Viewport;
-  /** viewport 元素选择器，默认 ".st-dag__viewport" */
+  /** viewport 元素选择器，默认 ".st__viewport" */
   viewportSelector?: string;
   /** 矩形测量提供器，默认 element.getBoundingClientRect() */
   getBoundingClientRect?: (element: Element) => RectLike;
@@ -411,7 +411,7 @@ export function extractCanvasGeometry(
   const measure =
     options.getBoundingClientRect ?? ((element: Element) => element.getBoundingClientRect());
   const viewport =
-    options.viewport ?? readViewport(root, options.viewportSelector ?? ".st-dag__viewport");
+    options.viewport ?? readViewport(root, options.viewportSelector ?? ".st__viewport");
   assertViewport(viewport);
 
   const rootRect = measure(root);

@@ -14,7 +14,7 @@ export default function NodeDeleteButton({ onDelete }: NodeDeleteButtonProps) {
   return (
     <button
       type="button"
-      className="st-dag__node-delete"
+      className="st__node-delete"
       aria-label="删除节点"
       title="删除节点"
       onPointerDown={(event) => event.stopPropagation()}

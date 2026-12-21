@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { StDagEdge, StDagNode } from "../../types/st-dag.ts";
+import type { StDagEdge, StDagNode } from "../../types/st.ts";
 import {
   deleteNodes,
   insertNodeAfterNode,

@@ -14,7 +14,7 @@ export default function ViewportPortal({ children }: ViewportPortalProps) {
 
   useEffect(() => {
     const root = document.getElementById(uid);
-    setTarget(root?.querySelector<HTMLElement>("[data-st-dag-viewport-portal]") ?? null);
+    setTarget(root?.querySelector<HTMLElement>("[data-st-viewport-portal]") ?? null);
   }, [uid]);
 
   return target ? createPortal(children, target) : null;

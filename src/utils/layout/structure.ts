@@ -1,4 +1,4 @@
-import type { StDagEdge, StDagGraph } from "../../types/st-dag.ts";
+import type { StDagEdge, StDagGraph } from "../../types/st.ts";
 
 /** 布局专用的串并联分解；不暴露旧 flow 数据模型。 */
 export type LayoutPath = string[];

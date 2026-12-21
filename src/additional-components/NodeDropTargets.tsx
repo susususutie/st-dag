@@ -6,7 +6,7 @@ import useLatestRef from "../hooks/useLatestRef.ts";
 import useStDag from "../hooks/useStDag.ts";
 import useStDagSnapshot from "../hooks/useStDagSnapshot.ts";
 import type { StDagEditResult, StDagInsertionSite } from "../types/canvas.ts";
-import type { StDagNode } from "../types/st-dag.ts";
+import type { StDagNode } from "../types/st.ts";
 import {
   getInsertionSiteKey,
   getInsertionSites,
@@ -77,7 +77,7 @@ function resolveMarkerSize(value: number | undefined): number | undefined {
  *
  * - 画布内拖拽节点时自动显示移动目标，drop 后调用 moveNode* 事务；
  * - 外部拖拽通过 active + createNode 显示插入目标，drop 后调用 insertNode* 事务；
- * - 目标过滤、偏移与 + 内容可少量定制，样式由 --st-dag-drop-target-* 变量驱动。
+ * - 目标过滤、偏移与 + 内容可少量定制，样式由 --st-drop-target-* 变量驱动。
  */
 export default function NodeDropTargets({
   enabled = true,
@@ -231,14 +231,14 @@ export default function NodeDropTargets({
         const isActive = activeKey === key;
         const style: CSSProperties = { left: site.point.x, top: site.point.y };
         if (markerSizeValue !== undefined) {
-          Object.assign(style, { "--st-dag-drop-target-size": `${markerSizeValue}px` });
+          Object.assign(style, { "--st-drop-target-size": `${markerSizeValue}px` });
         }
         return (
           <div
             key={key}
-            className="st-dag__drop-target"
-            data-testid="st-dag-drop-target"
-            data-st-dag-drop-target={key}
+            className="st__drop-target"
+            data-testid="st-drop-target"
+            data-st-drop-target={key}
             data-kind={site.kind}
             data-mode={mode}
             data-active={isActive ? "true" : "false"}

@@ -237,9 +237,9 @@ export default function MiniMap({
 
   return (
     <div
-      className="st-dag__minimap"
+      className="st__minimap"
       data-position={position}
-      data-testid="st-dag-minimap"
+      data-testid="st-minimap"
       style={{ width, height, cursor: pannable ? "move" : "crosshair" }}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
@@ -247,7 +247,7 @@ export default function MiniMap({
     >
       {model && viewportStyle ? (
         <div
-          className="st-dag__minimap-scene"
+          className="st__minimap-scene"
           style={{
             top: safePadding,
             left: safePadding,
@@ -259,7 +259,7 @@ export default function MiniMap({
           {model.rects.map((rect) => (
             <div
               key={rect.id}
-              className="st-dag__minimap-node"
+              className="st__minimap-node"
               data-minimap-node-id={rect.id}
               style={{
                 left: rect.left,
@@ -270,8 +270,8 @@ export default function MiniMap({
             />
           ))}
           <div
-            className="st-dag__minimap-viewport"
-            data-testid="st-dag-minimap-viewport"
+            className="st__minimap-viewport"
+            data-testid="st-minimap-viewport"
             style={viewportStyle}
             onClick={(event) => event.stopPropagation()}
             onPointerDown={handlePointerDown}
@@ -284,7 +284,7 @@ export default function MiniMap({
           />
         </div>
       ) : (
-        <div className="st-dag__minimap-empty" data-testid="st-dag-minimap-empty">
+        <div className="st__minimap-empty" data-testid="st-minimap-empty">
           暂无布局
         </div>
       )}

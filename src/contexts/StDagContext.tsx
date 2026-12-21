@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import type { StDagFitViewOptions, StDagLayoutSnapshot, StDagViewport } from "../types/canvas.ts";
 import type { StDagDimensions } from "../types/layout.ts";
-import type { StDagDirection, StDagGraph } from "../types/st-dag.ts";
+import type { StDagDirection, StDagGraph } from "../types/st.ts";
 
 /** 附加组件可访问的画布实例能力 */
 export interface StDagContextValue {

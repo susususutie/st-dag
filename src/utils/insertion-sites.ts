@@ -5,7 +5,7 @@ import type {
   StDagInsertionSitesInput,
 } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
-import type { StDagGraph } from "../types/st-dag.ts";
+import type { StDagGraph } from "../types/st.ts";
 import { getEdgeId, moveNodeAfterNode, moveNodeBeforeNode, moveNodeToEdge } from "./editing.ts";
 
 const EPSILON = 1e-6;

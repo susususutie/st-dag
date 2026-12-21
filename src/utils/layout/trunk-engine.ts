@@ -16,7 +16,7 @@ import type {
   OrthogonalEdge,
   OrthogonalRoute,
   OrthogonalSide,
-} from "../../types/st-dag.ts";
+} from "../../types/st.ts";
 
 export interface TrunkEngineOptions {
   /** 主轴连接段长度；缺省使用画布 rankGap */
@@ -47,7 +47,7 @@ function dimensionsOf(input: StDagLayoutInput): Map<string, StDagDimensions> {
   for (const node of input.nodes) {
     const size = input.dimensions.get(node.id);
     if (!size) {
-      throw new Error(`st-dag 布局缺少节点尺寸：${node.id}`);
+      throw new Error(`st 布局缺少节点尺寸：${node.id}`);
     }
     dimensions.set(node.id, size);
   }

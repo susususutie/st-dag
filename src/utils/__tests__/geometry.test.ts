@@ -5,7 +5,7 @@ import type {
   OrthogonalEdge,
   OrthogonalRoute,
   OrthogonalValidationOptions,
-} from "../../types/st-dag.ts";
+} from "../../types/st.ts";
 
 function box(id: string, x: number, y: number, width = 100, height = 40): OrthogonalBox {
   return { id, x, y, width, height };

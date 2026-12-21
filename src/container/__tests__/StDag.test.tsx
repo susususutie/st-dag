@@ -3,7 +3,7 @@ import { createRef } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { StDagLayoutInput, StDagLayoutResult, StDagLayoutStatus } from "../../types/layout.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st-dag.ts";
+import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
 import { findEdgeIdAt } from "../../utils/edge-hit.ts";
 import StDag from "../StDag.tsx";
 import type { StDagHandle, StDagEditResult, StDagNodeProps } from "../../types/canvas.ts";
@@ -172,7 +172,7 @@ describe("StDag 渲染", () => {
         element.getAttribute("data-edge-id"),
       );
     const group = container.querySelector<SVGGElement>('[data-edge-id="s->a"]');
-    const hit = group?.querySelector(".st-dag__edge-interaction");
+    const hit = group?.querySelector(".st__edge-interaction");
     if (!group || !hit) throw new Error("缺少 s->a 命中路径");
 
     expect(edgeOrder()).toEqual(["s->a", "a->t"]);
@@ -288,7 +288,7 @@ describe("StDag 校验与错误态", () => {
       />,
     );
 
-    const error = await screen.findByTestId("st-dag-error");
+    const error = await screen.findByTestId("st-error");
     expect(error.textContent).toContain("底层无向图不可平面");
     expect(onInvalid).toHaveBeenCalled();
     expect(engine).not.toHaveBeenCalled();
@@ -312,7 +312,7 @@ describe("StDag 校验与错误态", () => {
       />,
     );
 
-    const error = await screen.findByTestId("st-dag-error");
+    const error = await screen.findByTestId("st-error");
     expect(error.textContent).toContain("存在多个源节点");
     expect(onInvalid).toHaveBeenCalled();
     expect(engine).not.toHaveBeenCalled();
@@ -334,9 +334,9 @@ describe("StDag 校验与错误态", () => {
         />,
       );
 
-      await screen.findByTestId("st-dag-error");
+      await screen.findByTestId("st-error");
       expect(errorSpy).toHaveBeenCalledTimes(1);
-      expect(errorSpy.mock.calls[0][0]).toContain("[st-dag] 图校验未通过，无法渲染");
+      expect(errorSpy.mock.calls[0][0]).toContain("[st] 图校验未通过，无法渲染");
       expect(errorSpy.mock.calls[0][0]).toContain("non-planar");
       expect(errorSpy.mock.calls[0][0]).toContain("底层无向图不可平面");
 
@@ -371,7 +371,7 @@ describe("StDag 校验与错误态", () => {
       />,
     );
 
-    const error = await screen.findByTestId("st-dag-layout-error");
+    const error = await screen.findByTestId("st-layout-error");
     expect(error.textContent).toContain("路由存在交叉");
     expect(container.querySelector("[data-edge-id]")).toBeNull();
     await waitFor(() =>
@@ -396,7 +396,7 @@ describe("StDag 校验与错误态", () => {
       />,
     );
 
-    const error = await screen.findByTestId("st-dag-layout-error");
+    const error = await screen.findByTestId("st-layout-error");
     expect(error.textContent).toContain("boom");
     await waitFor(() =>
       expect(onLayoutStatus).toHaveBeenCalledWith(expect.objectContaining({ certified: false })),
@@ -624,16 +624,16 @@ describe("StDag 节点删除", () => {
     );
     const { container, rerender } = render(renderDag(false));
     await waitFor(() => expect(container.querySelector('[data-edge-id="a->t"]')).toBeTruthy());
-    expect(container.querySelector(".st-dag__node-delete")).toBeNull();
+    expect(container.querySelector(".st__node-delete")).toBeNull();
 
     rerender(renderDag(true));
     await waitFor(() =>
-      expect(container.querySelector('[data-node-id="a"] .st-dag__node-delete')).toBeTruthy(),
+      expect(container.querySelector('[data-node-id="a"] .st__node-delete')).toBeTruthy(),
     );
-    expect(container.querySelector('[data-node-id="s"] .st-dag__node-delete')).toBeNull();
-    expect(container.querySelector('[data-node-id="t"] .st-dag__node-delete')).toBeNull();
+    expect(container.querySelector('[data-node-id="s"] .st__node-delete')).toBeNull();
+    expect(container.querySelector('[data-node-id="t"] .st__node-delete')).toBeNull();
 
-    const button = container.querySelector('[data-node-id="a"] .st-dag__node-delete');
+    const button = container.querySelector('[data-node-id="a"] .st__node-delete');
     if (!button) throw new Error("缺少删除按钮");
     fireEvent.click(button);
     await waitFor(() => expect(container.querySelector('[data-node-id="a"]')).toBeNull());
@@ -660,7 +660,7 @@ describe("StDag 节点删除", () => {
     );
     await waitFor(() => expect(container.querySelector('[data-edge-id="a->t"]')).toBeTruthy());
 
-    const button = container.querySelector('[data-node-id="a"] .st-dag__node-delete');
+    const button = container.querySelector('[data-node-id="a"] .st__node-delete');
     if (!button) throw new Error("缺少删除按钮");
     fireEvent.click(button);
     await waitFor(() => expect(container.querySelector('[data-node-id="a"]')).toBeNull());
@@ -758,10 +758,10 @@ describe("StDag 节点删除", () => {
     // source/target 由画布硬约束拦截，不会进入业务函数
     expect(seen.s).toBeUndefined();
     expect(seen.t).toBeUndefined();
-    expect(container.querySelector('[data-node-id="a"] .st-dag__node-delete')).toBeTruthy();
-    expect(container.querySelector('[data-node-id="b"] .st-dag__node-delete')).toBeNull();
-    expect(container.querySelector('[data-node-id="s"] .st-dag__node-delete')).toBeNull();
-    expect(container.querySelector('[data-node-id="t"] .st-dag__node-delete')).toBeNull();
+    expect(container.querySelector('[data-node-id="a"] .st__node-delete')).toBeTruthy();
+    expect(container.querySelector('[data-node-id="b"] .st__node-delete')).toBeNull();
+    expect(container.querySelector('[data-node-id="s"] .st__node-delete')).toBeNull();
+    expect(container.querySelector('[data-node-id="t"] .st__node-delete')).toBeNull();
 
     let rejectedSource: StDagEditResult | undefined;
     await act(async () => {
@@ -779,7 +779,7 @@ describe("StDag 节点删除", () => {
       expect(rejectedBusiness.code).toBe("undeletable-node");
     expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "a", "b", "t"]);
 
-    const button = container.querySelector('[data-node-id="a"] .st-dag__node-delete');
+    const button = container.querySelector('[data-node-id="a"] .st__node-delete');
     if (!button) throw new Error("缺少删除按钮");
     fireEvent.click(button);
     await waitFor(() => expect(container.querySelector('[data-node-id="a"]')).toBeNull());

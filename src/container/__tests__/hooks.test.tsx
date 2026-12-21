@@ -12,7 +12,7 @@ import useNodesInitialized from "../../hooks/useNodesInitialized.ts";
 import useSelection from "../../hooks/useSelection.ts";
 import useStDag from "../../hooks/useStDag.ts";
 import useViewport from "../../hooks/useViewport.ts";
-import type { StDagEdge, StDagNode } from "../../types/st-dag.ts";
+import type { StDagEdge, StDagNode } from "../../types/st.ts";
 
 const nodes: StDagNode[] = [
   { id: "s", width: 100, height: 40, data: { label: "开始" } },

@@ -8,7 +8,7 @@ import MiniMap from "../../additional-components/MiniMap.tsx";
 import { useStDagContext } from "../../contexts/StDagContext.tsx";
 import type { StDagHandle } from "../../types/canvas.ts";
 import type { StDagLayoutInput, StDagLayoutResult, StDagLayoutStatus } from "../../types/layout.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st-dag.ts";
+import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
 import StDag from "../StDag.tsx";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
@@ -47,7 +47,7 @@ function makeEngine(status: StDagLayoutStatus = { certified: true }) {
 function ContextProbe() {
   const { viewport, getLayoutSnapshot } = useStDagContext();
   return (
-    <output data-testid="st-dag-context-probe">
+    <output data-testid="st-context-probe">
       {viewport.zoom}|{getLayoutSnapshot()?.graph.nodes.length ?? 0}
     </output>
   );
@@ -77,9 +77,9 @@ describe("StDag 附加组件集成", () => {
     const ref = createRef<StDagHandle>();
     const { container } = render(canvas(ref));
 
-    expect(container.querySelector(".st-dag__background")).toBeTruthy();
-    expect(container.querySelector(".st-dag__controls")).toBeTruthy();
-    expect(container.querySelector(".st-dag__minimap")).toBeTruthy();
+    expect(container.querySelector(".st__background")).toBeTruthy();
+    expect(container.querySelector(".st__controls")).toBeTruthy();
+    expect(container.querySelector(".st__minimap")).toBeTruthy();
 
     await waitFor(() => expect(ref.current?.getLayoutSnapshot()?.graph.nodes).toHaveLength(3));
     const snapshot = ref.current?.getLayoutSnapshot();
@@ -90,10 +90,8 @@ describe("StDag 附加组件集成", () => {
       { x: 100, y: 20 },
     ]);
 
-    await waitFor(() => expect(screen.getByTestId("st-dag-context-probe").textContent).toBe("1|3"));
-    await waitFor(() =>
-      expect(container.querySelectorAll(".st-dag__minimap-node")).toHaveLength(3),
-    );
+    await waitFor(() => expect(screen.getByTestId("st-context-probe").textContent).toBe("1|3"));
+    await waitFor(() => expect(container.querySelectorAll(".st__minimap-node")).toHaveLength(3));
   });
 
   it("zoomIn/zoomOut 围绕画布中心缩放，Controls 复用同一能力", async () => {
@@ -106,9 +104,7 @@ describe("StDag 附加组件集成", () => {
     expect(viewport?.zoom).toBeCloseTo(1.2, 5);
     expect(viewport?.x).toBeCloseTo(-80, 5);
     expect(viewport?.y).toBeCloseTo(-40, 5);
-    await waitFor(() =>
-      expect(screen.getByTestId("st-dag-context-probe").textContent).toBe("1.2|3"),
-    );
+    await waitFor(() => expect(screen.getByTestId("st-context-probe").textContent).toBe("1.2|3"));
 
     fireEvent.click(screen.getByRole("button", { name: "缩小" }));
     await waitFor(() => expect(ref.current?.getViewport().zoom).toBe(1));
@@ -133,7 +129,7 @@ describe("StDag 附加组件集成", () => {
     const ref = createRef<StDagHandle>();
     render(canvas(ref, { certified: false, reason: "路由存在交叉" }));
 
-    await screen.findByTestId("st-dag-layout-error");
+    await screen.findByTestId("st-layout-error");
     expect(ref.current?.getLayoutSnapshot()).toBeNull();
   });
 });

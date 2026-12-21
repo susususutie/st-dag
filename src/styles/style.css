@@ -1,87 +1,87 @@
 /** stDAG 画布样式：颜色、尺寸、状态统一由 .st-dag 上的 CSS 变量驱动。 */
 
 .st-dag {
-  --st-dag-background: #fafafa;
-  --st-dag-background-dot: #d4d4d8;
-  --st-dag-background-line: #e4e4e7;
+  --st-background: #fafafa;
+  --st-background-dot: #d4d4d8;
+  --st-background-line: #e4e4e7;
 
-  --st-dag-edge-stroke: #94a3b8;
-  --st-dag-edge-stroke-width: 1.5;
-  --st-dag-edge-stroke-hover: #475569;
-  --st-dag-edge-stroke-width-hover: 2.5;
-  --st-dag-edge-stroke-primary: #1677ff;
-  --st-dag-edge-stroke-success: #52c41a;
-  --st-dag-edge-stroke-error: #ff4d4f;
-  --st-dag-edge-stroke-warning: #faad14;
-  --st-dag-edge-stroke-processing: #1677ff;
+  --st-edge-stroke: #94a3b8;
+  --st-edge-stroke-width: 1.5;
+  --st-edge-stroke-hover: #475569;
+  --st-edge-stroke-width-hover: 2.5;
+  --st-edge-stroke-primary: #1677ff;
+  --st-edge-stroke-success: #52c41a;
+  --st-edge-stroke-error: #ff4d4f;
+  --st-edge-stroke-warning: #faad14;
+  --st-edge-stroke-processing: #1677ff;
 
-  --st-dag-node-background: #fff;
-  --st-dag-node-border: #e7e7e7;
-  --st-dag-node-border-hover: #c5c5c5;
-  --st-dag-node-border-selected: #a0a0a0;
-  --st-dag-node-radius: 6px;
-  --st-dag-node-shadow: 0px 0px 0px 4px #c5c5c5;
-  --st-dag-node-shadow-selected:
+  --st-node-background: #fff;
+  --st-node-border: #e7e7e7;
+  --st-node-border-hover: #c5c5c5;
+  --st-node-border-selected: #a0a0a0;
+  --st-node-radius: 6px;
+  --st-node-shadow: 0px 0px 0px 4px #c5c5c5;
+  --st-node-shadow-selected:
     0px 3.54px 4.55px 0px #c5c5c5, 0px 3.54px 4.55px 0px #c5c5c5, 0px 0.51px 1.01px 0px #c5c5c5;
-  --st-dag-node-delete-size: 18px;
-  --st-dag-node-delete-background: #fff;
-  --st-dag-node-delete-border: #d4d4d8;
-  --st-dag-node-delete-color: #71717a;
-  --st-dag-node-delete-hover-background: #fef2f2;
-  --st-dag-node-delete-hover-border: #fecaca;
-  --st-dag-node-delete-hover-color: #dc2626;
-  --st-dag-node-delete-focus: #2563eb;
-  --st-dag-node-drag-handle-size: 20px;
-  --st-dag-node-drag-handle-color: #71717a;
-  --st-dag-node-drag-handle-color-hover: #18181b;
-  --st-dag-node-drag-handle-background-hover: #f4f4f5;
-  --st-dag-node-drag-handle-radius: 4px;
-  --st-dag-node-drag-handle-disabled-opacity: 0.4;
-  --st-dag-drop-target-size: 24px;
-  --st-dag-drop-target-icon-size: 12px;
-  --st-dag-drop-target-radius: 999px;
-  --st-dag-drop-target-background: #fff;
-  --st-dag-drop-target-border: #2563eb;
-  --st-dag-drop-target-color: #2563eb;
-  --st-dag-drop-target-active-background: #2563eb;
-  --st-dag-drop-target-active-color: #fff;
-  --st-dag-drop-target-shadow: 0 1px 4px rgb(37 99 235 / 25%);
-  --st-dag-drop-target-z-index: 2;
+  --st-node-delete-size: 18px;
+  --st-node-delete-background: #fff;
+  --st-node-delete-border: #d4d4d8;
+  --st-node-delete-color: #71717a;
+  --st-node-delete-hover-background: #fef2f2;
+  --st-node-delete-hover-border: #fecaca;
+  --st-node-delete-hover-color: #dc2626;
+  --st-node-delete-focus: #2563eb;
+  --st-node-drag-handle-size: 20px;
+  --st-node-drag-handle-color: #71717a;
+  --st-node-drag-handle-color-hover: #18181b;
+  --st-node-drag-handle-background-hover: #f4f4f5;
+  --st-node-drag-handle-radius: 4px;
+  --st-node-drag-handle-disabled-opacity: 0.4;
+  --st-drop-target-size: 24px;
+  --st-drop-target-icon-size: 12px;
+  --st-drop-target-radius: 999px;
+  --st-drop-target-background: #fff;
+  --st-drop-target-border: #2563eb;
+  --st-drop-target-color: #2563eb;
+  --st-drop-target-active-background: #2563eb;
+  --st-drop-target-active-color: #fff;
+  --st-drop-target-shadow: 0 1px 4px rgb(37 99 235 / 25%);
+  --st-drop-target-z-index: 2;
 
-  --st-dag-error-background: #fef2f2;
-  --st-dag-error-border: #fecaca;
-  --st-dag-error-color: #991b1b;
-  --st-dag-status-background: #eff6ff;
-  --st-dag-status-border: #bfdbfe;
-  --st-dag-status-color: #1d4ed8;
+  --st-error-background: #fef2f2;
+  --st-error-border: #fecaca;
+  --st-error-color: #991b1b;
+  --st-status-background: #eff6ff;
+  --st-status-border: #bfdbfe;
+  --st-status-color: #1d4ed8;
 
-  --st-dag-control-background: #fff;
-  --st-dag-control-background-hover: #f4f4f5;
-  --st-dag-control-border: #d4d4d8;
-  --st-dag-control-color: #334155;
-  --st-dag-control-focus: #2563eb;
-  --st-dag-control-radius: 4px;
-  --st-dag-control-size: 28px;
-  --st-dag-control-gap: 4px;
-  --st-dag-control-offset: 16px;
-  --st-dag-control-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+  --st-control-background: #fff;
+  --st-control-background-hover: #f4f4f5;
+  --st-control-border: #d4d4d8;
+  --st-control-color: #334155;
+  --st-control-focus: #2563eb;
+  --st-control-radius: 4px;
+  --st-control-size: 28px;
+  --st-control-gap: 4px;
+  --st-control-offset: 16px;
+  --st-control-shadow: 0 1px 2px rgb(15 23 42 / 8%);
 
-  --st-dag-minimap-background: #fff;
-  --st-dag-minimap-border: #d4d4d8;
-  --st-dag-minimap-radius: 6px;
-  --st-dag-minimap-node: #94a3b8;
-  --st-dag-minimap-viewport-fill: rgb(37 99 235 / 12%);
-  --st-dag-minimap-viewport-stroke: #2563eb;
-  --st-dag-minimap-offset: 16px;
-  --st-dag-minimap-shadow: 0 1px 2px rgb(15 23 42 / 8%);
-  --st-dag-minimap-empty-color: #71717a;
+  --st-minimap-background: #fff;
+  --st-minimap-border: #d4d4d8;
+  --st-minimap-radius: 6px;
+  --st-minimap-node: #94a3b8;
+  --st-minimap-viewport-fill: rgb(37 99 235 / 12%);
+  --st-minimap-viewport-stroke: #2563eb;
+  --st-minimap-offset: 16px;
+  --st-minimap-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+  --st-minimap-empty-color: #71717a;
 
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
   isolation: isolate;
-  background: var(--st-dag-background);
+  background: var(--st-background);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -91,14 +91,14 @@
   cursor: grabbing;
 }
 
-.st-dag__viewport {
+.st__viewport {
   position: absolute;
   inset: 0;
   z-index: 1;
   transform-origin: 0 0;
 }
 
-.st-dag__edges {
+.st__edges {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -107,30 +107,30 @@
   pointer-events: none;
 }
 
-.st-dag__edge[data-edge-state="primary"] .st-dag__edge-path {
-  stroke: var(--st-dag-edge-stroke-primary);
+.st__edge[data-edge-state="primary"] .st__edge-path {
+  stroke: var(--st-edge-stroke-primary);
 }
 
-.st-dag__edge[data-edge-state="success"] .st-dag__edge-path {
-  stroke: var(--st-dag-edge-stroke-success);
+.st__edge[data-edge-state="success"] .st__edge-path {
+  stroke: var(--st-edge-stroke-success);
 }
 
-.st-dag__edge[data-edge-state="error"] .st-dag__edge-path {
-  stroke: var(--st-dag-edge-stroke-error);
+.st__edge[data-edge-state="error"] .st__edge-path {
+  stroke: var(--st-edge-stroke-error);
 }
 
-.st-dag__edge[data-edge-state="warning"] .st-dag__edge-path {
-  stroke: var(--st-dag-edge-stroke-warning);
+.st__edge[data-edge-state="warning"] .st__edge-path {
+  stroke: var(--st-edge-stroke-warning);
 }
 
-.st-dag__edge[data-edge-state="processing"] .st-dag__edge-path {
-  stroke: var(--st-dag-edge-stroke-processing);
+.st__edge[data-edge-state="processing"] .st__edge-path {
+  stroke: var(--st-edge-stroke-processing);
 }
 
-.st-dag__edge-path {
+.st__edge-path {
   fill: none;
-  stroke: var(--st-dag-edge-stroke);
-  stroke-width: var(--st-dag-edge-stroke-width);
+  stroke: var(--st-edge-stroke);
+  stroke-width: var(--st-edge-stroke-width);
   stroke-linecap: round;
   stroke-linejoin: round;
   pointer-events: none;
@@ -140,7 +140,7 @@
 }
 
 /* 透明加宽命中区，用于 drop 目标识别与后续边交互 */
-.st-dag__edge-interaction {
+.st__edge-interaction {
   fill: none;
   stroke: transparent;
   stroke-width: 20;
@@ -148,19 +148,19 @@
   pointer-events: stroke;
 }
 
-.st-dag__edge:hover .st-dag__edge-path {
-  stroke: var(--st-dag-edge-stroke-hover);
-  stroke-width: var(--st-dag-edge-stroke-width-hover);
+.st__edge:hover .st__edge-path {
+  stroke: var(--st-edge-stroke-hover);
+  stroke-width: var(--st-edge-stroke-width-hover);
 }
 
-.st-dag__nodes {
+.st__nodes {
   position: absolute;
   inset: 0;
   /* 让空白区域的拖拽/指针事件穿透到下层边的命中路径 */
   pointer-events: none;
 }
 
-.st-dag__node {
+.st__node {
   position: absolute;
   top: 0;
   left: 0;
@@ -169,8 +169,8 @@
   cursor: pointer;
 }
 
-.st-dag__error,
-.st-dag__status {
+.st__error,
+.st__status {
   position: absolute;
   top: 16px;
   left: 16px;
@@ -182,40 +182,40 @@
   line-height: 1.5;
 }
 
-.st-dag__error {
-  border: 1px solid var(--st-dag-error-border);
-  background: var(--st-dag-error-background);
-  color: var(--st-dag-error-color);
+.st__error {
+  border: 1px solid var(--st-error-border);
+  background: var(--st-error-background);
+  color: var(--st-error-color);
 }
 
-.st-dag__status {
-  border: 1px solid var(--st-dag-status-border);
-  background: var(--st-dag-status-background);
-  color: var(--st-dag-status-color);
+.st__status {
+  border: 1px solid var(--st-status-border);
+  background: var(--st-status-background);
+  color: var(--st-status-color);
 }
 
-.st-dag__error-title {
+.st__error-title {
   font-weight: 600;
 }
 
-.st-dag__error ul {
+.st__error ul {
   margin: 8px 0 0;
   padding-left: 18px;
 }
 
-.st-dag__error p {
+.st__error p {
   margin: 8px 0 0;
 }
 
-.st-dag__error code {
+.st__error code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* ---------- 内置节点 ---------- */
 
-.st-dag__node--default,
-.st-dag__node--source,
-.st-dag__node--target {
+.st__node--default,
+.st__node--source,
+.st__node--target {
   box-sizing: border-box;
   min-width: 80px;
   min-height: 36px;
@@ -224,45 +224,45 @@
   align-items: center;
   justify-content: center;
   padding: 8px 12px;
-  border: 1px solid var(--st-dag-node-border);
-  border-radius: var(--st-dag-node-radius);
-  background: var(--st-dag-node-background);
+  border: 1px solid var(--st-node-border);
+  border-radius: var(--st-node-radius);
+  background: var(--st-node-background);
   color: #18181b;
   font-size: 12px;
   line-height: 1.4;
   text-align: center;
 }
 
-.st-dag__node--default:hover,
-.st-dag__node--source:hover,
-.st-dag__node--target:hover {
-  border-color: var(--st-dag-node-border-hover);
+.st__node--default:hover,
+.st__node--source:hover,
+.st__node--target:hover {
+  border-color: var(--st-node-border-hover);
 }
 
-.st-dag__node--default[data-selected="true"],
-.st-dag__node--source[data-selected="true"],
-.st-dag__node--target[data-selected="true"] {
+.st__node--default[data-selected="true"],
+.st__node--source[data-selected="true"],
+.st__node--target[data-selected="true"] {
   outline: none;
-  box-shadow: var(--st-dag-node-shadow-selected);
-  border-color: var(--st-dag-node-border-selected);
+  box-shadow: var(--st-node-shadow-selected);
+  border-color: var(--st-node-border-selected);
 }
 
 /* 节点删除按钮：默认隐藏，悬停、聚焦或选中时显示 */
-.st-dag__node-delete {
+.st__node-delete {
   position: absolute;
-  top: calc(var(--st-dag-node-delete-size) / -2);
-  right: calc(var(--st-dag-node-delete-size) / -2);
+  top: calc(var(--st-node-delete-size) / -2);
+  right: calc(var(--st-node-delete-size) / -2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: var(--st-dag-node-delete-size);
-  height: var(--st-dag-node-delete-size);
+  width: var(--st-node-delete-size);
+  height: var(--st-node-delete-size);
   padding: 0;
-  border: 1px solid var(--st-dag-node-delete-border);
+  border: 1px solid var(--st-node-delete-border);
   border-radius: 50%;
-  background: var(--st-dag-node-delete-background);
-  color: var(--st-dag-node-delete-color);
+  background: var(--st-node-delete-background);
+  color: var(--st-node-delete-color);
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
@@ -273,76 +273,76 @@
     color 120ms ease;
 }
 
-.st-dag__node:hover .st-dag__node-delete,
-.st-dag__node:focus-within .st-dag__node-delete,
-.st-dag__node[data-selected="true"] .st-dag__node-delete,
-.st-dag__node-delete:focus-visible {
+.st__node:hover .st__node-delete,
+.st__node:focus-within .st__node-delete,
+.st__node[data-selected="true"] .st__node-delete,
+.st__node-delete:focus-visible {
   opacity: 1;
   pointer-events: auto;
 }
 
-.st-dag__node-delete:hover {
-  background: var(--st-dag-node-delete-hover-background);
-  border-color: var(--st-dag-node-delete-hover-border);
-  color: var(--st-dag-node-delete-hover-color);
+.st__node-delete:hover {
+  background: var(--st-node-delete-hover-background);
+  border-color: var(--st-node-delete-hover-border);
+  color: var(--st-node-delete-hover-color);
 }
 
-.st-dag__node-delete:focus-visible {
-  outline: 2px solid var(--st-dag-node-delete-focus);
+.st__node-delete:focus-visible {
+  outline: 2px solid var(--st-node-delete-focus);
   outline-offset: 1px;
 }
 
-.st-dag__node-delete svg {
+.st__node-delete svg {
   display: block;
   width: 10px;
   height: 10px;
 }
 
 /* 节点拖拽源：整节点拖拽光标与抓手 */
-.st-dag__node[data-draggable="true"] {
+.st__node[data-draggable="true"] {
   cursor: grab;
 }
 
-.st-dag__node[data-draggable="true"]:active {
+.st__node[data-draggable="true"]:active {
   cursor: grabbing;
 }
 
-.st-dag__node-drag-handle {
+.st__node-drag-handle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
   box-sizing: border-box;
-  width: var(--st-dag-node-drag-handle-size);
-  height: var(--st-dag-node-drag-handle-size);
-  border-radius: var(--st-dag-node-drag-handle-radius);
-  color: var(--st-dag-node-drag-handle-color);
+  width: var(--st-node-drag-handle-size);
+  height: var(--st-node-drag-handle-size);
+  border-radius: var(--st-node-drag-handle-radius);
+  color: var(--st-node-drag-handle-color);
   cursor: grab;
   transition:
     color 120ms ease,
     background-color 120ms ease;
 }
 
-.st-dag__node-drag-handle:hover {
-  color: var(--st-dag-node-drag-handle-color-hover);
-  background: var(--st-dag-node-drag-handle-background-hover);
+.st__node-drag-handle:hover {
+  color: var(--st-node-drag-handle-color-hover);
+  background: var(--st-node-drag-handle-background-hover);
 }
 
-.st-dag__node-drag-handle:active {
+.st__node-drag-handle:active {
   cursor: grabbing;
 }
 
-.st-dag__node-drag-handle[data-disabled="true"] {
+.st__node-drag-handle[data-disabled="true"] {
   cursor: default;
-  opacity: var(--st-dag-node-drag-handle-disabled-opacity);
+  opacity: var(--st-node-drag-handle-disabled-opacity);
 }
 
-.st-dag__node-drag-handle[data-disabled="true"]:hover {
-  color: var(--st-dag-node-drag-handle-color);
+.st__node-drag-handle[data-disabled="true"]:hover {
+  color: var(--st-node-drag-handle-color);
   background: transparent;
 }
 
-.st-dag__node-drag-handle svg {
+.st__node-drag-handle svg {
   display: block;
   width: 10px;
   height: 14px;
@@ -350,20 +350,20 @@
 }
 
 /* 内置拖拽目标：边 / 节点端口上的 + 标记 */
-.st-dag__drop-target {
+.st__drop-target {
   position: absolute;
-  z-index: var(--st-dag-drop-target-z-index);
+  z-index: var(--st-drop-target-z-index);
   display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: var(--st-dag-drop-target-size);
-  height: var(--st-dag-drop-target-size);
-  border: 1px solid var(--st-dag-drop-target-border);
-  border-radius: var(--st-dag-drop-target-radius);
-  background: var(--st-dag-drop-target-background);
-  color: var(--st-dag-drop-target-color);
-  box-shadow: var(--st-dag-drop-target-shadow);
+  width: var(--st-drop-target-size);
+  height: var(--st-drop-target-size);
+  border: 1px solid var(--st-drop-target-border);
+  border-radius: var(--st-drop-target-radius);
+  background: var(--st-drop-target-background);
+  color: var(--st-drop-target-color);
+  box-shadow: var(--st-drop-target-shadow);
   cursor: pointer;
   transform: translate(-50%, -50%);
   transition:
@@ -371,206 +371,206 @@
     color 120ms ease;
 }
 
-.st-dag__drop-target[data-mode="insert"] {
+.st__drop-target[data-mode="insert"] {
   cursor: copy;
 }
 
-.st-dag__drop-target[data-active="true"] {
-  background: var(--st-dag-drop-target-active-background);
-  color: var(--st-dag-drop-target-active-color);
+.st__drop-target[data-active="true"] {
+  background: var(--st-drop-target-active-background);
+  color: var(--st-drop-target-active-color);
 }
 
-.st-dag__drop-target svg {
+.st__drop-target svg {
   display: block;
-  width: var(--st-dag-drop-target-icon-size);
-  height: var(--st-dag-drop-target-icon-size);
+  width: var(--st-drop-target-icon-size);
+  height: var(--st-drop-target-icon-size);
   pointer-events: none;
 }
 
 /* ---------- 附加组件 ---------- */
 
-.st-dag__background {
+.st__background {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
 }
 
-.st-dag__overlay-portal,
-.st-dag__viewport-portal {
+.st__overlay-portal,
+.st__viewport-portal {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.st-dag__overlay-portal > *,
-.st-dag__viewport-portal > * {
+.st__overlay-portal > *,
+.st__viewport-portal > * {
   pointer-events: auto;
 }
 
 /* Controls */
-.st-dag__controls {
+.st__controls {
   position: absolute;
   z-index: 2;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--st-dag-control-border);
-  border-radius: var(--st-dag-control-radius);
-  background: var(--st-dag-control-background);
-  box-shadow: var(--st-dag-control-shadow);
+  border: 1px solid var(--st-control-border);
+  border-radius: var(--st-control-radius);
+  background: var(--st-control-background);
+  box-shadow: var(--st-control-shadow);
   pointer-events: auto;
 }
 
-.st-dag__controls[data-orientation="horizontal"] {
+.st__controls[data-orientation="horizontal"] {
   flex-direction: row;
   align-items: stretch;
 }
 
-.st-dag__controls[data-position="top-left"] {
-  top: var(--st-dag-control-offset);
-  left: var(--st-dag-control-offset);
+.st__controls[data-position="top-left"] {
+  top: var(--st-control-offset);
+  left: var(--st-control-offset);
 }
 
-.st-dag__controls[data-position="top-right"] {
-  top: var(--st-dag-control-offset);
-  right: var(--st-dag-control-offset);
+.st__controls[data-position="top-right"] {
+  top: var(--st-control-offset);
+  right: var(--st-control-offset);
 }
 
-.st-dag__controls[data-position="bottom-left"] {
-  bottom: var(--st-dag-control-offset);
-  left: var(--st-dag-control-offset);
+.st__controls[data-position="bottom-left"] {
+  bottom: var(--st-control-offset);
+  left: var(--st-control-offset);
 }
 
-.st-dag__controls[data-position="bottom-right"] {
-  right: var(--st-dag-control-offset);
-  bottom: var(--st-dag-control-offset);
+.st__controls[data-position="bottom-right"] {
+  right: var(--st-control-offset);
+  bottom: var(--st-control-offset);
 }
 
-.st-dag__controls[data-position="none"] {
+.st__controls[data-position="none"] {
   position: static;
 }
 
-.st-dag__controls-button {
+.st__controls-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--st-dag-control-size);
-  height: var(--st-dag-control-size);
+  width: var(--st-control-size);
+  height: var(--st-control-size);
   padding: 0;
   border: none;
-  border-bottom: 1px solid var(--st-dag-control-border);
+  border-bottom: 1px solid var(--st-control-border);
   background: transparent;
-  color: var(--st-dag-control-color);
+  color: var(--st-control-color);
   cursor: pointer;
 }
 
-.st-dag__controls[data-orientation="horizontal"] .st-dag__controls-button {
+.st__controls[data-orientation="horizontal"] .st__controls-button {
   border-bottom: none;
-  border-right: 1px solid var(--st-dag-control-border);
+  border-right: 1px solid var(--st-control-border);
 }
 
-.st-dag__controls[data-orientation="horizontal"] .st-dag__controls-button:last-child {
+.st__controls[data-orientation="horizontal"] .st__controls-button:last-child {
   border-right: none;
 }
 
-.st-dag__controls-button:last-child {
+.st__controls-button:last-child {
   border-bottom: none;
 }
 
-.st-dag__controls-button:hover {
-  background: var(--st-dag-control-background-hover);
+.st__controls-button:hover {
+  background: var(--st-control-background-hover);
 }
 
-.st-dag__controls-button:focus-visible {
-  outline: 2px solid var(--st-dag-control-focus);
+.st__controls-button:focus-visible {
+  outline: 2px solid var(--st-control-focus);
   outline-offset: 1px;
 }
 
-.st-dag__controls-button:disabled {
+.st__controls-button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.st-dag__controls-button:disabled:hover {
+.st__controls-button:disabled:hover {
   background: transparent;
 }
 
-.st-dag__controls-button svg {
+.st__controls-button svg {
   display: block;
   width: 16px;
   height: 16px;
 }
 
 /* MiniMap */
-.st-dag__minimap {
+.st__minimap {
   position: absolute;
   z-index: 2;
   box-sizing: border-box;
   overflow: hidden;
-  border: 1px solid var(--st-dag-minimap-border);
-  border-radius: var(--st-dag-minimap-radius);
-  background: var(--st-dag-minimap-background);
-  box-shadow: var(--st-dag-minimap-shadow);
+  border: 1px solid var(--st-minimap-border);
+  border-radius: var(--st-minimap-radius);
+  background: var(--st-minimap-background);
+  box-shadow: var(--st-minimap-shadow);
   pointer-events: auto;
   cursor: crosshair;
 }
 
-.st-dag__minimap[data-position="top-left"] {
-  top: var(--st-dag-minimap-offset);
-  left: var(--st-dag-minimap-offset);
+.st__minimap[data-position="top-left"] {
+  top: var(--st-minimap-offset);
+  left: var(--st-minimap-offset);
 }
 
-.st-dag__minimap[data-position="top-right"] {
-  top: var(--st-dag-minimap-offset);
-  right: var(--st-dag-minimap-offset);
+.st__minimap[data-position="top-right"] {
+  top: var(--st-minimap-offset);
+  right: var(--st-minimap-offset);
 }
 
-.st-dag__minimap[data-position="bottom-left"] {
-  bottom: var(--st-dag-minimap-offset);
-  left: var(--st-dag-minimap-offset);
+.st__minimap[data-position="bottom-left"] {
+  bottom: var(--st-minimap-offset);
+  left: var(--st-minimap-offset);
 }
 
-.st-dag__minimap[data-position="bottom-right"] {
-  right: var(--st-dag-minimap-offset);
-  bottom: var(--st-dag-minimap-offset);
+.st__minimap[data-position="bottom-right"] {
+  right: var(--st-minimap-offset);
+  bottom: var(--st-minimap-offset);
 }
 
-.st-dag__minimap[data-position="none"] {
+.st__minimap[data-position="none"] {
   position: static;
 }
 
-.st-dag__minimap-scene {
+.st__minimap-scene {
   position: absolute;
   overflow: hidden;
 }
 
-.st-dag__minimap-node {
+.st__minimap-node {
   position: absolute;
   border-radius: 1px;
-  background: var(--st-dag-minimap-node);
+  background: var(--st-minimap-node);
   pointer-events: none;
 }
 
-.st-dag__minimap-viewport {
+.st__minimap-viewport {
   position: absolute;
   box-sizing: border-box;
-  border: 1px solid var(--st-dag-minimap-viewport-stroke);
-  background: var(--st-dag-minimap-viewport-fill);
+  border: 1px solid var(--st-minimap-viewport-stroke);
+  background: var(--st-minimap-viewport-fill);
   pointer-events: none;
 }
 
-.st-dag__minimap-empty {
+.st__minimap-empty {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   height: 100%;
-  color: var(--st-dag-minimap-empty-color);
+  color: var(--st-minimap-empty-color);
   font-size: 12px;
 }
 
 /* NodeToolbar */
-.st-dag__node-toolbar {
+.st__node-toolbar {
   z-index: 10;
 }

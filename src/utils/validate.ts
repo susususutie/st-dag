@@ -7,7 +7,7 @@ import type {
   StDagGraph,
   StDagValidation,
   StDagValidationOptions,
-} from "../types/st-dag.ts";
+} from "../types/st.ts";
 
 const defaultPlanarityChecker = createPlanarityChecker();
 

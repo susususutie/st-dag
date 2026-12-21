@@ -16,7 +16,7 @@ import type {
   StDagNodeDragSource,
   StDagNodeStructure,
   StDagValidation,
-} from "./st-dag.ts";
+} from "./st.ts";
 
 /** 自定义节点组件收到的 props */
 export interface StDagNodeProps<T = Record<string, unknown>> {

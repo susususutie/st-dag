@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { StDagDimensions } from "../../../types/layout.ts";
-import type { StDagEdge, StDagNode } from "../../../types/st-dag.ts";
+import type { StDagEdge, StDagNode } from "../../../types/st.ts";
 import { stDagLayoutEngine } from "../default.ts";
 
 const NODES: StDagNode[] = ["Start", "A", "B1", "B2-1", "B2-2", "B3", "C", "End"].map((id) => ({

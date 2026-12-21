@@ -24,9 +24,9 @@ export default function Background({ variant = "dots", gap = 20, size = 1 }: Bac
     backgroundPosition: `${offsetX}px ${offsetY}px`,
     backgroundImage:
       variant === "grid"
-        ? `linear-gradient(to right, var(--st-dag-background-line) ${thickness}px, transparent ${thickness}px), linear-gradient(to bottom, var(--st-dag-background-line) ${thickness}px, transparent ${thickness}px)`
-        : `radial-gradient(circle, var(--st-dag-background-dot) ${thickness}px, transparent ${thickness}px)`,
+        ? `linear-gradient(to right, var(--st-background-line) ${thickness}px, transparent ${thickness}px), linear-gradient(to bottom, var(--st-background-line) ${thickness}px, transparent ${thickness}px)`
+        : `radial-gradient(circle, var(--st-background-dot) ${thickness}px, transparent ${thickness}px)`,
   };
 
-  return <div className="st-dag__background" data-variant={variant} style={style} aria-hidden />;
+  return <div className="st__background" data-variant={variant} style={style} aria-hidden />;
 }

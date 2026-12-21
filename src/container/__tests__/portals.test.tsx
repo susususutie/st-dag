@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import StDag from "../StDag.tsx";
 import OverlayPortal from "../../components/OverlayPortal.tsx";
 import ViewportPortal from "../../components/ViewportPortal.tsx";
-import type { StDagEdge, StDagNode } from "../../types/st-dag.ts";
+import type { StDagEdge, StDagNode } from "../../types/st.ts";
 
 const nodes: StDagNode[] = [
   { id: "s", width: 100, height: 40 },
@@ -35,7 +35,7 @@ describe("OverlayPortal / ViewportPortal", () => {
     const viewport = document.querySelector('[data-testid="viewport-content"]');
     expect(overlay).toBeTruthy();
     expect(viewport).toBeTruthy();
-    expect(overlay?.closest("[data-st-dag-overlay-portal]")).toBeTruthy();
-    expect(viewport?.closest("[data-st-dag-viewport-portal]")).toBeTruthy();
+    expect(overlay?.closest("[data-st-overlay-portal]")).toBeTruthy();
+    expect(viewport?.closest("[data-st-viewport-portal]")).toBeTruthy();
   });
 });

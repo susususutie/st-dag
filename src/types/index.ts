@@ -22,7 +22,7 @@ export type {
   StDagNodeStructure,
   StDagValidation,
   StDagValidationOptions,
-} from "./st-dag.ts";
+} from "./st.ts";
 export type {
   StDagAlign,
   StDagDimensions,

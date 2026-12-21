@@ -32,7 +32,7 @@ import type {
   StDagLayoutResult,
   StDagLayoutStatus,
 } from "../types/layout.ts";
-import type { StDagGraph, StDagNode, StDagValidation } from "../types/st-dag.ts";
+import type { StDagGraph, StDagNode, StDagValidation } from "../types/st.ts";
 import { stDagLayoutEngine } from "../utils/layout/default.ts";
 import { collectNodeStructures, createNodeStructureFallback } from "../utils/node-structure.ts";
 import { createPlanarityChecker } from "../utils/planarity.ts";
@@ -262,7 +262,7 @@ function StDagInner({
     const detail = validation.violations
       .map((violation) => `- [${violation.code}] ${violation.message}`)
       .join("\n");
-    console.error(`[st-dag] 图校验未通过，无法渲染：\n${detail}`, validation);
+    console.error(`[st] 图校验未通过，无法渲染：\n${detail}`, validation);
     onInvalidRef.current?.(validation);
   }, [graph, onInvalidRef, validation]);
 
@@ -529,7 +529,7 @@ function StDagInner({
 
   const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
-    if ((event.target as Element).closest("[data-st-dag-node]")) return;
+    if ((event.target as Element).closest("[data-st-node]")) return;
 
     panStateRef.current = {
       pointerId: event.pointerId,
@@ -900,7 +900,7 @@ function StDagInner({
         ) : (
           <>
             <div
-              className="st-dag__viewport"
+              className="st__viewport"
               style={{
                 transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom})`,
               }}
@@ -925,24 +925,24 @@ function StDagInner({
                 structures={nodeStructures}
                 onDeleteNode={(id) => handle.deleteNodes([id])}
               />
-              <div className="st-dag__viewport-portal" data-st-dag-viewport-portal />
+              <div className="st__viewport-portal" data-st-viewport-portal />
             </div>
             {layoutError && (
-              <div className="st-dag__error" role="alert" data-testid="st-dag-layout-error">
-                <div className="st-dag__error-title">布局未通过认证</div>
+              <div className="st__error" role="alert" data-testid="st-layout-error">
+                <div className="st__error-title">布局未通过认证</div>
                 <p>{layoutError.reason ?? "布局引擎未提供原因"}</p>
               </div>
             )}
             {!certifiedLayout && !layoutError && pending && (
-              <div className="st-dag__status" role="status" data-testid="st-dag-pending">
+              <div className="st__status" role="status" data-testid="st-pending">
                 正在布局…
               </div>
             )}
           </>
         )}
         {children}
-        <div className="st-dag__overlay">
-          <div className="st-dag__overlay-portal" data-st-dag-overlay-portal />
+        <div className="st__overlay">
+          <div className="st__overlay-portal" data-st-overlay-portal />
         </div>
       </div>
     </StDagContext.Provider>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import EdgeWrapper from "../components/EdgeWrapper.tsx";
-import type { StDagEdge } from "../types/st-dag.ts";
+import type { StDagEdge } from "../types/st.ts";
 import type { XYPosition } from "../types/general.ts";
 import { findEdgeIdAt } from "../utils/edge-hit.ts";
 import { orderEdgesForPaint } from "../utils/edge-order.ts";
@@ -47,17 +47,13 @@ export default function EdgeRenderer({
 
   return (
     <svg
-      className="st-dag__edges"
+      className="st__edges"
       aria-hidden="true"
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
     >
       {structuralRoutes?.map((points, index) => (
-        <path
-          key={`structural-${index}`}
-          className="st-dag__edge-path"
-          d={getRoundedPath(points)}
-        />
+        <path key={`structural-${index}`} className="st__edge-path" d={getRoundedPath(points)} />
       ))}
       {ordered.map(({ id, edge, points }) => (
         <EdgeWrapper

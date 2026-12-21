@@ -33,9 +33,9 @@ const NATIVE_INTERACTIVE_SELECTOR = [
   '[role="treeitem"]',
 ].join(",");
 
-const DRAG_HANDLE_SELECTOR = "[data-st-dag-drag-handle]";
-const SELECTION_BLOCK_SELECTOR = `${NATIVE_INTERACTIVE_SELECTOR},${DRAG_HANDLE_SELECTOR},[data-st-dag-no-select]`;
-const DRAG_BLOCK_SELECTOR = `${NATIVE_INTERACTIVE_SELECTOR},${DRAG_HANDLE_SELECTOR},[data-st-dag-no-drag]`;
+const DRAG_HANDLE_SELECTOR = "[data-st-drag-handle]";
+const SELECTION_BLOCK_SELECTOR = `${NATIVE_INTERACTIVE_SELECTOR},${DRAG_HANDLE_SELECTOR},[data-st-no-select]`;
+const DRAG_BLOCK_SELECTOR = `${NATIVE_INTERACTIVE_SELECTOR},${DRAG_HANDLE_SELECTOR},[data-st-no-drag]`;
 
 function closestElement(target: EventTarget | null): Element | null {
   if (!target || typeof target !== "object" || !("closest" in target)) return null;

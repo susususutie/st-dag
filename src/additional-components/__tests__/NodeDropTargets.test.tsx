@@ -5,7 +5,7 @@ import NodeDropTargets from "../NodeDropTargets.tsx";
 import NodeDragHandle from "../../components/Nodes/NodeDragHandle.tsx";
 import type { StDagEditResult, StDagNodeProps } from "../../types/canvas.ts";
 import type { StDagLayoutInput, StDagLayoutResult } from "../../types/layout.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st-dag.ts";
+import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
 import { FakeDataTransfer, dragEvent } from "../../utils/__tests__/drag-fixture.ts";
 import StDag from "../../container/StDag.tsx";
 
@@ -86,21 +86,19 @@ describe("NodeDropTargets", () => {
     );
 
     await waitFor(() => expect(container.querySelector('[data-edge-id="b->t"]')).toBeTruthy());
-    const handle = container.querySelector<HTMLElement>(
-      '[data-node-id="a"] .st-dag__node-drag-handle',
-    );
+    const handle = container.querySelector<HTMLElement>('[data-node-id="a"] .st__node-drag-handle');
     if (!handle) throw new Error("缺少拖拽抓手");
 
     const dataTransfer = new FakeDataTransfer();
     fireEvent(handle, dragEvent("dragstart", dataTransfer));
 
     await waitFor(() =>
-      expect(container.querySelector('[data-testid="st-dag-drop-target"]')).toBeTruthy(),
+      expect(container.querySelector('[data-testid="st-drop-target"]')).toBeTruthy(),
     );
-    const targets = container.querySelectorAll<HTMLElement>('[data-testid="st-dag-drop-target"]');
+    const targets = container.querySelectorAll<HTMLElement>('[data-testid="st-drop-target"]');
     expect(targets).toHaveLength(1);
     const target = targets[0];
-    expect(target.getAttribute("data-st-dag-drop-target")).toBe("edge:b->t");
+    expect(target.getAttribute("data-st-drop-target")).toBe("edge:b->t");
     expect(target.getAttribute("data-kind")).toBe("edge");
     expect(target.getAttribute("data-mode")).toBe("move");
     expect(target.querySelector("svg")).toBeTruthy();
@@ -168,12 +166,12 @@ describe("NodeDropTargets", () => {
     );
 
     await waitFor(() =>
-      expect(container.querySelector('[data-testid="st-dag-drop-target"]')).toBeTruthy(),
+      expect(container.querySelector('[data-testid="st-drop-target"]')).toBeTruthy(),
     );
-    const targets = container.querySelectorAll<HTMLElement>('[data-testid="st-dag-drop-target"]');
+    const targets = container.querySelectorAll<HTMLElement>('[data-testid="st-drop-target"]');
     expect(targets).toHaveLength(1);
     const target = targets[0];
-    expect(target.getAttribute("data-st-dag-drop-target")).toBe("edge:s->a");
+    expect(target.getAttribute("data-st-drop-target")).toBe("edge:s->a");
     expect(target.getAttribute("data-mode")).toBe("insert");
     expect(target.querySelector('[data-testid="custom-plus"]')?.textContent).toBe("edge:insert");
 
@@ -226,6 +224,6 @@ describe("NodeDropTargets", () => {
     );
 
     await waitFor(() => expect(container.querySelector('[data-edge-id="a->t"]')).toBeTruthy());
-    expect(container.querySelector('[data-testid="st-dag-drop-target"]')).toBeNull();
+    expect(container.querySelector('[data-testid="st-drop-target"]')).toBeNull();
   });
 });

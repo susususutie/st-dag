@@ -1,4 +1,4 @@
-import type { StDagEdge } from "../types/st-dag.ts";
+import type { StDagEdge } from "../types/st.ts";
 import type { XYPosition } from "../types/general.ts";
 import { getRoundedPath } from "../utils/paths.ts";
 
@@ -14,14 +14,14 @@ export default function EdgeWrapper({ id, edge, points, state }: EdgeWrapperProp
   const path = getRoundedPath(points);
   return (
     <g
-      className="st-dag__edge"
+      className="st__edge"
       data-edge-id={id}
       data-edge-source={edge.source}
       data-edge-target={edge.target}
       data-edge-state={state}
     >
-      <path className="st-dag__edge-path" d={path} />
-      <path className="st-dag__edge-interaction" d={path} />
+      <path className="st__edge-path" d={path} />
+      <path className="st__edge-interaction" d={path} />
     </g>
   );
 }

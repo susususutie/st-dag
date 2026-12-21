@@ -3,7 +3,7 @@ import { render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { validateOrthogonalLayout } from "../../utils/geometry.ts";
 import { extractCanvasGeometry, type RectLike } from "../../utils/dom.ts";
-import type { OrthogonalPort } from "../../types/st-dag.ts";
+import type { OrthogonalPort } from "../../types/st.ts";
 import StDag from "../StDag.tsx";
 import { COMPLEX_EDGES, COMPLEX_NODES } from "./fixtures.ts";
 

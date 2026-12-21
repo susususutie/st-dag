@@ -14,7 +14,7 @@ export default function OverlayPortal({ children }: OverlayPortalProps) {
 
   useEffect(() => {
     const root = document.getElementById(uid);
-    setTarget(root?.querySelector<HTMLElement>("[data-st-dag-overlay-portal]") ?? null);
+    setTarget(root?.querySelector<HTMLElement>("[data-st-overlay-portal]") ?? null);
   }, [uid]);
 
   return target ? createPortal(children, target) : null;

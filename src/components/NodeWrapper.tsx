@@ -4,7 +4,7 @@ import useNodeDragSource from "../hooks/useNodeDragSource.ts";
 import type { StDagEditResult, StDagNodeProps } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
 import type { StDagDimensions } from "../types/layout.ts";
-import type { StDagNode, StDagNodeDragSource, StDagNodeStructure } from "../types/st-dag.ts";
+import type { StDagNode, StDagNodeDragSource, StDagNodeStructure } from "../types/st.ts";
 import {
   isNodeDragBlockedTarget,
   isNodeSelectionBlockedTarget,
@@ -26,7 +26,7 @@ export interface NodeWrapperProps {
 /** 单个节点容器：定位、测量、点击选中与整节点拖拽源；不承担按钮语义。 */
 function nodeTypeClass(type: string | undefined): string {
   const safe = (type ?? "default").replace(/[^a-zA-Z0-9_-]/g, "-") || "default";
-  return `st-dag__node st-dag__node--${safe}`;
+  return `st__node st__node--${safe}`;
 }
 
 export default function NodeWrapper({
@@ -74,7 +74,7 @@ export default function NodeWrapper({
     <div
       ref={elementRef}
       className={nodeTypeClass(node.type)}
-      data-st-dag-node={node.id}
+      data-st-node={node.id}
       data-id={node.id}
       data-node-id={node.id}
       data-selected={isSelected ? "true" : "false"}

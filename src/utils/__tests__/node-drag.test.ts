@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ST_DAG_NODE_DRAG_MIME, getNodeDragId, isNodeDrag } from "../node-drag.ts";
+import { ST_NODE_DRAG_MIME, getNodeDragId, isNodeDrag } from "../node-drag.ts";
 import { FakeDataTransfer } from "./drag-fixture.ts";
 
 describe("node-drag payload 助手", () => {
   it("识别自定义 MIME 并读取节点 id", () => {
     const dataTransfer = new FakeDataTransfer();
-    dataTransfer.setData(ST_DAG_NODE_DRAG_MIME, "node-a");
+    dataTransfer.setData(ST_NODE_DRAG_MIME, "node-a");
 
     expect(isNodeDrag(dataTransfer as unknown as DataTransfer)).toBe(true);
     expect(getNodeDragId(dataTransfer as unknown as DataTransfer)).toBe("node-a");
@@ -23,7 +23,7 @@ describe("node-drag payload 助手", () => {
 
   it("空字符串 payload 不视为节点 id", () => {
     const dataTransfer = new FakeDataTransfer();
-    dataTransfer.setData(ST_DAG_NODE_DRAG_MIME, "");
+    dataTransfer.setData(ST_NODE_DRAG_MIME, "");
 
     expect(isNodeDrag(dataTransfer as unknown as DataTransfer)).toBe(true);
     expect(getNodeDragId(dataTransfer as unknown as DataTransfer)).toBeNull();

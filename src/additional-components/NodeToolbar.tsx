@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useStDagContext } from "../contexts/StDagContext.tsx";
-import type { StDagDirection } from "../types/st-dag.ts";
+import type { StDagDirection } from "../types/st.ts";
 
 /**
  * 节点工具栏相对节点的放置侧（流向语义，随 direction 切换保持含义不变）：
@@ -134,8 +134,8 @@ export default function NodeToolbar({
 
   return (
     <div
-      className="st-dag__node-toolbar"
-      data-testid="st-dag-node-toolbar"
+      className="st__node-toolbar"
+      data-testid="st-node-toolbar"
       data-node-id={targetId}
       data-position={position}
       data-align={align}

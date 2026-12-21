@@ -61,7 +61,7 @@ export default function Controls({
 
   return (
     <div
-      className="st-dag__controls"
+      className="st__controls"
       data-position={position}
       data-orientation={orientation}
       onPointerDown={(event) => event.stopPropagation()}

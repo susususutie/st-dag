@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { XYPosition } from "../../types/general.ts";
-import type { StDagDirection, StDagEdge, StDagGraph, StDagNode } from "../../types/st-dag.ts";
+import type { StDagDirection, StDagEdge, StDagGraph, StDagNode } from "../../types/st.ts";
 import { getInsertionSites, getMoveTargets } from "../insertion-sites.ts";
 import { stDagLayoutEngine } from "../layout/default.ts";
 

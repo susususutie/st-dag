@@ -6,7 +6,7 @@ import type {
   StDagDirection,
   StDagEdge,
   StDagNode,
-} from "./st-dag.ts";
+} from "./st.ts";
 
 export interface StDagDimensions {
   width: number;

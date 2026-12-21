@@ -18,7 +18,7 @@ export default function ControlButton({
   return (
     <button
       type={type}
-      className="st-dag__controls-button"
+      className="st__controls-button"
       title={title}
       aria-label={ariaLabel ?? title}
       {...props}

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import NodeDragHandle from "../../components/Nodes/NodeDragHandle.tsx";
 import type { StDagNodeProps } from "../../types/canvas.ts";
 import type { StDagLayoutInput, StDagLayoutResult } from "../../types/layout.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st-dag.ts";
+import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
 import { getNodeDragId, isNodeDrag } from "../../utils/node-drag.ts";
 import { FakeDataTransfer, dragEvent } from "../../utils/__tests__/drag-fixture.ts";
 import StDag from "../StDag.tsx";
@@ -52,10 +52,10 @@ function makeCardNode(onInnerClick: () => void) {
         <button type="button" data-testid={`inner-button-${id}`} onClick={onInnerClick}>
           操作
         </button>
-        <span data-testid={`no-select-${id}`} data-st-dag-no-select>
+        <span data-testid={`no-select-${id}`} data-st-no-select>
           禁选
         </span>
-        <span data-testid={`no-drag-${id}`} data-st-dag-no-drag>
+        <span data-testid={`no-drag-${id}`} data-st-no-drag>
           禁拖
         </span>
         <span data-testid={`nested-drag-${id}`} draggable="true">
@@ -121,7 +121,7 @@ describe("节点点击、拖拽与内部交互协调", () => {
     expect(wrapper.getAttribute("data-selected")).toBe("true");
     expect(onSelectionChange).toHaveBeenCalledTimes(1);
 
-    const handle = wrapper.querySelector<HTMLElement>(".st-dag__node-drag-handle");
+    const handle = wrapper.querySelector<HTMLElement>(".st__node-drag-handle");
     if (!handle) throw new Error("缺少拖拽抓手");
     fireEvent.click(handle);
     expect(wrapper.getAttribute("data-selected")).toBe("true");
@@ -156,7 +156,7 @@ describe("节点点击、拖拽与内部交互协调", () => {
     expect(wrapper.getAttribute("role")).toBeNull();
     expect(wrapper.getAttribute("draggable")).toBe("true");
     expect(wrapper.getAttribute("data-draggable")).toBe("true");
-    expect(wrapper.querySelector(".st-dag__node-drag-handle")).toBeNull();
+    expect(wrapper.querySelector(".st__node-drag-handle")).toBeNull();
 
     fireEvent.pointerDown(wrapper);
     const dataTransfer = new FakeDataTransfer();
@@ -209,8 +209,8 @@ describe("节点点击、拖拽与内部交互协调", () => {
     const wrapper = container.querySelector<HTMLElement>('[data-node-id="a"]');
     const sourceWrapper = container.querySelector<HTMLElement>('[data-node-id="s"]');
     if (!wrapper || !sourceWrapper) throw new Error("缺少节点");
-    const handle = wrapper.querySelector<HTMLElement>(".st-dag__node-drag-handle");
-    const sourceHandle = sourceWrapper.querySelector<HTMLElement>(".st-dag__node-drag-handle");
+    const handle = wrapper.querySelector<HTMLElement>(".st__node-drag-handle");
+    const sourceHandle = sourceWrapper.querySelector<HTMLElement>(".st__node-drag-handle");
     if (!handle || !sourceHandle) throw new Error("缺少拖拽抓手");
 
     expect(wrapper.getAttribute("draggable")).toBe("false");
@@ -258,7 +258,7 @@ describe("节点点击、拖拽与内部交互协调", () => {
       movable: (node) => node.id !== "a",
     });
     const handle = handleContainer.querySelector<HTMLElement>(
-      '[data-node-id="a"] .st-dag__node-drag-handle',
+      '[data-node-id="a"] .st__node-drag-handle',
     );
     if (!handle) throw new Error("缺少拖拽抓手");
     expect(handle.getAttribute("draggable")).toBe("false");

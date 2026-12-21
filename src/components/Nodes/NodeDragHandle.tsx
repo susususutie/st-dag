@@ -26,7 +26,7 @@ export default function NodeDragHandle({
   return (
     <span
       {...handle}
-      className="st-dag__node-drag-handle"
+      className="st__node-drag-handle"
       data-disabled={disabled ? "true" : "false"}
       title={title}
       aria-hidden="true"

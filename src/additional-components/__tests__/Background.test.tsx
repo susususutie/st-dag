@@ -9,7 +9,7 @@ afterEach(cleanup);
 describe("Background", () => {
   it("默认渲染随视口缩放的圆点背景", () => {
     const { container, rerender } = render(withContext(makeContextValue(), <Background />));
-    const background = container.querySelector<HTMLElement>(".st-dag__background");
+    const background = container.querySelector<HTMLElement>(".st__background");
 
     expect(background?.dataset.variant).toBe("dots");
     expect(background?.style.backgroundImage).toContain("radial-gradient");
@@ -24,7 +24,7 @@ describe("Background", () => {
     const { container } = render(
       withContext(makeContextValue(), <Background variant="grid" gap={40} size={2} />),
     );
-    const background = container.querySelector<HTMLElement>(".st-dag__background");
+    const background = container.querySelector<HTMLElement>(".st__background");
 
     expect(background?.dataset.variant).toBe("grid");
     expect(background?.style.backgroundImage).toContain("linear-gradient");

@@ -1,4 +1,4 @@
-import type { StDagEdge, StDagNode } from "../../types/st-dag.ts";
+import type { StDagEdge, StDagNode } from "../../types/st.ts";
 
 export const COMPLEX_NODES: StDagNode[] = [
   "Start",

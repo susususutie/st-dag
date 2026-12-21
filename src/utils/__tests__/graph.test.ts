@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { validateStDag } from "../validate.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st-dag.ts";
+import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
 
 const alwaysPlanar: PlanarityChecker = {
   test: () => ({ planar: true }),

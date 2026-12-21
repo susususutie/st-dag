@@ -159,13 +159,13 @@
 
 ## 5. 渲染契约
 
-- 节点：React 组件，通过 `nodeTypes` 注册；外层 `NodeWrapper`（`.st-dag__node.st-dag__node--<type>`）即节点盒，负责定位、尺寸、测量（ResizeObserver）、点击选中与整节点拖拽源（`dragSource="node"`）等交互状态暴露；不设置 `role="button"` 或 `tabIndex`，避免与节点内复杂控件冲突。点击节点表面选中节点，点击节点内交互控件、拖拽抓手或 `[data-st-dag-no-select]` 区域不改变选中；整节点拖拽不从交互控件、`[data-st-dag-no-drag]` 区域或嵌套 `draggable` 元素启动。拖拽源统一写入 `application/x-st-dag-node` MIME 并保持事件冒泡；`NodeDragHandle` / `useNodeDragHandle` 将拖拽行为与展示渲染分离（可渲染圆点、箭头、图片等）；HTML5 拖拽仅支持桌面指针操作。基类 `.st-dag__node` 不附加选中样式，状态样式仅做不改盒子尺寸的反馈（outline/box-shadow/border-color，不改 border-width），由节点类型自行实现。内置类型 `default`/`source`/`target` 视为内置自定义节点：默认盒子皮肤（含文字样式，最小尺寸 80×36）与 hover/selected 状态直接作用于 wrapper 的类型 class，不额外引入节点内容 class，类型名视为内置保留名（`junction` 为删除多入多出节点或隔离相邻并行组时补位的保留空白类型，不渲染内容）；节点 props 提供 `deletable`（外层 `deletable` 开启且当前节点允许删除时为 true）、`movable`（外层 `movable` 开启且策略允许时为 true）、`dragSource`（`"handle"` 时自定义节点渲染 `NodeDragHandle` 或用 `useNodeDragHandle` 自定义抓手元素，`"node"` 时由 wrapper 承载拖拽）、`structure`（是否并行、分支数等结构事实）、`deleteNode()`；内置节点据此在 hover/聚焦（删除按钮自身）/选中时显示删除按钮；业务删除规则通过外层 `deletable` 函数（`(node, structure) => boolean`）判定，库不内置业务拒绝逻辑；自定义节点只负责内容，wrapper 不提供默认皮肤，配置 `width`/`height` 时内容需铺满节点盒，未配置时由内容撑开，可通过 wrapper 状态（`data-selected`/`data-draggable`/`:hover`/`:active`/`:focus-within`）或 `selected` prop 实现状态样式。测量完成前隐藏。
+- 节点：React 组件，通过 `nodeTypes` 注册；外层 `NodeWrapper`（`.st__node.st__node--<type>`）即节点盒，负责定位、尺寸、测量（ResizeObserver）、点击选中与整节点拖拽源（`dragSource="node"`）等交互状态暴露；不设置 `role="button"` 或 `tabIndex`，避免与节点内复杂控件冲突。点击节点表面选中节点，点击节点内交互控件、拖拽抓手或 `[data-st-no-select]` 区域不改变选中；整节点拖拽不从交互控件、`[data-st-no-drag]` 区域或嵌套 `draggable` 元素启动。拖拽源统一写入 `application/x-st-node` MIME 并保持事件冒泡；`NodeDragHandle` / `useNodeDragHandle` 将拖拽行为与展示渲染分离（可渲染圆点、箭头、图片等）；HTML5 拖拽仅支持桌面指针操作。基类 `.st__node` 不附加选中样式，状态样式仅做不改盒子尺寸的反馈（outline/box-shadow/border-color，不改 border-width），由节点类型自行实现。内置类型 `default`/`source`/`target` 视为内置自定义节点：默认盒子皮肤（含文字样式，最小尺寸 80×36）与 hover/selected 状态直接作用于 wrapper 的类型 class，不额外引入节点内容 class，类型名视为内置保留名（`junction` 为删除多入多出节点或隔离相邻并行组时补位的保留空白类型，不渲染内容）；节点 props 提供 `deletable`（外层 `deletable` 开启且当前节点允许删除时为 true）、`movable`（外层 `movable` 开启且策略允许时为 true）、`dragSource`（`"handle"` 时自定义节点渲染 `NodeDragHandle` 或用 `useNodeDragHandle` 自定义抓手元素，`"node"` 时由 wrapper 承载拖拽）、`structure`（是否并行、分支数等结构事实）、`deleteNode()`；内置节点据此在 hover/聚焦（删除按钮自身）/选中时显示删除按钮；业务删除规则通过外层 `deletable` 函数（`(node, structure) => boolean`）判定，库不内置业务拒绝逻辑；自定义节点只负责内容，wrapper 不提供默认皮肤，配置 `width`/`height` 时内容需铺满节点盒，未配置时由内容撑开，可通过 wrapper 状态（`data-selected`/`data-draggable`/`:hover`/`:active`/`:focus-within`）或 `selected` prop 实现状态样式。测量完成前隐藏。
 - 边：每条逻辑边独立路由；正交折线；圆角；边样式由 CSS 变量与 `data-edge-id` 定制。
 - 固定视觉：不在 bezier/smoothstep/正交之间切换；圆角与描边由 CSS 变量控制。
 - 重叠策略：共线 overlap 单独统计；当前串并联数据的共享主干属于允许 overlap；crossing 必须为零。
 - 边叠压：SVG 无 z-index，绘制顺序 = `edges` 数组顺序；结构段固定最底层，悬停边临时置顶。
 - 结构路径与命中路径：可见结构段纳入校验；透明命中路径排除。
-- 拖拽目标：内置 `NodeDropTargets` 挂载在视口层，基于认证布局快照渲染 `+` 目标并处理 `dragover` / `drop`；画布内节点拖拽自动激活移动目标，外部拖入通过 `active` + `createNode` 激活插入目标；样式由 `--st-dag-drop-target-*` 变量驱动。
+- 拖拽目标：内置 `NodeDropTargets` 挂载在视口层，基于认证布局快照渲染 `+` 目标并处理 `dragover` / `drop`；画布内节点拖拽自动激活移动目标，外部拖入通过 `active` + `createNode` 激活插入目标；样式由 `--st-drop-target-*` 变量驱动。
 - 叠加层：Controls、Background、MiniMap、NodeToolbar、OverlayPortal、ViewportPortal 由本包提供；NodeToolbar 按目标节点自动定位，两个 Portal 只提供图层挂载、内容自行定位；它们读取视口/布局快照，不参与布局几何。
 
 ---
@@ -192,7 +192,7 @@
 
 ### 6.2 链式节点移动
 
-- 画布提供节点拖拽源与内置目标渲染：默认 `dragSource="handle"` 由 `NodeDragHandle` 拖拽（`useNodeDragHandle` 可将行为与自定义渲染分离），`dragSource="node"` 由 `NodeWrapper` 整节点拖拽；payload 使用 `application/x-st-dag-node` MIME，由 `isNodeDrag` / `getNodeDragId` 读取；内置 `NodeDropTargets` 自动显示移动目标并通过 `moveNode*` 事务落点，业务可通过 `enabled` / `renderPlus` / `offset` 定制或监听 `onActiveChange` 高亮受影响边。
+- 画布提供节点拖拽源与内置目标渲染：默认 `dragSource="handle"` 由 `NodeDragHandle` 拖拽（`useNodeDragHandle` 可将行为与自定义渲染分离），`dragSource="node"` 由 `NodeWrapper` 整节点拖拽；payload 使用 `application/x-st-node` MIME，由 `isNodeDrag` / `getNodeDragId` 读取；内置 `NodeDropTargets` 自动显示移动目标并通过 `moveNode*` 事务落点，业务可通过 `enabled` / `renderPlus` / `offset` 定制或监听 `onActiveChange` 高亮受影响边。
 
 - 仅允许入度=出度=1 的节点。
 - 先从原位置摘除并修复 predecessor→successor，再插入目标边。

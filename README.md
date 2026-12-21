@@ -252,9 +252,9 @@ playground 的「节点删除」示例演示了非受控模式下的内置节点
 **拖拽源与抓手渲染分离**
 
 - `dragSource: "handle"`（默认）：自定义节点在 `movable` 为 true 时渲染 `<NodeDragHandle nodeId={id} />`，只有抓手可拖，拖拽预览为整个节点盒；`NodeDragHandle` 可传 `disabled`、`title` 或 `children` 替换内部图标。
-- 需要圆点、箭头、图片等完全自定义外观时，使用 `useNodeDragHandle({ nodeId, disabled?, dragImage? })`：返回 `draggable`、`onDragStart` 与 `data-st-dag-drag-handle`，展开到任意元素上即可；`dragImage: "node"`（默认）预览整个节点盒，`"self"` 预览抓手自身。
-- `dragSource: "node"`：`movable` 且可交互时，外层 `NodeWrapper` 成为整节点拖拽源，不渲染抓手。拖拽不会从节点内交互控件（按钮、输入框、链接、可聚焦元素等）、`data-st-dag-no-drag` 区域或嵌套 `draggable` 元素启动。
-- 拖拽源统一写入自定义 MIME `application/x-st-dag-node`（`ST_DAG_NODE_DRAG_MIME`），值为节点 id；业务可用 `isNodeDrag(event.dataTransfer)` 判断是否节点拖拽、用 `getNodeDragId(event.dataTransfer)` 读取 id。拖拽事件继续冒泡，便于在画布外层监听 `dragstart` / `dragend`。
+- 需要圆点、箭头、图片等完全自定义外观时，使用 `useNodeDragHandle({ nodeId, disabled?, dragImage? })`：返回 `draggable`、`onDragStart` 与 `data-st-drag-handle`，展开到任意元素上即可；`dragImage: "node"`（默认）预览整个节点盒，`"self"` 预览抓手自身。
+- `dragSource: "node"`：`movable` 且可交互时，外层 `NodeWrapper` 成为整节点拖拽源，不渲染抓手。拖拽不会从节点内交互控件（按钮、输入框、链接、可聚焦元素等）、`data-st-no-drag` 区域或嵌套 `draggable` 元素启动。
+- 拖拽源统一写入自定义 MIME `application/x-st-node`（`ST_NODE_DRAG_MIME`），值为节点 id；业务可用 `isNodeDrag(event.dataTransfer)` 判断是否节点拖拽、用 `getNodeDragId(event.dataTransfer)` 读取 id。拖拽事件继续冒泡，便于在画布外层监听 `dragstart` / `dragend`。
 
 ```tsx
 function CardNode({ id, movable, dragSource }: StDagNodeProps) {
@@ -286,7 +286,7 @@ function ArrowHandle({ id }: { id: string }) {
 - 画布内节点拖拽：检测到节点拖拽源后自动显示移动目标，drop 调用 `moveNodeToEdge` / `moveNodeAfterNode` / `moveNodeBeforeNode`。
 - 画布外拖入：传入 `active` 与 `createNode`，显示插入目标；drop 调用 `insertNodeOnEdge` / `insertNodeAfterNode` / `insertNodeBeforeNode`。`createNode(target, dataTransfer)` 返回待插入节点，返回 `null` 忽略本次 drop。
 - 少量定制：`enabled`（布尔或 `(target, mode) => boolean` 过滤目标）、`renderPlus(target, { active, mode })`（替换 `+` 内容）、`offset`（`+` 沿所在线段/公共干线流向偏移，图坐标像素，正值沿流向，自动限制在可用线段内）、`markerSize`（默认 24）、`onActiveChange`（悬停目标变化）、`onEdit`（事务完成回调，含失败结果）。
-- 外观由 `.st-dag` 上的 `--st-dag-drop-target-*` CSS 变量驱动；如需完全自定义 UI，可继续用 `getInsertionSites` / `getMoveTargets` 与 `ViewportPortal` 自行渲染。
+- 外观由 `.st-dag` 上的 `--st-drop-target-*` CSS 变量驱动；如需完全自定义 UI，可继续用 `getInsertionSites` / `getMoveTargets` 与 `ViewportPortal` 自行渲染。
 
 ```tsx
 // 画布内移动：拖拽节点时自动出现目标
@@ -312,7 +312,7 @@ function ArrowHandle({ id }: { id: string }) {
 
 `getInsertionSites(snapshot, options)` 与 `getMoveTargets(snapshot, nodeId, options)` 会自动省略无法定位（无独占子段/公共干线）、可用长度不足或与其他目标间距小于 `markerSize` 的目标，结果携带端口受影响的 `edgeIds` 方便高亮；`offset` 正值沿边流向偏移。目标定位仅保证内置 `stDagLayoutEngine` 的路由输出。节点 id 重复、候选图非法或布局失败时事务自动回滚。`source/target/junction` 与不可交互节点不可移动。playground 的“画布内拖拽移动”示例演示“仅抓手 / 整节点”切换与节点内按钮交互，“外部拖入新增”示例演示调色板拖拽、目标过滤、偏移与事务插入。
 
-节点选中只由点击触发：点击节点表面选中节点；点击节点内交互控件、拖拽抓手或 `data-st-dag-no-select` 区域不改变选中，也不会冒泡清空画布选中。`NodeWrapper` 不设置 `role="button"` 或 `tabIndex`，避免与自定义节点内部控件争夺语义和键盘事件。HTML5 拖拽仅支持桌面指针操作，触屏与键盘没有等价拖拽操作；复杂自定义控件可用 `data-st-dag-no-drag` / `data-st-dag-no-select` 标记或自行阻止事件。
+节点选中只由点击触发：点击节点表面选中节点；点击节点内交互控件、拖拽抓手或 `data-st-no-select` 区域不改变选中，也不会冒泡清空画布选中。`NodeWrapper` 不设置 `role="button"` 或 `tabIndex`，避免与自定义节点内部控件争夺语义和键盘事件。HTML5 拖拽仅支持桌面指针操作，触屏与键盘没有等价拖拽操作；复杂自定义控件可用 `data-st-no-drag` / `data-st-no-select` 标记或自行阻止事件。
 
 ## 附加组件
 
@@ -511,11 +511,11 @@ const nodeTypes: StDagNodeTypes = { card: CardNode };
 
 未注册 `type` 时使用默认节点，渲染 `data.label`；缺少 `label` 时显示节点 id。节点尺寸由 `ResizeObserver` 实测，也可以在节点数据里提供 `width` / `height` 作为固定尺寸；不设默认尺寸，未测量且未配置时节点不参与布局。尺寸与测量都以外层 `NodeWrapper`（节点盒）为准。
 
-外层 `NodeWrapper` 统一承载定位、尺寸、交互状态与整节点拖拽源（`dragSource="node"` 时）：class 为 `st-dag__node st-dag__node--<type>`（`type` 缺省为 `default`），并暴露 `data-selected`（`"true"` / `"false"`）、`data-interactive`、`data-draggable`（整节点可拖时为 `"true"`）以及原生的 `:hover` / `:active`。`NodeWrapper` 不设置 `role="button"` 或 `tabIndex`，节点选中由点击触发，点击节点内交互控件、拖拽抓手或 `[data-st-dag-no-select]` 区域不会选中节点。基类 `.st-dag__node` 不附加任何选中样式；状态样式由各类型自行实现（内置类型通过 `st-dag__node--<type>`，自定义节点通过 `selected` prop 或类型选择器）。状态样式只做不改变盒子尺寸的反馈（如 `outline`、`box-shadow`、`border-color`，不改 `border-width`）。
+外层 `NodeWrapper` 统一承载定位、尺寸、交互状态与整节点拖拽源（`dragSource="node"` 时）：class 为 `st__node st__node--<type>`（`type` 缺省为 `default`），并暴露 `data-selected`（`"true"` / `"false"`）、`data-interactive`、`data-draggable`（整节点可拖时为 `"true"`）以及原生的 `:hover` / `:active`。`NodeWrapper` 不设置 `role="button"` 或 `tabIndex`，节点选中由点击触发，点击节点内交互控件、拖拽抓手或 `[data-st-no-select]` 区域不会选中节点。基类 `.st__node` 不附加任何选中样式；状态样式由各类型自行实现（内置类型通过 `st__node--<type>`，自定义节点通过 `selected` prop 或类型选择器）。状态样式只做不改变盒子尺寸的反馈（如 `outline`、`box-shadow`、`border-color`，不改 `border-width`）。
 
-内置类型 `default` / `source` / `target` 相当于内置的“自定义节点”：边框、背景、内边距、最小尺寸（`80×36`）、文字样式（12px 居中）等默认皮肤直接作用于 wrapper 的类型 class，不引入额外节点内容 class；悬停、选中状态也按类型 class 实现；这些类型名视为内置保留名，皮肤不属于公共 API，自定义类型不会命中。内置节点默认皮肤的颜色、圆角与阴影由 `--st-dag-node-*` 变量驱动，可按需在 `.st-dag` 上覆盖。
+内置类型 `default` / `source` / `target` 相当于内置的“自定义节点”：边框、背景、内边距、最小尺寸（`80×36`）、文字样式（12px 居中）等默认皮肤直接作用于 wrapper 的类型 class，不引入额外节点内容 class；悬停、选中状态也按类型 class 实现；这些类型名视为内置保留名，皮肤不属于公共 API，自定义类型不会命中。内置节点默认皮肤的颜色、圆角与阴影由 `--st-node-*` 变量驱动，可按需在 `.st-dag` 上覆盖。
 
-自定义节点只渲染内部内容，wrapper 基类不提供默认皮肤和选中样式。配置了 `width` / `height` 时 wrapper 即最终节点盒，内容需要铺满（例如 `width: 100%; height: 100%; box-sizing: border-box`）；未配置时 wrapper 自动包裹内容。需要响应状态时，可用 `selected` prop，或用 `.st-dag__node--<type>[data-selected="true"]`、`:hover`、`:focus-within` 等选择器；`--st-dag-node-*` 变量可按需复用。
+自定义节点只渲染内部内容，wrapper 基类不提供默认皮肤和选中样式。配置了 `width` / `height` 时 wrapper 即最终节点盒，内容需要铺满（例如 `width: 100%; height: 100%; box-sizing: border-box`）；未配置时 wrapper 自动包裹内容。需要响应状态时，可用 `selected` prop，或用 `.st__node--<type>[data-selected="true"]`、`:hover`、`:focus-within` 等选择器；`--st-node-*` 变量可按需复用。
 
 ## 结构要求
 
@@ -550,14 +550,14 @@ const edges = [
 
 ```css
 .st-dag {
-  --st-dag-background: #fafafa;
-  --st-dag-edge-stroke: #94a3b8;
-  --st-dag-edge-stroke-width: 1.5;
-  --st-dag-edge-stroke-hover: #475569;
-  --st-dag-edge-stroke-drop-target: #2563eb;
-  --st-dag-node-border: #d4d4d8;
-  --st-dag-node-border-selected: #2563eb;
-  --st-dag-node-radius: 6px;
+  --st-background: #fafafa;
+  --st-edge-stroke: #94a3b8;
+  --st-edge-stroke-width: 1.5;
+  --st-edge-stroke-hover: #475569;
+  --st-edge-stroke-drop-target: #2563eb;
+  --st-node-border: #d4d4d8;
+  --st-node-border-selected: #2563eb;
+  --st-node-radius: 6px;
 }
 ```
 
@@ -567,20 +567,20 @@ const edges = [
 <StDag defaultNodes={nodes} defaultEdges={edges} edgeStates={{ "a->b": "success" }} />
 ```
 
-内置状态 `primary` / `success` / `error` / `warning` / `processing` / `default` 对应 `--st-dag-edge-stroke-*` 变量，也可用自定义状态名在 CSS 中覆盖。
+内置状态 `primary` / `success` / `error` / `warning` / `processing` / `default` 对应 `--st-edge-stroke-*` 变量，也可用自定义状态名在 CSS 中覆盖。
 
 常用选择器：
 
-- `.st-dag__viewport`、`.st-dag__edges`、`.st-dag__nodes`
-- `.st-dag__edge[data-edge-id="a->b"]`、`.st-dag__edge-path`
-- `.st-dag__node.st-dag__node--<type>`、`.st-dag__node[data-node-id="a"][data-selected="true"]`
+- `.st__viewport`、`.st__edges`、`.st__nodes`
+- `.st__edge[data-edge-id="a->b"]`、`.st__edge-path`
+- `.st__node.st__node--<type>`、`.st__node[data-node-id="a"][data-selected="true"]`
 
 `extractCanvasGeometry(root)` 可以从最终 DOM/SVG 提取节点框、边路由与描边宽度，再交给 `validateOrthogonalLayout` 做独立几何验收。
 
 ## 公共导出
 
 - 组件：`StDag`（默认导出与命名导出同名）、`StDagProvider`、`NodeDragHandle`、`NodeDropTargets`
-- 拖拽：`useNodeDragHandle`、`ST_DAG_NODE_DRAG_MIME`、`isNodeDrag`、`getNodeDragId`
+- 拖拽：`useNodeDragHandle`、`ST_NODE_DRAG_MIME`、`isNodeDrag`、`getNodeDragId`
 - 布局：`stDagLayoutEngine`、`createStDagLayoutEngine`
 - 校验：`validateStDag`、`createPlanarityChecker`、`validateOrthogonalLayout`
 - DOM 几何：`extractCanvasGeometry`、`parseOrthogonalPath`、`normalizeViewportPoint`、`parseEdgeId`、`flattenQuadraticBezier`

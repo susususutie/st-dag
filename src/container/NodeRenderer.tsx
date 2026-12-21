@@ -7,7 +7,7 @@ import JunctionNode from "../components/Nodes/JunctionNode.tsx";
 import type { StDagEditResult, StDagNodeProps, StDagNodeTypes } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
 import type { StDagDimensions } from "../types/layout.ts";
-import type { StDagNode, StDagNodeStructure } from "../types/st-dag.ts";
+import type { StDagNode, StDagNodeStructure } from "../types/st.ts";
 import { createNodeStructureFallback } from "../utils/node-structure.ts";
 
 interface NodeRendererProps {
@@ -48,7 +48,7 @@ export default function NodeRenderer({
   const movePolicy = typeof movable === "function" ? movable : undefined;
   const movableEnabled = !!movable;
   return (
-    <div className="st-dag__nodes">
+    <div className="st__nodes">
       {nodes.map((node) => {
         const nodeType = node.type ?? "default";
         const NodeComponent: ComponentType<StDagNodeProps> =

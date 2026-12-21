@@ -106,34 +106,34 @@ body {
 }
 
 /* ========== 自定义节点：StatusNode（CustomNodesDemo） ========== */
-.st-dag__node--status {
+.st__node--status {
   padding: 6px 12px;
   border: 1px solid #d4d4d8;
   border-radius: 6px;
   background: #fff;
   white-space: nowrap;
 }
-.st-dag__node--status:hover,
-.st-dag__node--status[data-selected="true"] {
+.st__node--status:hover,
+.st__node--status[data-selected="true"] {
   border-color: #2563eb;
 }
-.st-dag__node--status .title {
+.st__node--status .title {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 100px;
 }
-.st-dag__node--status .dot {
+.st__node--status .dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   flex: none;
 }
-.st-dag__node--status .label {
+.st__node--status .label {
   color: #18181b;
   font-size: 12px;
 }
-.st-dag__node--status .desc {
+.st__node--status .desc {
   color: rgba(0, 0, 0, 0.45);
   font-size: 12px;
 }
@@ -209,8 +209,8 @@ body {
 }
 
 /* ========== 自定义节点：编排示例（OrchestrationDemo） ========== */
-.st-dag__node--start,
-.st-dag__node--end {
+.st__node--start,
+.st__node--end {
   box-sizing: border-box;
   width: 28px;
   height: 28px;
@@ -221,14 +221,14 @@ body {
   align-items: center;
   justify-content: center;
 }
-.st-dag__node--start > div,
-.st-dag__node--end > div {
+.st__node--start > div,
+.st__node--end > div {
   width: 16px;
   height: 16px;
   border-radius: 50%;
   background: #262626;
 }
-.st-dag__node--step {
+.st__node--step {
   user-select: none;
   border-radius: 24px;
   padding: 12px 14px;
@@ -339,12 +339,12 @@ body {
   pointer-events: none;
 }
 
-.st-dag__node--step:hover .demo-step-drag {
+.st__node--step:hover .demo-step-drag {
   opacity: 1;
   pointer-events: auto;
 }
 
-.demo-step-drag .st-dag__node-drag-handle {
+.demo-step-drag .st__node-drag-handle {
   width: 22px;
   height: 22px;
   border: 1px solid #1677ff;
@@ -353,12 +353,12 @@ body {
   color: #1677ff;
 }
 
-.demo-step-drag .st-dag__node-drag-handle:hover {
+.demo-step-drag .st__node-drag-handle:hover {
   background: #1677ff;
   color: #fff;
 }
 
-.demo-step-drag .st-dag__node-drag-handle svg {
+.demo-step-drag .st__node-drag-handle svg {
   width: 14px;
   height: 14px;
 }
@@ -383,9 +383,9 @@ body {
   pointer-events: none;
 }
 
-.st-dag__node--step:hover .demo-step-delete,
-.st-dag__node--step:focus-within .demo-step-delete,
-.st-dag__node--step[data-selected="true"] .demo-step-delete,
+.st__node--step:hover .demo-step-delete,
+.st__node--step:focus-within .demo-step-delete,
+.st__node--step[data-selected="true"] .demo-step-delete,
 .demo-step-delete:focus-visible {
   opacity: 1;
   pointer-events: auto;
@@ -397,15 +397,15 @@ body {
   height: 14px;
 }
 
-.st-dag__node--start:focus,
-.st-dag__node--step:focus,
-.st-dag__node--end:focus {
+.st__node--start:focus,
+.st__node--step:focus,
+.st__node--end:focus {
   outline: none;
 }
 
 /* ---------- 编辑示例：悬停目标时高亮受影响边 ---------- */
 
-.st-dag__edge[data-edge-state="insert-target"] .st-dag__edge-path {
+.st__edge[data-edge-state="insert-target"] .st__edge-path {
   stroke: #2563eb;
   stroke-width: 3;
   stroke-dasharray: 6 4;

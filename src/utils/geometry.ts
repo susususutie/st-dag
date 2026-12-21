@@ -10,7 +10,7 @@ import type {
   OrthogonalValidationResult,
   OrthogonalViolation,
   StDagDirection,
-} from "../types/st-dag.ts";
+} from "../types/st.ts";
 
 const DEFAULT_EPSILON = 1e-6;
 

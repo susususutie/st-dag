@@ -1,4 +1,4 @@
-import type { PlanarityChecker, PlanarityResult } from "../types/st-dag.ts";
+import type { PlanarityChecker, PlanarityResult } from "../types/st.ts";
 
 /**
  * 非平面 witness：DMP 路径嵌入过程中，某个片段的所有附着点无法共面。

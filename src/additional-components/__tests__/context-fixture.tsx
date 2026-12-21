@@ -3,7 +3,7 @@ import { StDagContext, type StDagContextValue } from "../../contexts/StDagContex
 
 export function makeContextValue(overrides: Partial<StDagContextValue> = {}): StDagContextValue {
   return {
-    uid: "st-dag-test",
+    uid: "st-test",
     viewport: { x: 0, y: 0, zoom: 1 },
     canvasSize: { width: 800, height: 400 },
     minZoom: 0.2,

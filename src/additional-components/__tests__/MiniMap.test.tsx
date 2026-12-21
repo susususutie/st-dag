@@ -29,13 +29,13 @@ describe("MiniMap", () => {
       withContext(makeContextValue({ getLayoutSnapshot: () => snapshot }), <MiniMap />),
     );
 
-    const nodes = container.querySelectorAll<HTMLElement>(".st-dag__minimap-node");
+    const nodes = container.querySelectorAll<HTMLElement>(".st__minimap-node");
     expect(nodes).toHaveLength(2);
     expect(nodes[0].dataset.minimapNodeId).toBe("a");
     expect(Number.parseFloat(nodes[0].style.width)).toBeGreaterThan(0);
     expect(Number.parseFloat(nodes[0].style.height)).toBeGreaterThan(0);
 
-    const viewport = screen.getByTestId("st-dag-minimap-viewport");
+    const viewport = screen.getByTestId("st-minimap-viewport");
     expect(Number.parseFloat(viewport.style.width)).toBeGreaterThan(0);
     expect(Number.parseFloat(viewport.style.height)).toBeGreaterThan(0);
   });
@@ -43,9 +43,9 @@ describe("MiniMap", () => {
   it("空布局显示空状态", () => {
     const { container } = render(withContext(makeContextValue(), <MiniMap />));
 
-    expect(screen.getByTestId("st-dag-minimap-empty").textContent).toContain("暂无布局");
-    expect(container.querySelector(".st-dag__minimap-node")).toBeNull();
-    expect(screen.queryByTestId("st-dag-minimap-viewport")).toBeNull();
+    expect(screen.getByTestId("st-minimap-empty").textContent).toContain("暂无布局");
+    expect(container.querySelector(".st__minimap-node")).toBeNull();
+    expect(screen.queryByTestId("st-minimap-viewport")).toBeNull();
   });
 
   it("点击缩略图把视口中心移到点击处", () => {
@@ -57,7 +57,7 @@ describe("MiniMap", () => {
       ),
     );
 
-    const scene = container.querySelector<HTMLElement>(".st-dag__minimap-scene");
+    const scene = container.querySelector<HTMLElement>(".st__minimap-scene");
     if (!scene) throw new Error("缺少缩略图内容区");
     vi.spyOn(scene, "getBoundingClientRect").mockReturnValue({
       x: 0,

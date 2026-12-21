@@ -33,7 +33,7 @@ function CursorTooltip({ container }: { container: RefObject<HTMLDivElement | nu
     const handleMove = (event: PointerEvent) => {
       const rect = element.getBoundingClientRect();
       const target =
-        event.target instanceof Element ? event.target.closest("[data-st-dag-node]") : null;
+        event.target instanceof Element ? event.target.closest("[data-st-node]") : null;
       setHover({
         x: event.clientX - rect.left,
         y: event.clientY - rect.top,

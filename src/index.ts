@@ -61,7 +61,7 @@ export {
   moveNodeToEdge,
 } from "./utils/editing.ts";
 export { getInsertionSites, getMoveTargets } from "./utils/insertion-sites.ts";
-export { ST_DAG_NODE_DRAG_MIME, getNodeDragId, isNodeDrag } from "./utils/node-drag.ts";
+export { ST_NODE_DRAG_MIME, getNodeDragId, isNodeDrag } from "./utils/node-drag.ts";
 export { getNodeStructure } from "./utils/node-structure.ts";
 export { getNodesBounds } from "./utils/nodes.ts";
 export type { NodesBounds } from "./utils/nodes.ts";

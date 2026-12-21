@@ -1,6 +1,6 @@
 import { buildLayoutStructure, stepsToEdges } from "./layout/structure.ts";
 import type { LayoutStep } from "./layout/structure.ts";
-import type { StDagEdge, StDagNode } from "../types/st-dag.ts";
+import type { StDagEdge, StDagNode } from "../types/st.ts";
 import type { StDagEditFailureCode, StDagEditOutcome } from "../types/canvas.ts";
 
 /** 边 id 与 validateStDag 的默认规则保持一致 */

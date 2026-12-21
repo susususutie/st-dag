@@ -14,7 +14,7 @@ export interface UseNodeDragHandleOptions {
 export interface NodeDragHandleAttributes<T extends HTMLElement = HTMLElement> {
   draggable: boolean;
   onDragStart: (event: DragEvent<T>) => void;
-  "data-st-dag-drag-handle": "";
+  "data-st-drag-handle": "";
 }
 
 /**
@@ -30,6 +30,6 @@ export default function useNodeDragHandle<T extends HTMLElement = HTMLElement>({
   return {
     draggable: source.draggable,
     onDragStart: source.onDragStart as NodeDragHandleAttributes<T>["onDragStart"],
-    "data-st-dag-drag-handle": "",
+    "data-st-drag-handle": "",
   };
 }

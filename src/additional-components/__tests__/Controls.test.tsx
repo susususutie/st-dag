@@ -68,7 +68,7 @@ describe("Controls", () => {
 
   it("默认停靠在左下角，可切换位置", () => {
     const { container, rerender } = render(withContext(makeContextValue(), <Controls />));
-    const controls = container.querySelector<HTMLElement>(".st-dag__controls");
+    const controls = container.querySelector<HTMLElement>(".st__controls");
     expect(controls?.dataset.position).toBe("bottom-left");
 
     rerender(withContext(makeContextValue(), <Controls position="top-right" />));
@@ -79,7 +79,7 @@ describe("Controls", () => {
     const { container } = render(
       withContext(makeContextValue(), <Controls showFitView={false} orientation="horizontal" />),
     );
-    const controls = container.querySelector<HTMLElement>(".st-dag__controls");
+    const controls = container.querySelector<HTMLElement>(".st__controls");
     expect(controls?.dataset.orientation).toBe("horizontal");
     expect(screen.queryByRole("button", { name: "适配视口" })).toBeNull();
   });
