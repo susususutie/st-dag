@@ -217,7 +217,7 @@ export const COMPLEX_NODES: StDagNode[] = [
   sourceNode("Start", "开始"),
   defaultNode("A-1", "准备 1"),
   defaultNode("A-2", "准备 2"),
-  { id: "j", type: "junction", data: {}, width: 1, height: 1, interactive: false },
+  { id: "j", type: "junction", width: 0, height: 0, interactive: false },
   defaultNode("B1", "分支 1"),
   defaultNode("B2-1", "分支 2-1"),
   defaultNode("B2-2", "分支 2-2"),

@@ -32,7 +32,7 @@ const EDGES = [
 
 /** 1×1 连接点：满足 st-planar 拓扑，但不显示卡片 */
 function junctionNode(id: string): StDagNode {
-  return { id, type: "junction", data: {}, width: 1, height: 1, interactive: false };
+  return { id, type: "junction", width: 0, height: 0, interactive: false };
 }
 
 /** 全部节点同尺寸，作为对齐基线：3 条奇数分支 + 2 条偶数分支 */

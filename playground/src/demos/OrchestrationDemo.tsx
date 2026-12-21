@@ -135,7 +135,7 @@ const nodes: StDagNode[] = [
     data: { nodes: [{ name: "备份校验" }], action: "校验备份完整性" },
   },
   // 隐藏连接点：连接两组并行节点组
-  { id: "j", type: "junction", data: {}, width: 1, height: 1, interactive: false },
+  { id: "j", type: "junction", width: 0, height: 0, interactive: false },
   // 第二组并行（偶数，4 路）
   {
     id: "transform",
