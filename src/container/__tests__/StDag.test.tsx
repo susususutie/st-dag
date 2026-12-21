@@ -318,6 +318,44 @@ describe("StDag 校验与错误态", () => {
     expect(engine).not.toHaveBeenCalled();
   });
 
+  it("校验失败时在控制台输出违规明细，同一非法图只输出一次", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const engine = makeEngine();
+      const nonPlanar: PlanarityChecker = { test: () => ({ planar: false }) };
+      const { rerender } = render(
+        <StDag
+          nodes={nodes}
+          edges={edges}
+          layoutEngine={engine}
+          planarity={nonPlanar}
+          width={800}
+          height={400}
+        />,
+      );
+
+      await screen.findByTestId("st-dag-error");
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(errorSpy.mock.calls[0][0]).toContain("[st-dag] 图校验未通过，无法渲染");
+      expect(errorSpy.mock.calls[0][0]).toContain("non-planar");
+      expect(errorSpy.mock.calls[0][0]).toContain("底层无向图不可平面");
+
+      rerender(
+        <StDag
+          nodes={nodes}
+          edges={edges}
+          layoutEngine={engine}
+          planarity={nonPlanar}
+          width={800}
+          height={400}
+        />,
+      );
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it("未认证布局渲染错误态并上报状态", async () => {
     const engine = makeEngine({ certified: false, reason: "路由存在交叉" });
     const onLayoutStatus = vi.fn();

@@ -376,13 +376,6 @@ export function deleteNodes(
   return deleteNodesByBoundary(nodes, edges, removedIds);
 }
 
-function chainFailureMessage(indegree: number, outdegree: number): string {
-  if (indegree === 0 && outdegree === 0) return "孤立节点没有可修复的原位置";
-  if (indegree === 0) return "不能移动源节点";
-  if (outdegree === 0) return "不能移动汇节点";
-  return "不能移动分支节点，仅允许入度=出度=1 的链式节点";
-}
-
 /**
  * 把链式节点从原位置摘下并插入到目标边。
  *
@@ -395,22 +388,10 @@ export function moveNodeToEdge(
   nodeId: string,
   edgeId: string,
 ): StDagEditOutcome {
-  if (!nodes.some((node) => node.id === nodeId)) {
-    return failure("node-not-found", `找不到节点 "${nodeId}"`);
-  }
-
-  const incoming = edges.filter((edge) => edge.target === nodeId);
-  const outgoing = edges.filter((edge) => edge.source === nodeId);
-  if (incoming.length !== 1 || outgoing.length !== 1) {
-    return failure("not-chain-node", chainFailureMessage(incoming.length, outgoing.length));
-  }
-
-  const targetIndex = edges.findIndex((edge) => getEdgeId(edge) === edgeId);
-  if (targetIndex < 0) {
-    return failure("edge-not-found", `找不到目标边 "${edgeId}"`);
-  }
-
-  const target = edges[targetIndex];
+  const node = nodes.find((item) => item.id === nodeId);
+  if (!node) return failure("node-not-found", `找不到节点 "${nodeId}"`);
+  const target = edges.find((edge) => getEdgeId(edge) === edgeId);
+  if (!target) return failure("edge-not-found", `找不到目标边 "${edgeId}"`);
   if (target.source === target.target) {
     return failure("self-loop", `目标边 "${edgeId}" 是自环`);
   }
@@ -418,10 +399,19 @@ export function moveNodeToEdge(
     return failure("incident-edge", `目标边 "${edgeId}" 与待移动节点相邻`);
   }
 
+  const incoming = edges.filter((edge) => edge.target === nodeId);
+  const outgoing = edges.filter((edge) => edge.source === nodeId);
+  if (incoming.length !== 1 || outgoing.length !== 1) {
+    const detached = deleteNodes(nodes, edges, [nodeId]);
+    if (!detached.ok) return detached;
+    return insertNodeOnEdge(detached.nodes, detached.edges, edgeId, node);
+  }
+
   const incomingEdge = incoming[0];
   const outgoingEdge = outgoing[0];
   const incomingIndex = edges.indexOf(incomingEdge);
   const outgoingIndex = edges.indexOf(outgoingEdge);
+  const targetIndex = edges.indexOf(target);
   const base = edges.filter(
     (_, index) => index !== incomingIndex && index !== outgoingIndex && index !== targetIndex,
   );
@@ -455,9 +445,45 @@ export function moveNodeToEdge(
     pairs.add(pair);
   }
 
-  return {
-    ok: true,
-    nodes,
-    edges: [...base, repaired, ...splitEdges],
-  };
+  return { ok: true, nodes, edges: [...base, repaired, ...splitEdges] };
+}
+
+/** 将节点移动到目标节点后方，拆开目标节点全部出边。 */
+export function moveNodeAfterNode(
+  nodes: StDagNode[],
+  edges: StDagEdge[],
+  nodeId: string,
+  targetNodeId: string,
+): StDagEditOutcome {
+  const node = nodes.find((item) => item.id === nodeId);
+  if (!node) return failure("node-not-found", `找不到节点 "${nodeId}"`);
+  if (nodeId === targetNodeId) {
+    return failure("incident-edge", `不能将节点 "${nodeId}" 移动到自身位置`);
+  }
+  if (!nodes.some((item) => item.id === targetNodeId)) {
+    return failure("node-not-found", `找不到目标节点 "${targetNodeId}"`);
+  }
+  const detached = deleteNodes(nodes, edges, [nodeId]);
+  if (!detached.ok) return detached;
+  return insertNodeAfterNode(detached.nodes, detached.edges, targetNodeId, node);
+}
+
+/** 将节点移动到目标节点前方，拆开目标节点全部入边。 */
+export function moveNodeBeforeNode(
+  nodes: StDagNode[],
+  edges: StDagEdge[],
+  nodeId: string,
+  targetNodeId: string,
+): StDagEditOutcome {
+  const node = nodes.find((item) => item.id === nodeId);
+  if (!node) return failure("node-not-found", `找不到节点 "${nodeId}"`);
+  if (nodeId === targetNodeId) {
+    return failure("incident-edge", `不能将节点 "${nodeId}" 移动到自身位置`);
+  }
+  if (!nodes.some((item) => item.id === targetNodeId)) {
+    return failure("node-not-found", `找不到目标节点 "${targetNodeId}"`);
+  }
+  const detached = deleteNodes(nodes, edges, [nodeId]);
+  if (!detached.ok) return detached;
+  return insertNodeBeforeNode(detached.nodes, detached.edges, targetNodeId, node);
 }

@@ -13,6 +13,7 @@ import type {
   StDagEdge,
   StDagGraph,
   StDagNode,
+  StDagNodeDragSource,
   StDagNodeStructure,
   StDagValidation,
 } from "./st-dag.ts";
@@ -25,7 +26,11 @@ export interface StDagNodeProps<T = Record<string, unknown>> {
   selected: boolean;
   /** 画布开启删除且当前节点允许删除时为 true；内置节点据此显示删除按钮 */
   deletable: boolean;
-  /** 当前节点在图结构中的位置信息，供业务判断删除权限等策略 */
+  /** 画布开启移动且当前节点允许移动时为 true；自定义节点据此启用拖拽 */
+  movable: boolean;
+  /** 当前节点解析后的拖拽源；"handle" 时由自定义节点渲染 NodeDragHandle */
+  dragSource: StDagNodeDragSource;
+  /** 当前节点在图结构中的位置信息，供业务判断删除/移动权限等策略 */
   structure: StDagNodeStructure;
   /** 删除当前节点，走画布编辑事务；失败时返回原因 */
   deleteNode: () => Promise<StDagEditResult>;
@@ -68,6 +73,8 @@ export interface StDagFitViewOptions {
 export interface StDagInsertionSiteOptions {
   /** 目标标记直径（图坐标像素），间距或可用线段不足的目标会被省略；默认 24 */
   markerSize?: number;
+  /** 目标沿所在线段/折线的偏移量（图坐标像素），正值沿边流向；默认 0 */
+  offset?: number;
 }
 
 /** 可拖入新节点的位置：拆单条边，或插在扇出点后/扇入点前 */
@@ -109,9 +116,9 @@ export interface StDagProps {
   rankGap?: number;
   /** 节点框之间的最小间距 */
   nodeGap?: number;
-  /** 交叉轴（主干）对齐，类比 flexbox 的 align-items；默认 center */
+  /** 交叉轴（主干）对齐，类比 flex box 的 align-items；默认 center */
   align?: StDagAlign;
-  /** 主轴（并行分支落位）对齐，类比 flexbox 的 justify-content；默认 start */
+  /** 主轴（并行分支落位）对齐，类比 flex box 的 justify-content；默认 start */
   justify?: StDagJustify;
   /** 缺省使用内置 stDAG 正交布局引擎 */
   layoutEngine?: StDagLayoutEngine;
@@ -127,6 +134,8 @@ export interface StDagProps {
   fitView?: boolean;
   /** 开启内置节点删除交互；true 使用默认规则，函数按节点/结构单独判定。默认 false */
   deletable?: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
+  /** 开启节点移动交互；true 使用默认规则，函数按节点/结构单独判定。默认 false */
+  movable?: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
   /** 附加组件（Background/Controls/MiniMap/NodeToolbar 等），以子节点形式渲染 */
   children?: ReactNode;
   style?: CSSProperties;
@@ -148,7 +157,8 @@ export type StDagEditFailureCode =
   | "incident-edge"
   | "no-outgoing-edge"
   | "no-incoming-edge"
-  | "undeletable-node";
+  | "undeletable-node"
+  | "unmovable-node";
 
 export interface StDagEditSuccess {
   ok: true;
@@ -206,8 +216,12 @@ export interface StDagHandle {
   insertNodeAfterNode: (nodeId: string, node: StDagNode) => Promise<StDagEditResult>;
   /** 在节点扇入点前插入节点，拆开该节点全部入边；候选图校验或布局失败时回滚 */
   insertNodeBeforeNode: (nodeId: string, node: StDagNode) => Promise<StDagEditResult>;
-  /** 将链式节点移动到指定边；候选图校验或布局失败时回滚 */
+  /** 将节点移动到指定边；候选图校验或布局失败时回滚 */
   moveNodeToEdge: (nodeId: string, edgeId: string) => Promise<StDagEditResult>;
+  /** 将节点移动到目标节点后方；候选图校验或布局失败时回滚 */
+  moveNodeAfterNode: (nodeId: string, targetNodeId: string) => Promise<StDagEditResult>;
+  /** 将节点移动到目标节点前方；候选图校验或布局失败时回滚 */
+  moveNodeBeforeNode: (nodeId: string, targetNodeId: string) => Promise<StDagEditResult>;
   /** 批量删除节点并重连剩余图；候选图校验或布局失败时整体回滚 */
   deleteNodes: (nodeIds: string[]) => Promise<StDagEditResult>;
 }

@@ -5,7 +5,7 @@
 - 内置平面性检查与 `G + (s, t)` 可平面校验
 - 分层正交布局，输出节点坐标、边路由、端口与几何指标
 - 固定正交连线、圆角、平移缩放、fitView、节点选择
-- 实例方法拆边插入、扇出/扇入组插入、链式节点移动、节点删除与失败回滚；`getInsertionSites` 基于布局快照计算插入目标，拖拽与目标渲染由业务实现
+- 实例方法拆边插入、扇出/扇入组插入、链式节点移动、节点删除与失败回滚；内置 `NodeDropTargets` 渲染拖拽目标并执行编辑事务，拖拽源支持 `NodeDragHandle` / `useNodeDragHandle` 自定义渲染 / 整节点模式，并保留 payload 助手与 `getInsertionSites` / `getMoveTargets` 供完全自定义 UI
 - 内置串并联布局分解，渲染效果与旧版流程画布的中央主干/分叉汇合一致
 
 ## 安装
@@ -74,7 +74,7 @@ interface StDagEdge<T = Record<string, unknown>> {
 5. 补上 `source -> sink` 后仍可平面（st-planar）；
 6. 可分解为串行链与一层并行组（无嵌套并行组/空并行路径）。
 
-非法图不会进入布局，画布显示错误卡片；可通过 `onInvalid` 获取完整 `StDagValidation`。
+非法图不会进入布局，画布显示错误卡片并通过 `console.error` 输出违规明细；可通过 `onInvalid` 获取完整 `StDagValidation`。
 
 ```tsx
 <StDag
@@ -127,19 +127,21 @@ ref.current?.getGraph();
 ref.current?.getLayoutStatus();
 ```
 
-| 方法                                 | 说明                                                 |
-| ------------------------------------ | ---------------------------------------------------- |
-| `fitView(options?)`                  | 适配当前认证布局                                     |
-| `zoomIn()` / `zoomOut()`             | 围绕画布中心缩放                                     |
-| `getViewport()`                      | 读取 `{ x, y, zoom }`                                |
-| `getGraph()`                         | 读取当前节点与边                                     |
-| `getLayoutStatus()`                  | 读取最近一次布局认证状态                             |
-| `getLayoutSnapshot()`                | 读取认证布局的 graph/positions/dimensions/edgeRoutes |
-| `insertNodeOnEdge(edgeId, node)`     | 拆边插入节点，返回编辑事务结果                       |
-| `insertNodeAfterNode(nodeId, node)`  | 在节点扇出点后插入节点，拆开全部出边                 |
-| `insertNodeBeforeNode(nodeId, node)` | 在节点扇入点前插入节点，拆开全部入边                 |
-| `moveNodeToEdge(nodeId, edgeId)`     | 移动链式节点到目标边                                 |
-| `deleteNodes(nodeIds)`               | 删除一个或多个节点并重连剩余图，返回编辑事务结果     |
+| 方法                                       | 说明                                                 |
+| ------------------------------------------ | ---------------------------------------------------- |
+| `fitView(options?)`                        | 适配当前认证布局                                     |
+| `zoomIn()` / `zoomOut()`                   | 围绕画布中心缩放                                     |
+| `getViewport()`                            | 读取 `{ x, y, zoom }`                                |
+| `getGraph()`                               | 读取当前节点与边                                     |
+| `getLayoutStatus()`                        | 读取最近一次布局认证状态                             |
+| `getLayoutSnapshot()`                      | 读取认证布局的 graph/positions/dimensions/edgeRoutes |
+| `insertNodeOnEdge(edgeId, node)`           | 拆边插入节点，返回编辑事务结果                       |
+| `insertNodeAfterNode(nodeId, node)`        | 在节点扇出点后插入节点，拆开全部出边                 |
+| `insertNodeBeforeNode(nodeId, node)`       | 在节点扇入点前插入节点，拆开全部入边                 |
+| `moveNodeToEdge(nodeId, edgeId)`           | 移动节点到目标边                                     |
+| `moveNodeAfterNode(nodeId, targetNodeId)`  | 移动节点到目标节点后方                               |
+| `moveNodeBeforeNode(nodeId, targetNodeId)` | 移动节点到目标节点前方                               |
+| `deleteNodes(nodeIds)`                     | 删除一个或多个节点并重连剩余图，返回编辑事务结果     |
 
 ## 编辑事务
 
@@ -156,7 +158,7 @@ if (!result?.ok) {
 }
 ```
 
-`insertNodeAfterNode` 拆开节点全部出边生成 `node → new → 原后继`；`insertNodeBeforeNode` 拆开全部入边生成 `原前驱 → new → node`。`moveNodeToEdge` 只允许入度 = 出度 = 1 的链式节点；源、汇与分支节点会被拒绝。
+`insertNodeAfterNode` 拆开节点全部出边生成 `node → new → 原后继`；`insertNodeBeforeNode` 拆开全部入边生成 `原前驱 → new → node`。`moveNodeToEdge/AfterNode/BeforeNode` 会先按删除语义摘除节点并重连原位置，再插入目标位置；`source/target/junction` 与不可交互节点不可移动。
 
 `deleteNodes(nodeIds)` 以整体边界重连：链式节点折叠为 `pred → succ`；纯分叉 / 纯汇合节点直接连到前后驱；并行分支内删除节点按分支内链折叠，整条分支被删空时移除该分支，并行组只剩一条分支时自动合并为串行；多入多出的串行节点删除后，若导致相邻并行组直接相连，则插入一个 `type: "junction"`、`interactive: false` 的空白补位节点（`width/height = 1`）维持可布局结构。普通节点默认都允许删除（包括源、汇，结果是否仍满足单源单汇由事务校验兜底）；不可交互节点、删除全部节点以及重连会产生重复边的操作会被拒绝。候选图校验或布局认证失败时事务整体失败，原图保持不变。删除当前选中节点会同时清空选择。
 
@@ -193,6 +195,8 @@ interface StDagNodeStructure {
 ```
 
 `deletable` 判定为 `false` 时，节点不显示内置删除按钮；`deleteNodes()` 遇到内置禁止或函数拒绝时返回 `undeletable-node`。同样的结构信息会作为 `structure` prop 传给节点组件，也可用导出的 `getNodeStructure(graph, nodeId)` 读取。
+
+`movable` 与 `deletable` 同构（`boolean | ((node, structure) => boolean)`），用于控制节点是否可移动；`source/target/junction` 与不可交互节点内置不可移动。节点通过 `dragSource` 选择拖拽源：默认 `"handle"` 由自定义节点渲染 `NodeDragHandle`，`"node"` 由外层 `NodeWrapper` 承载整节点拖拽。移动事务通过 `moveNodeToEdge` / `moveNodeAfterNode` / `moveNodeBeforeNode` 执行，候选图校验或布局失败时回滚。
 
 ### 节点删除
 
@@ -241,22 +245,74 @@ function CardNode({ id, data, deletable, structure, deleteNode }: StDagNodeProps
 
 playground 的「节点删除」示例演示了非受控模式下的内置节点删除、单节点并行分支合并与批量删除；`source/target` 由画布内置禁止删除。
 
-### 拖拽与插入目标
+### 节点拖拽与插入目标
 
-画布不内建拖拽协议或 drop 命中，也不允许业务绕过事务直接写入图状态。业务自行监听 DOM 拖拽事件，用 `getInsertionSites(snapshot)` 计算可用的“+”目标位置，再用 `ViewportPortal` / `OverlayPortal` 渲染；drop 后按目标类型调用 `insertNodeOnEdge` / `insertNodeAfterNode` / `insertNodeBeforeNode` 走画布编辑事务。
+画布内置拖拽源与拖拽目标渲染，业务只需注册节点、选择拖拽方式并在 `onEdit` 中同步受控图；所有落点都通过图编辑事务提交，不允许绕过事务直接写图状态。
+
+**拖拽源与抓手渲染分离**
+
+- `dragSource: "handle"`（默认）：自定义节点在 `movable` 为 true 时渲染 `<NodeDragHandle nodeId={id} />`，只有抓手可拖，拖拽预览为整个节点盒；`NodeDragHandle` 可传 `disabled`、`title` 或 `children` 替换内部图标。
+- 需要圆点、箭头、图片等完全自定义外观时，使用 `useNodeDragHandle({ nodeId, disabled?, dragImage? })`：返回 `draggable`、`onDragStart` 与 `data-st-dag-drag-handle`，展开到任意元素上即可；`dragImage: "node"`（默认）预览整个节点盒，`"self"` 预览抓手自身。
+- `dragSource: "node"`：`movable` 且可交互时，外层 `NodeWrapper` 成为整节点拖拽源，不渲染抓手。拖拽不会从节点内交互控件（按钮、输入框、链接、可聚焦元素等）、`data-st-dag-no-drag` 区域或嵌套 `draggable` 元素启动。
+- 拖拽源统一写入自定义 MIME `application/x-st-dag-node`（`ST_DAG_NODE_DRAG_MIME`），值为节点 id；业务可用 `isNodeDrag(event.dataTransfer)` 判断是否节点拖拽、用 `getNodeDragId(event.dataTransfer)` 读取 id。拖拽事件继续冒泡，便于在画布外层监听 `dragstart` / `dragend`。
 
 ```tsx
-const snapshot = ref.current?.getLayoutSnapshot();
-if (!snapshot) return;
+function CardNode({ id, movable, dragSource }: StDagNodeProps) {
+  return (
+    <div>
+      {movable && dragSource === "handle" && <NodeDragHandle nodeId={id} />}
+      {/* 节点内容 */}
+    </div>
+  );
+}
 
-// 边目标位于独占子段中点；node-out / node-in 端口位于扇出/扇入公共干线中点
-const sites = getInsertionSites(snapshot); // 默认 markerSize=24，可传 { markerSize }
-
-// 渲染与规则过滤由业务负责；落点后调用对应 handle 方法
-const result = await ref.current?.insertNodeOnEdge(site.edgeId, node);
+// 自定义抓手外观：圆点、箭头或图片都可以
+function ArrowHandle({ id }: { id: string }) {
+  const handle = useNodeDragHandle<HTMLButtonElement>({ nodeId: id });
+  return (
+    <button type="button" {...handle} aria-label="拖动节点">
+      <svg viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M2 6h8M6 2l4 4-4 4" fill="none" stroke="currentColor" />
+      </svg>
+    </button>
+  );
+}
 ```
 
-`getInsertionSites` 会自动省略无法定位（无独占子段/公共干线）、可用长度不足或与其他目标间距小于 `markerSize` 的目标，结果携带端口受影响的 `edgeIds` 方便高亮。节点 id 重复、候选图非法或布局失败时事务自动回滚。playground 的“外部插入”示例演示了完整拖拽流程。
+**内置拖拽目标**
+
+`<NodeDropTargets />` 作为 `<StDag>` 的 children 使用，基于认证布局快照与 `getInsertionSites` / `getMoveTargets` 自动渲染“+”目标并处理 `dragover` / `drop`：
+
+- 画布内节点拖拽：检测到节点拖拽源后自动显示移动目标，drop 调用 `moveNodeToEdge` / `moveNodeAfterNode` / `moveNodeBeforeNode`。
+- 画布外拖入：传入 `active` 与 `createNode`，显示插入目标；drop 调用 `insertNodeOnEdge` / `insertNodeAfterNode` / `insertNodeBeforeNode`。`createNode(target, dataTransfer)` 返回待插入节点，返回 `null` 忽略本次 drop。
+- 少量定制：`enabled`（布尔或 `(target, mode) => boolean` 过滤目标）、`renderPlus(target, { active, mode })`（替换 `+` 内容）、`offset`（`+` 沿所在线段/公共干线流向偏移，图坐标像素，正值沿流向，自动限制在可用线段内）、`markerSize`（默认 24）、`onActiveChange`（悬停目标变化）、`onEdit`（事务完成回调，含失败结果）。
+- 外观由 `.st-dag` 上的 `--st-dag-drop-target-*` CSS 变量驱动；如需完全自定义 UI，可继续用 `getInsertionSites` / `getMoveTargets` 与 `ViewportPortal` 自行渲染。
+
+```tsx
+// 画布内移动：拖拽节点时自动出现目标
+<StDag nodes={nodes} edges={edges} onGraphChange={setGraph} movable>
+  <NodeDropTargets
+    onEdit={({ nodeId, result }) => {
+      if (result.ok) setGraph(result.graph);
+    }}
+  />
+</StDag>
+
+// 画布外拖入新增：调色板拖拽开始时 active=true
+<StDag nodes={nodes} edges={edges} onGraphChange={setGraph}>
+  <NodeDropTargets
+    active={dragging}
+    createNode={(_target, dataTransfer) =>
+      defaultNode(`new-${Date.now()}`, dataTransfer.getData("text/plain"))
+    }
+    onEdit={({ result }) => result.ok && setGraph(result.graph)}
+  />
+</StDag>
+```
+
+`getInsertionSites(snapshot, options)` 与 `getMoveTargets(snapshot, nodeId, options)` 会自动省略无法定位（无独占子段/公共干线）、可用长度不足或与其他目标间距小于 `markerSize` 的目标，结果携带端口受影响的 `edgeIds` 方便高亮；`offset` 正值沿边流向偏移。目标定位仅保证内置 `stDagLayoutEngine` 的路由输出。节点 id 重复、候选图非法或布局失败时事务自动回滚。`source/target/junction` 与不可交互节点不可移动。playground 的“画布内拖拽移动”示例演示“仅抓手 / 整节点”切换与节点内按钮交互，“外部拖入新增”示例演示调色板拖拽、目标过滤、偏移与事务插入。
+
+节点选中只由点击触发：点击节点表面选中节点；点击节点内交互控件、拖拽抓手或 `data-st-dag-no-select` 区域不改变选中，也不会冒泡清空画布选中。`NodeWrapper` 不设置 `role="button"` 或 `tabIndex`，避免与自定义节点内部控件争夺语义和键盘事件。HTML5 拖拽仅支持桌面指针操作，触屏与键盘没有等价拖拽操作；复杂自定义控件可用 `data-st-dag-no-drag` / `data-st-dag-no-select` 标记或自行阻止事件。
 
 ## 附加组件
 
@@ -419,11 +475,20 @@ function App() {
 ## 自定义节点
 
 ```tsx
-import type { StDagNodeProps, StDagNodeTypes } from "st-dag";
+import { NodeDragHandle, type StDagNodeProps, type StDagNodeTypes } from "st-dag";
 
-function CardNode({ id, data, selected, deletable, structure, deleteNode }: StDagNodeProps) {
+function CardNode({
+  id,
+  data,
+  deletable,
+  movable,
+  dragSource,
+  structure,
+  deleteNode,
+}: StDagNodeProps) {
   return (
     <div>
+      {movable && dragSource === "handle" && <NodeDragHandle nodeId={id} />}
       {typeof data.label === "string" ? data.label : id}
       {structure.parallel && (
         <span>
@@ -431,14 +496,7 @@ function CardNode({ id, data, selected, deletable, structure, deleteNode }: StDa
         </span>
       )}
       {deletable && (
-        <button
-          type="button"
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.stopPropagation();
-            void deleteNode();
-          }}
-        >
+        <button type="button" onClick={() => void deleteNode()}>
           删除
         </button>
       )}
@@ -453,15 +511,15 @@ const nodeTypes: StDagNodeTypes = { card: CardNode };
 
 未注册 `type` 时使用默认节点，渲染 `data.label`；缺少 `label` 时显示节点 id。节点尺寸由 `ResizeObserver` 实测，也可以在节点数据里提供 `width` / `height` 作为固定尺寸；不设默认尺寸，未测量且未配置时节点不参与布局。尺寸与测量都以外层 `NodeWrapper`（节点盒）为准。
 
-外层 `NodeWrapper` 统一承载定位、尺寸与交互状态：class 为 `st-dag__node st-dag__node--<type>`（`type` 缺省为 `default`），并暴露 `data-selected`（`"true"` / `"false"`）、`data-interactive` 以及原生的 `:hover` / `:active` / `:focus-visible`。基类 `.st-dag__node` 不附加任何聚焦、选中样式；状态样式由各类型自行实现（内置类型通过 `st-dag__node--<type>`，自定义节点通过 `selected` prop 或类型选择器）。状态样式只做不改变盒子尺寸的反馈（如 `outline`、`box-shadow`、`border-color`，不改 `border-width`）。
+外层 `NodeWrapper` 统一承载定位、尺寸、交互状态与整节点拖拽源（`dragSource="node"` 时）：class 为 `st-dag__node st-dag__node--<type>`（`type` 缺省为 `default`），并暴露 `data-selected`（`"true"` / `"false"`）、`data-interactive`、`data-draggable`（整节点可拖时为 `"true"`）以及原生的 `:hover` / `:active`。`NodeWrapper` 不设置 `role="button"` 或 `tabIndex`，节点选中由点击触发，点击节点内交互控件、拖拽抓手或 `[data-st-dag-no-select]` 区域不会选中节点。基类 `.st-dag__node` 不附加任何选中样式；状态样式由各类型自行实现（内置类型通过 `st-dag__node--<type>`，自定义节点通过 `selected` prop 或类型选择器）。状态样式只做不改变盒子尺寸的反馈（如 `outline`、`box-shadow`、`border-color`，不改 `border-width`）。
 
-内置类型 `default` / `source` / `target` 相当于内置的“自定义节点”：边框、背景、内边距、最小尺寸（`80×36`）、文字样式（12px 居中）等默认皮肤直接作用于 wrapper 的类型 class，不引入额外节点内容 class；悬停、聚焦、选中、按下状态也按类型 class 实现；这些类型名视为内置保留名，皮肤不属于公共 API，自定义类型不会命中。内置节点默认皮肤的颜色、圆角与阴影由 `--st-dag-node-*` 变量驱动，可按需在 `.st-dag` 上覆盖。
+内置类型 `default` / `source` / `target` 相当于内置的“自定义节点”：边框、背景、内边距、最小尺寸（`80×36`）、文字样式（12px 居中）等默认皮肤直接作用于 wrapper 的类型 class，不引入额外节点内容 class；悬停、选中状态也按类型 class 实现；这些类型名视为内置保留名，皮肤不属于公共 API，自定义类型不会命中。内置节点默认皮肤的颜色、圆角与阴影由 `--st-dag-node-*` 变量驱动，可按需在 `.st-dag` 上覆盖。
 
-自定义节点只渲染内部内容，wrapper 基类不提供默认皮肤和选中/聚焦样式（键盘聚焦时的浏览器默认 outline 如不需要请自行覆盖）。配置了 `width` / `height` 时 wrapper 即最终节点盒，内容需要铺满（例如 `width: 100%; height: 100%; box-sizing: border-box`）；未配置时 wrapper 自动包裹内容。需要响应状态时，可用 `selected` prop，或用 `.st-dag__node--<type>[data-selected="true"]`、`:hover`、`:focus-visible` 等选择器；`--st-dag-node-*` 变量可按需复用。
+自定义节点只渲染内部内容，wrapper 基类不提供默认皮肤和选中样式。配置了 `width` / `height` 时 wrapper 即最终节点盒，内容需要铺满（例如 `width: 100%; height: 100%; box-sizing: border-box`）；未配置时 wrapper 自动包裹内容。需要响应状态时，可用 `selected` prop，或用 `.st-dag__node--<type>[data-selected="true"]`、`:hover`、`:focus-within` 等选择器；`--st-dag-node-*` 变量可按需复用。
 
 ## 结构要求
 
-`nodes/edges` 必须是 **可布局的两端串并联 stDAG**：单源单汇、可平面、可分解为串行链与一层并行组的组合。两组并行分支之间如果需要在汇合总线处继续接下一组，必须插入一个连接节点；不经过连接节点的全连接并行组会构成非 st-planar 图，被校验拒绝。连接节点可以注册一个不渲染内容的 `nodeTypes` 组件，把 `width` / `height` 设为 `1`，并设置 `interactive: false`；这样它只参与布局，不展示、不可点击、不进入键盘焦点，视觉上就是两条总线之间的一条直线。画布内部构建布局专用的串并联分解，并使用唯一的主干/分叉/汇合布局，不需要额外传入布局结构或布局引擎。
+`nodes/edges` 必须是 **可布局的两端串并联 stDAG**：单源单汇、可平面、可分解为串行链与一层并行组的组合。两组并行分支之间如果需要在汇合总线处继续接下一组，必须插入一个连接节点；不经过连接节点的全连接并行组会构成非 st-planar 图，被校验拒绝。连接节点可以注册一个不渲染内容的 `nodeTypes` 组件，把 `width` / `height` 设为 `1`，并设置 `interactive: false`；这样它只参与布局，不展示、不可点击、不可拖拽，视觉上就是两条总线之间的一条直线。画布内部构建布局专用的串并联分解，并使用唯一的主干/分叉/汇合布局，不需要额外传入布局结构或布局引擎。
 
 ```tsx
 const nodes = ["Start", "A", "B1", "B2-1", "B2-2", "B3", "C", "End"].map((id) => ({
@@ -521,15 +579,16 @@ const edges = [
 
 ## 公共导出
 
-- 组件：`StDag`（默认导出与命名导出同名）、`StDagProvider`
+- 组件：`StDag`（默认导出与命名导出同名）、`StDagProvider`、`NodeDragHandle`、`NodeDropTargets`
+- 拖拽：`useNodeDragHandle`、`ST_DAG_NODE_DRAG_MIME`、`isNodeDrag`、`getNodeDragId`
 - 布局：`stDagLayoutEngine`、`createStDagLayoutEngine`
 - 校验：`validateStDag`、`createPlanarityChecker`、`validateOrthogonalLayout`
 - DOM 几何：`extractCanvasGeometry`、`parseOrthogonalPath`、`normalizeViewportPoint`、`parseEdgeId`、`flattenQuadraticBezier`
 - Hooks：`useStDag`、`useNodes`、`useNode`、`useEdges`、`useEdge`、`useViewport`、`useSelection`、`useNodesInitialized`、`useLayoutStatus`
-- 编辑：`insertNodeOnEdge`、`insertNodeAfterNode`、`insertNodeBeforeNode`、`moveNodeToEdge`、`deleteNodes`、`getNodeStructure`
-- 附加组件：`Controls`、`ControlButton`、`Background`、`MiniMap`、`NodeToolbar`、`useStDagContext`
+- 编辑：`insertNodeOnEdge`、`insertNodeAfterNode`、`insertNodeBeforeNode`、`moveNodeToEdge`、`moveNodeAfterNode`、`moveNodeBeforeNode`、`deleteNodes`、`getNodeStructure`、`getInsertionSites`、`getMoveTargets`
+- 附加组件：`Controls`、`ControlButton`、`Background`、`MiniMap`、`NodeToolbar`、`NodeDropTargets`、`useStDagContext`
 - 画布层：`OverlayPortal`、`ViewportPortal`
-- 类型：`StDagProps`、`StDagHandle`、`StDagProviderProps`、`StDagNodeProps`、`StDagNodeTypes`、`StDagEdgeStates`、`StDagNode`、`StDagEdge`、`StDagGraph`、`StDagValidation`、`StDagLayoutStatus`、`StDagLayoutSnapshot` 等
+- 类型：`StDagProps`、`StDagHandle`、`StDagProviderProps`、`StDagNodeProps`、`NodeDragHandleProps`、`UseNodeDragHandleOptions`、`NodeDropTargetsProps`、`NodeDropTargetsMode`、`StDagInsertionSite`、`StDagInsertionSiteOptions`、`StDagNodeTypes`、`StDagEdgeStates`、`StDagNode`、`StDagNodeDragSource`、`StDagEdge`、`StDagGraph`、`StDagValidation`、`StDagLayoutStatus`、`StDagLayoutSnapshot` 等
 
 ## 限制
 
@@ -537,6 +596,7 @@ const edges = [
 - 不提供自由 2D 拖动、任意摆放或增量布局；节点位置由布局引擎与编辑事务决定。
 - 只支持可分解为串行链与一层并行组的串并联 stDAG；其他结构会被拒绝，不存在第二套布局 fallback。
 - 几何提取不支持 path/SVG 自身的 `transform` 或 `viewBox`。
+- HTML5 拖拽仅支持桌面指针操作，触屏与键盘没有等价拖拽操作；节点选中也不提供键盘等价操作。
 
 ## 开发
 
@@ -548,4 +608,4 @@ vp run playground#build
 vp pack
 ```
 
-playground 覆盖基础布局、复杂串并联结构、方向、间距对齐、自定义节点、节点删除、外部插入、非法图诊断、画布层、附加组件与 Provider + Hooks。
+playground 覆盖基础布局、复杂串并联结构、方向、间距对齐、自定义节点、节点删除、画布内拖拽移动、外部拖入新增、非法图诊断、画布层、附加组件与 Provider + Hooks。

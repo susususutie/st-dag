@@ -31,6 +31,22 @@
   --st-dag-node-delete-hover-border: #fecaca;
   --st-dag-node-delete-hover-color: #dc2626;
   --st-dag-node-delete-focus: #2563eb;
+  --st-dag-node-drag-handle-size: 20px;
+  --st-dag-node-drag-handle-color: #71717a;
+  --st-dag-node-drag-handle-color-hover: #18181b;
+  --st-dag-node-drag-handle-background-hover: #f4f4f5;
+  --st-dag-node-drag-handle-radius: 4px;
+  --st-dag-node-drag-handle-disabled-opacity: 0.4;
+  --st-dag-drop-target-size: 24px;
+  --st-dag-drop-target-icon-size: 12px;
+  --st-dag-drop-target-radius: 999px;
+  --st-dag-drop-target-background: #fff;
+  --st-dag-drop-target-border: #2563eb;
+  --st-dag-drop-target-color: #2563eb;
+  --st-dag-drop-target-active-background: #2563eb;
+  --st-dag-drop-target-active-color: #fff;
+  --st-dag-drop-target-shadow: 0 1px 4px rgb(37 99 235 / 25%);
+  --st-dag-drop-target-z-index: 2;
 
   --st-dag-error-background: #fef2f2;
   --st-dag-error-border: #fecaca;
@@ -223,27 +239,6 @@
   border-color: var(--st-dag-node-border-hover);
 }
 
-.st-dag__node--default:focus,
-.st-dag__node--source:focus,
-.st-dag__node--target:focus {
-  outline: none;
-  border-color: var(--st-dag-node-border-hover);
-  box-shadow: var(--st-dag-node-shadow);
-}
-
-.st-dag__node--default:focus-visible,
-.st-dag__node--source:focus-visible,
-.st-dag__node--target:focus-visible {
-  outline: none;
-}
-
-/* 按下时立即切到选中阴影，避免从聚焦环跳到选中阴影。 */
-.st-dag__node--default:focus:active,
-.st-dag__node--source:focus:active,
-.st-dag__node--target:focus:active {
-  box-shadow: var(--st-dag-node-shadow-selected);
-}
-
 .st-dag__node--default[data-selected="true"],
 .st-dag__node--source[data-selected="true"],
 .st-dag__node--target[data-selected="true"] {
@@ -301,6 +296,95 @@
   display: block;
   width: 10px;
   height: 10px;
+}
+
+/* 节点拖拽源：整节点拖拽光标与抓手 */
+.st-dag__node[data-draggable="true"] {
+  cursor: grab;
+}
+
+.st-dag__node[data-draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.st-dag__node-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--st-dag-node-drag-handle-size);
+  height: var(--st-dag-node-drag-handle-size);
+  border-radius: var(--st-dag-node-drag-handle-radius);
+  color: var(--st-dag-node-drag-handle-color);
+  cursor: grab;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+.st-dag__node-drag-handle:hover {
+  color: var(--st-dag-node-drag-handle-color-hover);
+  background: var(--st-dag-node-drag-handle-background-hover);
+}
+
+.st-dag__node-drag-handle:active {
+  cursor: grabbing;
+}
+
+.st-dag__node-drag-handle[data-disabled="true"] {
+  cursor: default;
+  opacity: var(--st-dag-node-drag-handle-disabled-opacity);
+}
+
+.st-dag__node-drag-handle[data-disabled="true"]:hover {
+  color: var(--st-dag-node-drag-handle-color);
+  background: transparent;
+}
+
+.st-dag__node-drag-handle svg {
+  display: block;
+  width: 10px;
+  height: 14px;
+  pointer-events: none;
+}
+
+/* 内置拖拽目标：边 / 节点端口上的 + 标记 */
+.st-dag__drop-target {
+  position: absolute;
+  z-index: var(--st-dag-drop-target-z-index);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--st-dag-drop-target-size);
+  height: var(--st-dag-drop-target-size);
+  border: 1px solid var(--st-dag-drop-target-border);
+  border-radius: var(--st-dag-drop-target-radius);
+  background: var(--st-dag-drop-target-background);
+  color: var(--st-dag-drop-target-color);
+  box-shadow: var(--st-dag-drop-target-shadow);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.st-dag__drop-target[data-mode="insert"] {
+  cursor: copy;
+}
+
+.st-dag__drop-target[data-active="true"] {
+  background: var(--st-dag-drop-target-active-background);
+  color: var(--st-dag-drop-target-active-color);
+}
+
+.st-dag__drop-target svg {
+  display: block;
+  width: var(--st-dag-drop-target-icon-size);
+  height: var(--st-dag-drop-target-icon-size);
+  pointer-events: none;
 }
 
 /* ---------- 附加组件 ---------- */

@@ -6,6 +6,9 @@ export type StDagDirection = "LR" | "RL" | "TB" | "BT";
 /** 正交端口所在边 */
 export type OrthogonalSide = "left" | "right" | "top" | "bottom";
 
+/** 节点拖拽源：node 由 NodeWrapper 承载整节点拖拽；handle 仅 NodeDragHandle 可拖 */
+export type StDagNodeDragSource = "node" | "handle";
+
 /** stDAG 节点：尺寸可由布局输入提供，也可由渲染层测量 */
 export interface StDagNode<T = Record<string, unknown>> {
   id: string;
@@ -13,8 +16,10 @@ export interface StDagNode<T = Record<string, unknown>> {
   data?: T;
   width?: number;
   height?: number;
-  /** 默认 true；为 false 时不参与点击、键盘焦点和程序化选择，可用于不可见连接点 */
+  /** 默认 true；为 false 时不参与点击选中、拖拽与程序化选择，可用于不可见连接点 */
   interactive?: boolean;
+  /** 拖拽源，默认 "handle"；仅 movable 开启且策略允许时生效 */
+  dragSource?: StDagNodeDragSource;
 }
 
 /** stDAG 边：默认 id 为 source->target */

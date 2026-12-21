@@ -3,6 +3,8 @@ import {
   Background,
   Controls,
   MiniMap,
+  NodeDragHandle,
+  NodeDropTargets,
   StDag,
   type StDagEdge,
   type StDagHandle,
@@ -21,7 +23,14 @@ type StepData = {
   action: string;
   desc?: string;
 };
-function StepNode({ data, deletable, deleteNode }: StDagNodeProps<StepData>) {
+function StepNode({
+  id,
+  data,
+  deletable,
+  movable,
+  dragSource,
+  deleteNode,
+}: StDagNodeProps<StepData>) {
   return (
     <>
       <div className="nodes">
@@ -47,6 +56,22 @@ function StepNode({ data, deletable, deleteNode }: StDagNodeProps<StepData>) {
         <span className="label">{data.action}</span>
       </div>
       {data.desc ? <div className="desc">{data.desc}</div> : null}
+      {movable && dragSource === "handle" && (
+        <div className="demo-step-drag">
+          <NodeDragHandle nodeId={id}>
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path
+                d="M8 2.5v11M2.5 8h11M5.8 4.7L8 2.5l2.2 2.2M5.8 11.3L8 13.5l2.2-2.2M4.7 5.8L2.5 8l2.2 2.2M11.3 5.8L13.5 8l-2.2 2.2"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </NodeDragHandle>
+        </div>
+      )}
       {deletable && (
         <button
           type="button"
@@ -185,6 +210,7 @@ export default function OrchestrationDemo() {
         defaultEdges={edges}
         nodeTypes={nodeTypes}
         deletable
+        movable
         fitView
         rankGap={120}
         nodeGap={16}
@@ -196,6 +222,7 @@ export default function OrchestrationDemo() {
           ["--st-dag-edge-stroke-width-hover" as string]: "2",
         }}
       >
+        <NodeDropTargets />
         <Background variant="dots" gap={20} size={1} />
         <Controls />
         <MiniMap />

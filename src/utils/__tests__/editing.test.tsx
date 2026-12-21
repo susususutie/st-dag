@@ -5,6 +5,8 @@ import {
   insertNodeAfterNode,
   insertNodeBeforeNode,
   insertNodeOnEdge,
+  moveNodeAfterNode,
+  moveNodeBeforeNode,
   moveNodeToEdge,
 } from "../editing.ts";
 import type { StDagEditOutcome } from "../../types/canvas.ts";
@@ -432,23 +434,15 @@ describe("moveNodeToEdge", () => {
     ]);
   });
 
-  it("拒绝移动源节点", () => {
-    const outcome = moveNodeToEdge(graph.nodes, graph.edges, "s", "c->d");
-    const failure = expectFailure(outcome);
-
-    expect(failure.code).toBe("not-chain-node");
-    expect(failure.message).toContain("源节点");
+  it("源/汇节点移动在纯编辑层不做整图校验（由画布事务拦截）", () => {
+    const sourceMove = moveNodeToEdge(graph.nodes, graph.edges, "s", "c->d");
+    const targetMove = moveNodeToEdge(graph.nodes, graph.edges, "t", "c->d");
+    // 纯编辑层允许产出候选图；事务层会因 stDAG 约束拒绝
+    expect(sourceMove.ok).toBe(true);
+    expect(targetMove.ok).toBe(true);
   });
 
-  it("拒绝移动汇节点", () => {
-    const outcome = moveNodeToEdge(graph.nodes, graph.edges, "t", "c->d");
-    const failure = expectFailure(outcome);
-
-    expect(failure.code).toBe("not-chain-node");
-    expect(failure.message).toContain("汇节点");
-  });
-
-  it("拒绝移动分支节点", () => {
+  it("支持移动分叉/汇合节点（按删除重连语义摘除后插入）", () => {
     const branchGraph = makeGraph(
       ["s", "a", "b", "x", "t"],
       [
@@ -460,10 +454,10 @@ describe("moveNodeToEdge", () => {
       ],
     );
     const outcome = moveNodeToEdge(branchGraph.nodes, branchGraph.edges, "a", "x->t");
-    const failure = expectFailure(outcome);
-
-    expect(failure.code).toBe("not-chain-node");
-    expect(failure.message).toContain("分支节点");
+    if (!outcome.ok) throw new Error(outcome.message);
+    expect(outcome.nodes.find((node) => node.id === "a")).toBeTruthy();
+    expect(edgePairs(outcome.edges)).toContain("x->a");
+    expect(edgePairs(outcome.edges)).toContain("a->t");
   });
 
   it("拒绝把节点移动到自身相邻边", () => {
@@ -513,6 +507,46 @@ describe("moveNodeToEdge", () => {
     );
     expect(expectFailure(moveNodeToEdge(graph.nodes, graph.edges, "x", "missing")).code).toBe(
       "edge-not-found",
+    );
+  });
+});
+
+describe("moveNodeAfterNode / moveNodeBeforeNode", () => {
+  const graph = makeGraph(
+    ["s", "a", "x", "b", "t", "c", "d"],
+    [
+      ["s", "a"],
+      ["a", "x"],
+      ["x", "b"],
+      ["b", "t"],
+      ["s", "c"],
+      ["c", "d"],
+      ["d", "t"],
+    ],
+  );
+
+  it("支持移动到节点后方（扇出目标）", () => {
+    const outcome = moveNodeAfterNode(graph.nodes, graph.edges, "x", "c");
+    if (!outcome.ok) throw new Error(outcome.message);
+    expect(edgePairs(outcome.edges)).toContain("a->b");
+    expect(edgePairs(outcome.edges)).toContain("c->x");
+    expect(edgePairs(outcome.edges)).toContain("x->d");
+  });
+
+  it("支持移动到节点前方（扇入目标）", () => {
+    const outcome = moveNodeBeforeNode(graph.nodes, graph.edges, "x", "d");
+    if (!outcome.ok) throw new Error(outcome.message);
+    expect(edgePairs(outcome.edges)).toContain("a->b");
+    expect(edgePairs(outcome.edges)).toContain("c->x");
+    expect(edgePairs(outcome.edges)).toContain("x->d");
+  });
+
+  it("拒绝移动到自身", () => {
+    expect(expectFailure(moveNodeAfterNode(graph.nodes, graph.edges, "x", "x")).code).toBe(
+      "incident-edge",
+    );
+    expect(expectFailure(moveNodeBeforeNode(graph.nodes, graph.edges, "x", "x")).code).toBe(
+      "incident-edge",
     );
   });
 });

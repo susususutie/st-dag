@@ -18,6 +18,7 @@ export type {
   StDagEdge,
   StDagGraph,
   StDagNode,
+  StDagNodeDragSource,
   StDagNodeStructure,
   StDagValidation,
   StDagValidationOptions,

@@ -1,11 +1,12 @@
 import type {
+  StDagEditOutcome,
   StDagInsertionSite,
   StDagInsertionSiteOptions,
   StDagInsertionSitesInput,
 } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
 import type { StDagGraph } from "../types/st-dag.ts";
-import { getEdgeId } from "./editing.ts";
+import { getEdgeId, moveNodeAfterNode, moveNodeBeforeNode, moveNodeToEdge } from "./editing.ts";
 
 const EPSILON = 1e-6;
 const DEFAULT_MARKER_SIZE = 24;
@@ -16,6 +17,8 @@ interface Segment {
   fixed: number;
   start: number;
   end: number;
+  /** 坐标值是否沿路由方向递增，用于把 offset 解释为沿流向偏移 */
+  positive: boolean;
 }
 
 interface RouteEntry {
@@ -35,6 +38,7 @@ function toSegments(points: XYPosition[]): Segment[] {
         fixed: from.y,
         start: Math.min(from.x, to.x),
         end: Math.max(from.x, to.x),
+        positive: to.x > from.x,
       });
     } else if (Math.abs(from.x - to.x) < EPSILON && Math.abs(from.y - to.y) >= EPSILON) {
       segments.push({
@@ -42,6 +46,7 @@ function toSegments(points: XYPosition[]): Segment[] {
         fixed: from.x,
         start: Math.min(from.y, to.y),
         end: Math.max(from.y, to.y),
+        positive: to.y > from.y,
       });
     }
   }
@@ -96,9 +101,29 @@ function normalizePoints(points: XYPosition[]): XYPosition[] {
 interface PolylineAnchor {
   point: XYPosition;
   length: number;
+  points: XYPosition[];
 }
 
-function polylineMidpoint(points: XYPosition[]): PolylineAnchor | null {
+function polylinePointAt(points: XYPosition[], distance: number): XYPosition {
+  if (distance <= 0) return { ...points[0] };
+  let walked = 0;
+  for (let index = 1; index < points.length; index++) {
+    const from = points[index - 1];
+    const to = points[index];
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    if (walked + length >= distance) {
+      const ratio = length < EPSILON ? 0 : (distance - walked) / length;
+      return {
+        x: from.x + (to.x - from.x) * ratio,
+        y: from.y + (to.y - from.y) * ratio,
+      };
+    }
+    walked += length;
+  }
+  return { ...points[points.length - 1] };
+}
+
+function polylineLength(points: XYPosition[]): number {
   let total = 0;
   for (let index = 1; index < points.length; index++) {
     total += Math.hypot(
@@ -106,23 +131,7 @@ function polylineMidpoint(points: XYPosition[]): PolylineAnchor | null {
       points[index].y - points[index - 1].y,
     );
   }
-  if (total < EPSILON) return null;
-  const half = total / 2;
-  let walked = 0;
-  for (let index = 1; index < points.length; index++) {
-    const from = points[index - 1];
-    const to = points[index];
-    const length = Math.hypot(to.x - from.x, to.y - from.y);
-    if (walked + length >= half) {
-      const ratio = length < EPSILON ? 0 : (half - walked) / length;
-      return {
-        point: { x: from.x + (to.x - from.x) * ratio, y: from.y + (to.y - from.y) * ratio },
-        length: total,
-      };
-    }
-    walked += length;
-  }
-  return { point: points[points.length - 1], length: total };
+  return total;
 }
 
 /** 多条路线公共前缀折线的中点；没有公共前缀时返回 null。 */
@@ -143,7 +152,9 @@ function commonPrefixAnchor(routes: XYPosition[][]): PolylineAnchor | null {
     if (matched < 2) return null;
     prefix = prefix.slice(0, matched);
   }
-  return polylineMidpoint(prefix);
+  const length = polylineLength(prefix);
+  if (length < EPSILON) return null;
+  return { points: prefix, length, point: polylinePointAt(prefix, length / 2) };
 }
 
 function routeEntries(graph: StDagGraph, routes: ReadonlyMap<string, XYPosition[]>): RouteEntry[] {
@@ -159,11 +170,13 @@ function edgeSiteCandidates(
   entries: RouteEntry[],
   markerSize: number,
   allRoutes: ReadonlyMap<string, XYPosition[]>,
+  offset: number,
 ): StDagInsertionSite[] {
   const allSegments = Array.from(allRoutes, ([edgeId, points]) => ({
     edgeId,
     segments: toSegments(points),
   }));
+  const radius = markerSize / 2;
   const sites: StDagInsertionSite[] = [];
   for (const entry of entries) {
     const blockers = allSegments
@@ -174,9 +187,13 @@ function edgeSiteCandidates(
     const length = piece.end - piece.start;
     if (length + EPSILON < markerSize) continue;
     const middle = (piece.start + piece.end) / 2;
+    // 正值沿边流向；偏移后仍保证标记完整落在独占子段内
+    const flowDelta = piece.segment.positive ? offset : -offset;
+    const coordinate =
+      middle + clamp(flowDelta, piece.start + radius - middle, piece.end - radius - middle);
     const point = piece.segment.horizontal
-      ? { x: middle, y: piece.segment.fixed }
-      : { x: piece.segment.fixed, y: middle };
+      ? { x: coordinate, y: piece.segment.fixed }
+      : { x: piece.segment.fixed, y: coordinate };
     sites.push({ kind: "edge", edgeId: entry.edgeId, point });
   }
   return sites;
@@ -186,6 +203,7 @@ function nodePortCandidates(
   graph: StDagGraph,
   entries: RouteEntry[],
   markerSize: number,
+  offset: number,
 ): StDagInsertionSite[] {
   const edgeById = new Map(graph.edges.map((edge) => [getEdgeId(edge), edge]));
   const outgoing = new Map<string, RouteEntry[]>();
@@ -201,16 +219,18 @@ function nodePortCandidates(
     else incoming.set(edge.target, [entry]);
   }
 
+  const radius = markerSize / 2;
   const sites: StDagInsertionSite[] = [];
   for (const node of graph.nodes) {
     const outEntries = outgoing.get(node.id) ?? [];
     if (outEntries.length > 1) {
       const anchor = commonPrefixAnchor(outEntries.map((entry) => entry.points));
       if (anchor && anchor.length + EPSILON >= markerSize) {
+        const distance = clamp(anchor.length / 2 + offset, radius, anchor.length - radius);
         sites.push({
           kind: "node-out",
           nodeId: node.id,
-          point: anchor.point,
+          point: polylinePointAt(anchor.points, distance),
           edgeIds: outEntries.map((entry) => entry.edgeId),
         });
       }
@@ -219,16 +239,22 @@ function nodePortCandidates(
     if (inEntries.length > 1) {
       const anchor = commonPrefixAnchor(inEntries.map((entry) => [...entry.points].reverse()));
       if (anchor && anchor.length + EPSILON >= markerSize) {
+        // 反向折线从节点指向前驱，与边流向相反
+        const distance = clamp(anchor.length / 2 - offset, radius, anchor.length - radius);
         sites.push({
           kind: "node-in",
           nodeId: node.id,
-          point: anchor.point,
+          point: polylinePointAt(anchor.points, distance),
           edgeIds: inEntries.map((entry) => entry.edgeId),
         });
       }
     }
   }
   return sites;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
 }
 
 function resolveMarkerSize(value: number | undefined): number {
@@ -238,12 +264,17 @@ function resolveMarkerSize(value: number | undefined): number {
   return value;
 }
 
+function resolveOffset(value: number | undefined): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
 /**
  * 从认证布局快照计算可拖入新节点的目标位置。
  *
  * - 边目标位于该边独占子段（不与其他逻辑边共线重叠）的中点；
  * - 扇出/扇入端口位于该节点所有出道/入道公共干线的中点；
  * - 不满足独占/公共段或可用长度不足的目标不返回；
+ * - offset 正值沿边流向偏移，并限制在可用线段内；
  * - 目标中心间距小于 markerSize 时，按稳定顺序保留先出现的，省略其余。
  */
 export function getInsertionSites(
@@ -251,10 +282,11 @@ export function getInsertionSites(
   options: StDagInsertionSiteOptions = {},
 ): StDagInsertionSite[] {
   const markerSize = resolveMarkerSize(options.markerSize);
+  const offset = resolveOffset(options.offset);
   const entries = routeEntries(input.graph, input.edgeRoutes);
   const candidates = [
-    ...edgeSiteCandidates(entries, markerSize, input.edgeRoutes),
-    ...nodePortCandidates(input.graph, entries, markerSize),
+    ...edgeSiteCandidates(entries, markerSize, input.edgeRoutes, offset),
+    ...nodePortCandidates(input.graph, entries, markerSize, offset),
   ];
 
   const accepted: StDagInsertionSite[] = [];
@@ -267,4 +299,87 @@ export function getInsertionSites(
     if (!collides) accepted.push(site);
   }
   return accepted;
+}
+
+/** 目标稳定 key：边目标按 edgeId，端口目标按 kind + nodeId。 */
+export function getInsertionSiteKey(site: StDagInsertionSite): string {
+  return site.kind === "edge" ? `edge:${site.edgeId}` : `${site.kind}:${site.nodeId}`;
+}
+
+function sameGraph(first: StDagGraph, second: StDagGraph): boolean {
+  if (first.nodes.length !== second.nodes.length || first.edges.length !== second.edges.length) {
+    return false;
+  }
+  const nodeSignature = (graph: StDagGraph) =>
+    graph.nodes
+      .map((node) => node.id)
+      .sort()
+      .join("|");
+  if (nodeSignature(first) !== nodeSignature(second)) return false;
+  const edgeSignature = (graph: StDagGraph) =>
+    graph.edges
+      .map((edge) => `${edge.source}->${edge.target}`)
+      .sort()
+      .join("|");
+  return edgeSignature(first) === edgeSignature(second);
+}
+
+function moveOutcomeForTarget(
+  graph: StDagGraph,
+  nodeId: string,
+  site: StDagInsertionSite,
+): StDagEditOutcome {
+  if (site.kind === "edge") return moveNodeToEdge(graph.nodes, graph.edges, nodeId, site.edgeId);
+  if (site.kind === "node-out") {
+    return moveNodeAfterNode(graph.nodes, graph.edges, nodeId, site.nodeId);
+  }
+  return moveNodeBeforeNode(graph.nodes, graph.edges, nodeId, site.nodeId);
+}
+
+/**
+ * 从认证布局快照计算节点移动的可用目标。
+ *
+ * 与 getInsertionSites 同构，但额外：
+ * - 排除被移动节点自身的端口与相邻边的无效映射；
+ * - 相邻边没有节点端口时映射为“插到邻居前/后”；
+ * - 过滤会产生相同图或编辑事务预检失败的目标。
+ */
+export function getMoveTargets(
+  input: StDagInsertionSitesInput,
+  nodeId: string,
+  options: StDagInsertionSiteOptions = {},
+): StDagInsertionSite[] {
+  const { graph } = input;
+  if (!graph.nodes.some((node) => node.id === nodeId)) return [];
+  const sites = getInsertionSites(input, options);
+  const edgeById = new Map(graph.edges.map((edge) => [getEdgeId(edge), edge]));
+  const hasPort = (kind: "node-out" | "node-in", targetId: string) =>
+    sites.some((site) => site.kind === kind && site.nodeId === targetId);
+
+  const mapped = sites.flatMap((site): StDagInsertionSite[] => {
+    if (site.kind === "edge") {
+      const edge = edgeById.get(site.edgeId);
+      if (!edge) return [];
+      if (edge.source === nodeId) {
+        if (hasPort("node-in", edge.target)) return [];
+        return [
+          { kind: "node-in", nodeId: edge.target, edgeIds: [site.edgeId], point: site.point },
+        ];
+      }
+      if (edge.target === nodeId) {
+        if (hasPort("node-out", edge.source)) return [];
+        return [
+          { kind: "node-out", nodeId: edge.source, edgeIds: [site.edgeId], point: site.point },
+        ];
+      }
+      return [site];
+    }
+    if (site.nodeId === nodeId) return [];
+    return [site];
+  });
+
+  return mapped.filter((site) => {
+    const outcome = moveOutcomeForTarget(graph, nodeId, site);
+    return outcome.ok && !sameGraph(graph, { nodes: outcome.nodes, edges: outcome.edges });
+  });
 }

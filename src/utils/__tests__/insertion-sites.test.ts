@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { XYPosition } from "../../types/general.ts";
 import type { StDagDirection, StDagEdge, StDagGraph, StDagNode } from "../../types/st-dag.ts";
-import { getInsertionSites } from "../insertion-sites.ts";
+import { getInsertionSites, getMoveTargets } from "../insertion-sites.ts";
 import { stDagLayoutEngine } from "../layout/default.ts";
 
 function makeGraph(ids: string[], pairs: Array<[string, string]>): StDagGraph {
@@ -172,5 +172,219 @@ describe("getInsertionSites", () => {
     expect(getInsertionSites({ graph, edgeRoutes }, { markerSize: 8 })).toEqual([
       { kind: "edge", edgeId: "a->b", point: { x: 5, y: 0 } },
     ]);
+  });
+
+  it("offset 沿边流向偏移，并限制在可用线段内", () => {
+    const graph = makeGraph(["a", "b"], [["a", "b"]]);
+    const forward = new Map<string, XYPosition[]>([
+      [
+        "a->b",
+        [
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+        ],
+      ],
+    ]);
+    const backward = new Map<string, XYPosition[]>([
+      [
+        "a->b",
+        [
+          { x: 100, y: 0 },
+          { x: 0, y: 0 },
+        ],
+      ],
+    ]);
+
+    expect(getInsertionSites({ graph, edgeRoutes: forward }, { offset: 20 })).toEqual([
+      { kind: "edge", edgeId: "a->b", point: { x: 70, y: 0 } },
+    ]);
+    expect(getInsertionSites({ graph, edgeRoutes: forward }, { offset: 1000 })).toEqual([
+      { kind: "edge", edgeId: "a->b", point: { x: 88, y: 0 } },
+    ]);
+    expect(getInsertionSites({ graph, edgeRoutes: forward }, { offset: -1000 })).toEqual([
+      { kind: "edge", edgeId: "a->b", point: { x: 12, y: 0 } },
+    ]);
+    // 反向路由：正值仍沿实际流向（从 x=100 指向 x=0）偏移
+    expect(getInsertionSites({ graph, edgeRoutes: backward }, { offset: 20 })).toEqual([
+      { kind: "edge", edgeId: "a->b", point: { x: 30, y: 0 } },
+    ]);
+  });
+
+  it("端口目标同样支持 offset 并限制在公共干线内", () => {
+    const outGraph = makeGraph(
+      ["a", "b", "c"],
+      [
+        ["a", "b"],
+        ["a", "c"],
+      ],
+    );
+    const outRoutes = new Map<string, XYPosition[]>([
+      [
+        "a->b",
+        [
+          { x: 0, y: 20 },
+          { x: 100, y: 20 },
+          { x: 100, y: 0 },
+          { x: 200, y: 0 },
+        ],
+      ],
+      [
+        "a->c",
+        [
+          { x: 0, y: 20 },
+          { x: 100, y: 20 },
+          { x: 100, y: 40 },
+          { x: 200, y: 40 },
+        ],
+      ],
+    ]);
+    const outSites = getInsertionSites({ graph: outGraph, edgeRoutes: outRoutes }, { offset: 20 });
+    expect(outSites.find((site) => site.kind === "node-out")).toMatchObject({
+      kind: "node-out",
+      nodeId: "a",
+      point: { x: 70, y: 20 },
+    });
+    expect(
+      getInsertionSites({ graph: outGraph, edgeRoutes: outRoutes }, { offset: 1000 }).find(
+        (site) => site.kind === "node-out",
+      )?.point,
+    ).toEqual({ x: 88, y: 20 });
+
+    const inGraph = makeGraph(
+      ["b", "c", "d"],
+      [
+        ["b", "d"],
+        ["c", "d"],
+      ],
+    );
+    const inRoutes = new Map<string, XYPosition[]>([
+      [
+        "b->d",
+        [
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+          { x: 100, y: 20 },
+          { x: 200, y: 20 },
+        ],
+      ],
+      [
+        "c->d",
+        [
+          { x: 0, y: 40 },
+          { x: 100, y: 40 },
+          { x: 100, y: 20 },
+          { x: 200, y: 20 },
+        ],
+      ],
+    ]);
+    const inSites = getInsertionSites({ graph: inGraph, edgeRoutes: inRoutes }, { offset: 20 });
+    expect(inSites.find((site) => site.kind === "node-in")).toMatchObject({
+      kind: "node-in",
+      nodeId: "d",
+      point: { x: 170, y: 20 },
+    });
+  });
+});
+
+describe("getMoveTargets", () => {
+  const CHAIN = makeGraph(
+    ["s", "a", "b", "t"],
+    [
+      ["s", "a"],
+      ["a", "b"],
+      ["b", "t"],
+    ],
+  );
+  const CHAIN_ROUTES = new Map<string, XYPosition[]>([
+    [
+      "s->a",
+      [
+        { x: 100, y: 20 },
+        { x: 200, y: 20 },
+      ],
+    ],
+    [
+      "a->b",
+      [
+        { x: 300, y: 20 },
+        { x: 400, y: 20 },
+      ],
+    ],
+    [
+      "b->t",
+      [
+        { x: 500, y: 20 },
+        { x: 600, y: 20 },
+      ],
+    ],
+  ]);
+
+  it("排除相邻边原位目标与无效移动，只保留可改变图结构的目标", () => {
+    expect(getMoveTargets({ graph: CHAIN, edgeRoutes: CHAIN_ROUTES }, "a")).toEqual([
+      { kind: "edge", edgeId: "b->t", point: { x: 550, y: 20 } },
+    ]);
+    expect(getMoveTargets({ graph: CHAIN, edgeRoutes: CHAIN_ROUTES }, "missing")).toEqual([]);
+  });
+
+  it("相邻边没有节点端口时映射为插到邻居前/后", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "c", "t"],
+      [
+        ["s", "a"],
+        ["a", "b"],
+        ["b", "t"],
+        ["s", "c"],
+        ["c", "t"],
+      ],
+    );
+    // s->a 与 s->c 不共享公共前缀（没有 node-out 端口），s->a 的边目标应映射为“插到 s 后”
+    const routes = new Map<string, XYPosition[]>([
+      [
+        "s->a",
+        [
+          { x: 0, y: 20 },
+          { x: 100, y: 0 },
+          { x: 200, y: 0 },
+        ],
+      ],
+      [
+        "s->c",
+        [
+          { x: 0, y: 20 },
+          { x: 100, y: 40 },
+          { x: 200, y: 40 },
+        ],
+      ],
+      [
+        "a->b",
+        [
+          { x: 300, y: 0 },
+          { x: 400, y: 0 },
+        ],
+      ],
+      [
+        "b->t",
+        [
+          { x: 500, y: 0 },
+          { x: 600, y: 0 },
+        ],
+      ],
+      [
+        "c->t",
+        [
+          { x: 300, y: 40 },
+          { x: 600, y: 40 },
+        ],
+      ],
+    ]);
+    const sites = getMoveTargets({ graph, edgeRoutes: routes }, "a");
+    expect(sites.find((site) => site.kind === "edge" && site.edgeId === "s->a")).toBeFalsy();
+    expect(sites.find((site) => site.kind === "node-out" && site.nodeId === "s")).toMatchObject({
+      kind: "node-out",
+      nodeId: "s",
+      edgeIds: ["s->a"],
+      point: { x: 150, y: 0 },
+    });
+    expect(sites.some((site) => site.kind === "edge" && site.edgeId === "b->t")).toBe(true);
   });
 });

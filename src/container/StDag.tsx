@@ -42,6 +42,8 @@ import {
   insertNodeAfterNode as insertNodeAfterNodeEdit,
   insertNodeBeforeNode as insertNodeBeforeNodeEdit,
   insertNodeOnEdge as insertNodeOnEdgeEdit,
+  moveNodeAfterNode as moveNodeAfterNodeEdit,
+  moveNodeBeforeNode as moveNodeBeforeNodeEdit,
   moveNodeToEdge as moveNodeToEdgeEdit,
 } from "../utils/editing.ts";
 
@@ -150,6 +152,7 @@ function StDagInner({
   maxZoom = DEFAULT_MAX_ZOOM,
   fitView: fitViewOnInit = false,
   deletable = false,
+  movable = false,
   children,
   style,
   className,
@@ -202,6 +205,7 @@ function StDagInner({
 
   const onInvalidRef = useLatestRef(onInvalid);
   const deletableRef = useLatestRef(deletable);
+  const movableRef = useLatestRef(movable);
   const onLayoutStatusRef = useLatestRef(onLayoutStatus);
   const onSelectionChangeRef = useLatestRef(onSelectionChange);
   const onGraphChangeRef = useLatestRef(onGraphChange);
@@ -255,6 +259,10 @@ function StDagInner({
     const last = lastInvalidRef.current;
     if (last && last.graph === graph && last.signature === signature) return;
     lastInvalidRef.current = { graph, signature };
+    const detail = validation.violations
+      .map((violation) => `- [${violation.code}] ${violation.message}`)
+      .join("\n");
+    console.error(`[st-dag] 图校验未通过，无法渲染：\n${detail}`, validation);
     onInvalidRef.current?.(validation);
   }, [graph, onInvalidRef, validation]);
 
@@ -691,7 +699,88 @@ function StDagInner({
       },
       moveNodeToEdge: (nodeId, edgeId) => {
         const current = graphRef.current;
+        const node = current.nodes.find((item) => item.id === nodeId);
+        if (!node)
+          return Promise.resolve({
+            ok: false as const,
+            code: "node-not-found" as const,
+            reason: `找不到节点 "${nodeId}"`,
+          });
+        const structure =
+          collectNodeStructures(current).get(nodeId) ?? createNodeStructureFallback(node);
+        const movableOption = movableRef.current;
+        const policy = typeof movableOption === "function" ? movableOption : undefined;
+        const blocked =
+          node.interactive === false ||
+          node.type === "junction" ||
+          structure.isSource ||
+          structure.isTarget ||
+          (policy ? !policy(node, structure) : false);
+        if (blocked)
+          return Promise.resolve({
+            ok: false as const,
+            code: "unmovable-node" as const,
+            reason: `节点 "${nodeId}" 不允许移动`,
+          });
         return performEdit(moveNodeToEdgeEdit(current.nodes, current.edges, nodeId, edgeId));
+      },
+      moveNodeAfterNode: (nodeId, targetNodeId) => {
+        const current = graphRef.current;
+        const node = current.nodes.find((item) => item.id === nodeId);
+        if (!node)
+          return Promise.resolve({
+            ok: false as const,
+            code: "node-not-found" as const,
+            reason: `找不到节点 "${nodeId}"`,
+          });
+        const structure =
+          collectNodeStructures(current).get(nodeId) ?? createNodeStructureFallback(node);
+        const movableOption = movableRef.current;
+        const policy = typeof movableOption === "function" ? movableOption : undefined;
+        const blocked =
+          node.interactive === false ||
+          node.type === "junction" ||
+          structure.isSource ||
+          structure.isTarget ||
+          (policy ? !policy(node, structure) : false);
+        if (blocked)
+          return Promise.resolve({
+            ok: false as const,
+            code: "unmovable-node" as const,
+            reason: `节点 "${nodeId}" 不允许移动`,
+          });
+        return performEdit(
+          moveNodeAfterNodeEdit(current.nodes, current.edges, nodeId, targetNodeId),
+        );
+      },
+      moveNodeBeforeNode: (nodeId, targetNodeId) => {
+        const current = graphRef.current;
+        const node = current.nodes.find((item) => item.id === nodeId);
+        if (!node)
+          return Promise.resolve({
+            ok: false as const,
+            code: "node-not-found" as const,
+            reason: `找不到节点 "${nodeId}"`,
+          });
+        const structure =
+          collectNodeStructures(current).get(nodeId) ?? createNodeStructureFallback(node);
+        const movableOption = movableRef.current;
+        const policy = typeof movableOption === "function" ? movableOption : undefined;
+        const blocked =
+          node.interactive === false ||
+          node.type === "junction" ||
+          structure.isSource ||
+          structure.isTarget ||
+          (policy ? !policy(node, structure) : false);
+        if (blocked)
+          return Promise.resolve({
+            ok: false as const,
+            code: "unmovable-node" as const,
+            reason: `节点 "${nodeId}" 不允许移动`,
+          });
+        return performEdit(
+          moveNodeBeforeNodeEdit(current.nodes, current.edges, nodeId, targetNodeId),
+        );
       },
       deleteNodes: async (nodeIds) => {
         if (nodeIds.length === 0) return { ok: true, graph: graphRef.current };
@@ -832,6 +921,7 @@ function StDagInner({
                 onSelect={handleSelectNode}
                 onMeasure={handleMeasure}
                 deletable={deletable}
+                movable={movable}
                 structures={nodeStructures}
                 onDeleteNode={(id) => handle.deleteNodes([id])}
               />

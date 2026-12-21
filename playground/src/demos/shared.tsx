@@ -215,7 +215,9 @@ export const PORTAL_GRAPH = graph(
 /** 复杂串并联结构：三路并行，其中一路组内串行 */
 export const COMPLEX_NODES: StDagNode[] = [
   sourceNode("Start", "开始"),
-  defaultNode("A", "准备"),
+  defaultNode("A-1", "准备 1"),
+  defaultNode("A-2", "准备 2"),
+  { id: "j", type: "junction", data: {}, width: 1, height: 1, interactive: false },
   defaultNode("B1", "分支 1"),
   defaultNode("B2-1", "分支 2-1"),
   defaultNode("B2-2", "分支 2-2"),
@@ -225,11 +227,14 @@ export const COMPLEX_NODES: StDagNode[] = [
 ];
 
 export const COMPLEX_GRAPH = graph(COMPLEX_NODES, [
-  edge("Start", "A"),
-  edge("A", "B1"),
-  edge("A", "B2-1"),
+  edge("Start", "A-1"),
+  edge("Start", "A-2"),
+  edge("A-1", "j"),
+  edge("A-2", "j"),
+  edge("j", "B1"),
+  edge("j", "B2-1"),
+  edge("j", "B3"),
   edge("B2-1", "B2-2"),
-  edge("A", "B3"),
   edge("B1", "C"),
   edge("B2-2", "C"),
   edge("B3", "C"),
