@@ -28,6 +28,7 @@ jobs:
           node-version: "24"
           cache: true
 
+      - run: vp install --frozen-lockfile
       - run: vp run playground#build
 
       - uses: actions/configure-pages@v6

@@ -1,16 +1,16 @@
 {
   "name": "st-dag",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "A React orthogonal canvas for single-source single-sink series-parallel stDAGs.",
-  "homepage": "https://github.com/author/st-dag#readme",
+  "homepage": "https://github.com/susususutie/st-dag#readme",
   "bugs": {
-    "url": "https://github.com/author/st-dag/issues"
+    "url": "https://github.com/susususutie/st-dag/issues"
   },
   "license": "MIT",
   "author": "Author Name <author.name@mail.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/author/st-dag.git"
+    "url": "git+https://github.com/susususutie/st-dag.git"
   },
   "files": [
     "dist"
