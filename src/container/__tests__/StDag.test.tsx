@@ -272,11 +272,10 @@ describe("StDag 校验与错误态", () => {
     expect(container.querySelector('[data-node-id="s"]')).toBeTruthy();
   });
 
-  it("非平面图上报 onInvalid 且不执行布局", async () => {
+  it("非平面图不执行布局且不渲染图内容", async () => {
     const engine = makeEngine();
-    const onInvalid = vi.fn();
     const nonPlanar: PlanarityChecker = { test: () => ({ planar: false }) };
-    render(
+    const { container } = render(
       <StDag
         nodes={nodes}
         edges={edges}
@@ -284,20 +283,20 @@ describe("StDag 校验与错误态", () => {
         planarity={nonPlanar}
         width={800}
         height={400}
-        onInvalid={onInvalid}
       />,
     );
 
-    const error = await screen.findByTestId("st-error");
-    expect(error.textContent).toContain("底层无向图不可平面");
-    expect(onInvalid).toHaveBeenCalled();
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(engine).not.toHaveBeenCalled();
+    expect(container.querySelector("[data-edge-id]")).toBeNull();
+    expect(container.querySelector(".st__error")).toBeNull();
   });
 
   it("多源图在结构校验阶段被拒绝", async () => {
     const engine = makeEngine();
-    const onInvalid = vi.fn();
-    render(
+    const { container } = render(
       <StDag
         nodes={[
           { id: "a", width: 100, height: 40 },
@@ -308,55 +307,17 @@ describe("StDag 校验与错误态", () => {
         planarity={alwaysPlanar}
         width={800}
         height={400}
-        onInvalid={onInvalid}
       />,
     );
 
-    const error = await screen.findByTestId("st-error");
-    expect(error.textContent).toContain("存在多个源节点");
-    expect(onInvalid).toHaveBeenCalled();
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(engine).not.toHaveBeenCalled();
+    expect(container.querySelector("[data-edge-id]")).toBeNull();
   });
 
-  it("校验失败时在控制台输出违规明细，同一非法图只输出一次", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const engine = makeEngine();
-      const nonPlanar: PlanarityChecker = { test: () => ({ planar: false }) };
-      const { rerender } = render(
-        <StDag
-          nodes={nodes}
-          edges={edges}
-          layoutEngine={engine}
-          planarity={nonPlanar}
-          width={800}
-          height={400}
-        />,
-      );
-
-      await screen.findByTestId("st-error");
-      expect(errorSpy).toHaveBeenCalledTimes(1);
-      expect(errorSpy.mock.calls[0][0]).toContain("[st] 图校验未通过，无法渲染");
-      expect(errorSpy.mock.calls[0][0]).toContain("non-planar");
-      expect(errorSpy.mock.calls[0][0]).toContain("底层无向图不可平面");
-
-      rerender(
-        <StDag
-          nodes={nodes}
-          edges={edges}
-          layoutEngine={engine}
-          planarity={nonPlanar}
-          width={800}
-          height={400}
-        />,
-      );
-      expect(errorSpy).toHaveBeenCalledTimes(1);
-    } finally {
-      errorSpy.mockRestore();
-    }
-  });
-
-  it("未认证布局渲染错误态并上报状态", async () => {
+  it("未认证布局不渲染错误态但上报状态", async () => {
     const engine = makeEngine({ certified: false, reason: "路由存在交叉" });
     const onLayoutStatus = vi.fn();
     const { container } = render(
@@ -371,20 +332,19 @@ describe("StDag 校验与错误态", () => {
       />,
     );
 
-    const error = await screen.findByTestId("st-layout-error");
-    expect(error.textContent).toContain("路由存在交叉");
-    expect(container.querySelector("[data-edge-id]")).toBeNull();
     await waitFor(() =>
       expect(onLayoutStatus).toHaveBeenCalledWith({ certified: false, reason: "路由存在交叉" }),
     );
+    expect(container.querySelector("[data-edge-id]")).toBeNull();
+    expect(container.querySelector(".st__error")).toBeNull();
   });
 
-  it("布局引擎抛错时渲染错误态并上报状态", async () => {
+  it("布局引擎抛错时不渲染错误态但上报状态", async () => {
     const engine = vi.fn(() => {
       throw new Error("boom");
     });
     const onLayoutStatus = vi.fn();
-    render(
+    const { container } = render(
       <StDag
         nodes={nodes}
         edges={edges}
@@ -396,11 +356,10 @@ describe("StDag 校验与错误态", () => {
       />,
     );
 
-    const error = await screen.findByTestId("st-layout-error");
-    expect(error.textContent).toContain("boom");
     await waitFor(() =>
       expect(onLayoutStatus).toHaveBeenCalledWith(expect.objectContaining({ certified: false })),
     );
+    expect(container.querySelector(".st__error")).toBeNull();
   });
 });
 

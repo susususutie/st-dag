@@ -8,7 +8,6 @@ import CustomNodesDemo from "./demos/CustomNodesDemo.tsx";
 import DeletionDemo from "./demos/DeletionDemo.tsx";
 import EditingDemo from "./demos/EditingDemo.tsx";
 import MoveDemo from "./demos/MoveDemo.tsx";
-import ValidationDemo from "./demos/ValidationDemo.tsx";
 import BackgroundDemo from "./demos/BackgroundDemo.tsx";
 import ControlsDemo from "./demos/ControlsDemo.tsx";
 import MiniMapDemo from "./demos/MiniMapDemo.tsx";
@@ -51,10 +50,6 @@ const SCENES: Array<{ group: string; items: Scene[] }> = [
       { key: "viewport-portal", label: "ViewportPortal 视口层", render: <ViewportPortalDemo /> },
       { key: "overlay-portal", label: "OverlayPortal 覆盖层", render: <OverlayPortalDemo /> },
     ],
-  },
-  {
-    group: "校验",
-    items: [{ key: "invalid", label: "非法图诊断", render: <ValidationDemo /> }],
   },
   {
     group: "附加组件",

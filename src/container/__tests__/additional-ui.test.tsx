@@ -127,9 +127,21 @@ describe("StDag 附加组件集成", () => {
 
   it("未认证布局下 getLayoutSnapshot 返回 null", async () => {
     const ref = createRef<StDagHandle>();
-    render(canvas(ref, { certified: false, reason: "路由存在交叉" }));
+    const onLayoutStatus = vi.fn();
+    render(
+      <StDag
+        ref={ref}
+        nodes={nodes}
+        edges={edges}
+        layoutEngine={makeEngine({ certified: false, reason: "路由存在交叉" })}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        onLayoutStatus={onLayoutStatus}
+      />,
+    );
 
-    await screen.findByTestId("st-layout-error");
+    await waitFor(() => expect(onLayoutStatus).toHaveBeenCalled());
     expect(ref.current?.getLayoutSnapshot()).toBeNull();
   });
 });

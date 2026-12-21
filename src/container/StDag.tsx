@@ -10,7 +10,6 @@ import {
 } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import StDagProvider from "../components/StDagProvider.tsx";
-import ValidationErrorCard from "../components/ValidationErrorCard.tsx";
 import EdgeRenderer from "./EdgeRenderer.tsx";
 import NodeRenderer from "./NodeRenderer.tsx";
 import { StDagContext, type StDagContextValue } from "../contexts/StDagContext.tsx";
@@ -166,7 +165,6 @@ function StDagInner({
   id,
   style,
   className,
-  onInvalid,
   onLayoutStatus,
   onSelectionChange,
   onGraphChange,
@@ -214,7 +212,6 @@ function StDagInner({
 
   const nodeStructures = useMemo(() => collectNodeStructures(graph), [graph]);
 
-  const onInvalidRef = useLatestRef(onInvalid);
   const deletableRef = useLatestRef(deletable);
   const movableRef = useLatestRef(movable);
   const onLayoutStatusRef = useLatestRef(onLayoutStatus);
@@ -256,26 +253,6 @@ function StDagInner({
     () => validateStDag(graph, { planarity: checker }),
     [checker, graph],
   );
-
-  // 同一个图与同一组诊断只通知一次，避免父级内联回调/检查器导致重复上报。
-  const lastInvalidRef = useRef<{ graph: StDagGraph; signature: string } | null>(null);
-  useEffect(() => {
-    if (validation.ok) {
-      lastInvalidRef.current = null;
-      return;
-    }
-    const signature = validation.violations
-      .map((violation) => `${violation.code}:${violation.message}`)
-      .join("|");
-    const last = lastInvalidRef.current;
-    if (last && last.graph === graph && last.signature === signature) return;
-    lastInvalidRef.current = { graph, signature };
-    const detail = validation.violations
-      .map((violation) => `- [${violation.code}] ${violation.message}`)
-      .join("\n");
-    console.error(`[st] 图校验未通过，无法渲染：\n${detail}`, validation);
-    onInvalidRef.current?.(validation);
-  }, [graph, onInvalidRef, validation]);
 
   const layoutDimensions = useMemo(
     () => resolveDimensions(graph.nodes, dimensions),
@@ -588,7 +565,6 @@ function StDagInner({
       const candidate: StDagGraph = { nodes: outcome.nodes, edges: outcome.edges };
       const candidateValidation = validateStDag(candidate, { planarity: checker });
       if (!candidateValidation.ok) {
-        onInvalidRef.current?.(candidateValidation);
         return {
           ok: false,
           code: "invalid-graph",
@@ -668,7 +644,6 @@ function StDagInner({
       justify,
       nodeGap,
       onGraphChangeRef,
-      onInvalidRef,
       onLayoutStatusRef,
       optionsKey,
       rankGap,
@@ -906,9 +881,7 @@ function StDagInner({
         onPointerCancel={handlePointerEnd}
         onClick={clearSelection}
       >
-        {!validation.ok ? (
-          <ValidationErrorCard validation={validation} />
-        ) : (
+        {validation.ok && (
           <>
             <div
               className="st__viewport"
@@ -938,12 +911,6 @@ function StDagInner({
               />
               <div className="st__viewport-portal" data-st-viewport-portal />
             </div>
-            {layoutError && (
-              <div className="st__error" role="alert" data-testid="st-layout-error">
-                <div className="st__error-title">布局未通过认证</div>
-                <p>{layoutError.reason ?? "布局引擎未提供原因"}</p>
-              </div>
-            )}
             {!certifiedLayout && !layoutError && pending && (
               <div className="st__status" role="status" data-testid="st-pending">
                 正在布局…

@@ -142,7 +142,6 @@ export interface StDagProps {
   id?: string;
   style?: CSSProperties;
   className?: string;
-  onInvalid?: (validation: StDagValidation) => void;
   onLayoutStatus?: (status: StDagLayoutStatus) => void;
   onSelectionChange?: (nodeId: string | null) => void;
   onGraphChange?: (graph: StDagGraph) => void;

@@ -48,9 +48,6 @@
   --st-drop-target-shadow: 0 1px 4px rgb(37 99 235 / 25%);
   --st-drop-target-z-index: 2;
 
-  --st-error-background: #fef2f2;
-  --st-error-border: #fecaca;
-  --st-error-color: #991b1b;
   --st-status-background: #eff6ff;
   --st-status-border: #bfdbfe;
   --st-status-color: #1d4ed8;
@@ -169,7 +166,6 @@
   cursor: pointer;
 }
 
-.st__error,
 .st__status {
   position: absolute;
   top: 16px;
@@ -178,37 +174,11 @@
   max-width: min(480px, calc(100% - 32px));
   padding: 10px 12px;
   border-radius: 6px;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.st__error {
-  border: 1px solid var(--st-error-border);
-  background: var(--st-error-background);
-  color: var(--st-error-color);
-}
-
-.st__status {
   border: 1px solid var(--st-status-border);
   background: var(--st-status-background);
   color: var(--st-status-color);
-}
-
-.st__error-title {
-  font-weight: 600;
-}
-
-.st__error ul {
-  margin: 8px 0 0;
-  padding-left: 18px;
-}
-
-.st__error p {
-  margin: 8px 0 0;
-}
-
-.st__error code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 /* ---------- 内置节点 ---------- */
