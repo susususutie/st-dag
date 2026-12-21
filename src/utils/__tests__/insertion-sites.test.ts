@@ -284,6 +284,80 @@ describe("getInsertionSites", () => {
       point: { x: 170, y: 20 },
     });
   });
+
+  it("分叉边目标落在主轴进入段，而非垂直总线", () => {
+    const graph = makeGraph(
+      ["a", "b", "c", "d"],
+      [
+        ["a", "b"],
+        ["a", "c"],
+        ["a", "d"],
+      ],
+    );
+    const siteOf = (edgeRoutes: Map<string, XYPosition[]>, edgeId: string) =>
+      getInsertionSites({ graph, edgeRoutes }).find(
+        (site) => site.kind === "edge" && site.edgeId === edgeId,
+      )?.point;
+
+    // LR：主轴水平，总线垂直；垂直独占段（122）长于水平进入段（100）
+    const lrRoutes: XYPosition[][] = [
+      [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: -122 },
+        { x: 200, y: -122 },
+      ],
+      [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 0 },
+        { x: 200, y: 0 },
+      ],
+      [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 122 },
+        { x: 200, y: 122 },
+      ],
+    ];
+    const lr = new Map([
+      ["a->b", lrRoutes[0]],
+      ["a->c", lrRoutes[1]],
+      ["a->d", lrRoutes[2]],
+    ]);
+    expect(siteOf(lr, "a->b")).toEqual({ x: 150, y: -122 });
+    expect(siteOf(lr, "a->d")).toEqual({ x: 150, y: 122 });
+
+    // TB：主轴垂直，总线水平；偏好随主轴翻转
+    const tb = new Map([
+      [
+        "a->b",
+        [
+          { x: 0, y: 0 },
+          { x: -122, y: 0 },
+          { x: -122, y: 60 },
+        ],
+      ],
+      [
+        "a->c",
+        [
+          { x: 0, y: 0 },
+          { x: 0, y: 0 },
+          { x: 0, y: 60 },
+        ],
+      ],
+      [
+        "a->d",
+        [
+          { x: 0, y: 0 },
+          { x: 122, y: 0 },
+          { x: 122, y: 60 },
+        ],
+      ],
+    ]);
+    expect(siteOf(tb, "a->b")).toEqual({ x: -122, y: 30 });
+    expect(siteOf(tb, "a->d")).toEqual({ x: 122, y: 30 });
+  });
 });
 
 describe("getMoveTargets", () => {

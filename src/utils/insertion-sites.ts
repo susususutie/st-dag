@@ -53,11 +53,23 @@ function toSegments(points: XYPosition[]): Segment[] {
   return segments;
 }
 
-/** 找出只属于该边的子段中长度最长的一段；无独占子段时返回 null。 */
+/**
+ * 找出只属于该边的子段中长度最长的一段；无独占子段时返回 null。
+ * preferredHorizontal 用于优先落在布局主轴方向的子段上：分叉/汇合的总线垂直于主轴，
+ * 不承载目标标记。
+ */
 function longestExclusivePiece(
   segments: Segment[],
   blockers: Segment[],
+  preferredHorizontal?: boolean,
 ): { segment: Segment; start: number; end: number } | null {
+  if (preferredHorizontal !== undefined) {
+    const preferred = longestExclusivePiece(
+      segments.filter((segment) => segment.horizontal === preferredHorizontal),
+      blockers,
+    );
+    if (preferred) return preferred;
+  }
   let best: { segment: Segment; start: number; end: number } | null = null;
   for (const segment of segments) {
     let remaining: Array<[number, number]> = [[segment.start, segment.end]];
@@ -182,10 +194,16 @@ function edgeSiteCandidates(
     const blockers = allSegments
       .filter((item) => item.edgeId !== entry.edgeId)
       .flatMap((item) => item.segments);
-    const piece = longestExclusivePiece(entry.segments, blockers);
+    // 进入目标节点的末段沿布局主轴；优先在此落点，短于标记直径时才退到最长独占子段
+    const approach = entry.segments[entry.segments.length - 1];
+    const pick = (preferredHorizontal?: boolean) => {
+      const candidate = longestExclusivePiece(entry.segments, blockers, preferredHorizontal);
+      return candidate && candidate.end - candidate.start + EPSILON >= markerSize
+        ? candidate
+        : null;
+    };
+    const piece = pick(approach?.horizontal) ?? pick();
     if (!piece) continue;
-    const length = piece.end - piece.start;
-    if (length + EPSILON < markerSize) continue;
     const middle = (piece.start + piece.end) / 2;
     // 正值沿边流向；偏移后仍保证标记完整落在独占子段内
     const flowDelta = piece.segment.positive ? offset : -offset;
