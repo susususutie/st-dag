@@ -144,15 +144,14 @@ export function insertNodeBeforeNode(
 }
 
 const JUNCTION_NODE_PREFIX = "__st_dag_junction_";
-const JUNCTION_NODE_SIZE = 1;
 
 function createJunctionNode(id: string): StDagNode {
   return {
     id,
     type: "junction",
     data: {},
-    width: JUNCTION_NODE_SIZE,
-    height: JUNCTION_NODE_SIZE,
+    width: 0,
+    height: 0,
     interactive: false,
   };
 }

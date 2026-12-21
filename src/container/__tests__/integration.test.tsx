@@ -79,7 +79,7 @@ describe("StDag 真实引擎集成", () => {
     });
     expect(result?.ok).toBe(true);
     const junction = ref.current?.getGraph().nodes.find((node) => node.type === "junction");
-    expect(junction).toMatchObject({ interactive: false, width: 1, height: 1 });
+    expect(junction).toMatchObject({ interactive: false, width: 0, height: 0 });
     await waitFor(
       () => expect(container.querySelector(`[data-node-id="${junction?.id}"]`)).toBeTruthy(),
       { timeout: 5000 },

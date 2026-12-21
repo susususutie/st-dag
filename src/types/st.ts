@@ -16,6 +16,11 @@ export interface StDagNode<T = Record<string, unknown>> {
   data?: T;
   width?: number;
   height?: number;
+  /** 显式尺寸的初始值；优先级低于 measured/width/height，用于挂载前预留布局尺寸 */
+  initialWidth?: number;
+  initialHeight?: number;
+  /** DOM 测量结果；作为布局尺寸的最高优先级来源 */
+  measured?: { width?: number; height?: number };
   /** 默认 true；为 false 时不参与点击选中、拖拽与程序化选择，可用于不可见连接点 */
   interactive?: boolean;
   /** 拖拽源，默认 "handle"；仅 movable 开启且策略允许时生效 */

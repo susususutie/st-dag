@@ -210,8 +210,8 @@ describe("deleteNodes", () => {
     const junction = outcome.nodes.find((node) => node.id === "__st_dag_junction_1");
     expect(junction).toMatchObject({
       type: "junction",
-      width: 1,
-      height: 1,
+      width: 0,
+      height: 0,
       interactive: false,
     });
     expect(outcome.nodes.some((node) => node.id === "x")).toBe(false);

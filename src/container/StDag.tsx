@@ -104,13 +104,22 @@ function sameDimensions(
   return true;
 }
 
-function configuredDimensions(node: StDagNode): StDagDimensions | undefined {
-  const { width, height } = node;
-  if (typeof width !== "number" || typeof height !== "number") return undefined;
-  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    return undefined;
-  }
+function isFiniteDimension(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function readDimensions(width: unknown, height: unknown): StDagDimensions | undefined {
+  if (!isFiniteDimension(width) || !isFiniteDimension(height)) return undefined;
   return { width, height };
+}
+
+// 参考 xyflow：尺寸是否“已知”看定义而非 > 0；0 是合法尺寸，但 DOM 测量仍只采纳正数。
+function configuredDimensions(node: StDagNode): StDagDimensions | undefined {
+  return (
+    readDimensions(node.measured?.width, node.measured?.height) ??
+    readDimensions(node.width, node.height) ??
+    readDimensions(node.initialWidth, node.initialHeight)
+  );
 }
 
 function resolveDimensions(
