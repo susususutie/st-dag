@@ -87,16 +87,34 @@ function StepNode({
         >
           <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
             <path
-              d="M4 4l8 8M12 4l-8 8"
+              d="M2.8 4.3h10.4M6.3 4.3V3h3.4v1.3M5 4.3v8.2a1.2 1.2 0 0 0 1.2 1.2h3.6a1.2 1.2 0 0 0 1.2-1.2V4.3M7 6.8v4M9 6.8v4"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.5"
+              strokeWidth="1.4"
               strokeLinecap="round"
+              strokeLinejoin="round"
             />
           </svg>
         </button>
       )}
     </>
+  );
+}
+
+/** 拖动目标标记：圆环 + 中心点 + 四向短刻度；拖动悬停时中心点放大 */
+function DropTargetIcon({ active }: { active: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <circle cx="8" cy="8" r="5.4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="8" cy="8" r={active ? 2.1 : 1.5} fill="currentColor" />
+      <path
+        d="M8 1.6v2M8 12.4v2M1.6 8h2M12.4 8h2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
 
@@ -220,9 +238,17 @@ export default function OrchestrationDemo() {
           ["--st-edge-stroke-hover" as string]: "#eaeaea",
           ["--st-edge-stroke-width" as string]: "2",
           ["--st-edge-stroke-width-hover" as string]: "2",
+          ["--st-drop-target-border" as string]: "#49b9ad",
+          ["--st-drop-target-color" as string]: "#49b9ad",
+          ["--st-drop-target-active-background" as string]: "#49b9ad",
+          ["--st-drop-target-shadow" as string]: "0 1px 4px rgb(73 185 173 / 35%)",
+          ["--st-drop-target-icon-size" as string]: "18px",
         }}
       >
-        <NodeDropTargets />
+        <NodeDropTargets
+          markerSize={30}
+          renderPlus={(_, { active }) => <DropTargetIcon active={active} />}
+        />
         <Background variant="dots" gap={20} size={1} />
         <Controls />
         <MiniMap />

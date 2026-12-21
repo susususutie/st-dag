@@ -345,12 +345,15 @@ body {
 }
 
 .demo-step-drag .st__node-drag-handle {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border: 1px solid #1677ff;
   border-radius: 50%;
   background: #fff;
   color: #1677ff;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
 .demo-step-drag .st__node-drag-handle:hover {
@@ -359,8 +362,8 @@ body {
 }
 
 .demo-step-drag .st__node-drag-handle svg {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
 }
 
 .demo-step-delete {
@@ -371,8 +374,8 @@ body {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: 1px solid red;
   border-radius: 50%;
@@ -381,6 +384,9 @@ body {
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
 .st__node--step:hover .demo-step-delete,
@@ -391,10 +397,15 @@ body {
   pointer-events: auto;
 }
 
+.demo-step-delete:hover {
+  background: red;
+  color: #fff;
+}
+
 .demo-step-delete svg {
   display: block;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
 }
 
 .st__node--start:focus,
