@@ -5,9 +5,13 @@ import {
   insertNodeAfterNode,
   insertNodeBeforeNode,
   insertNodeOnEdge,
+  insertNodeParallelToNode,
+  insertParallelBranch,
   moveNodeAfterNode,
   moveNodeBeforeNode,
   moveNodeToEdge,
+  moveNodeToParallelAnchor,
+  moveNodeToParallelBranch,
 } from "../editing.ts";
 import type { StDagEditOutcome } from "../../types/canvas.ts";
 
@@ -666,5 +670,181 @@ describe("moveNodeAfterNode / moveNodeBeforeNode", () => {
     expect(expectFailure(moveNodeBeforeNode(graph.nodes, graph.edges, "x", "x")).code).toBe(
       "incident-edge",
     );
+  });
+});
+
+describe("insertParallelBranch", () => {
+  it("串行节点可新增并行为一组并行分支", () => {
+    const graph = makeGraph(
+      ["s", "a", "t"],
+      [
+        ["s", "a"],
+        ["a", "t"],
+      ],
+    );
+    const outcome = insertParallelBranch(graph.nodes, graph.edges, "s", "t", { id: "b" });
+    if (!outcome.ok) throw new Error(outcome.message);
+    expect(outcome.nodes.map((n) => n.id)).toEqual(["s", "a", "t", "b"]);
+    expect(edgePairs(outcome.edges)).toEqual(["a->t", "b->t", "s->a", "s->b"]);
+  });
+
+  it("已有并行组可新增一条分支", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "c", "t"],
+      [
+        ["s", "a"],
+        ["s", "b"],
+        ["s", "c"],
+        ["a", "t"],
+        ["b", "t"],
+        ["c", "t"],
+      ],
+    );
+    const outcome = insertParallelBranch(graph.nodes, graph.edges, "s", "t", { id: "d" });
+    if (!outcome.ok) throw new Error(outcome.message);
+    expect(edgePairs(outcome.edges)).toEqual([
+      "a->t",
+      "b->t",
+      "c->t",
+      "d->t",
+      "s->a",
+      "s->b",
+      "s->c",
+      "s->d",
+    ]);
+  });
+
+  it("拒绝重复节点、缺失端点和自环", () => {
+    const graph = makeGraph(
+      ["s", "a", "t"],
+      [
+        ["s", "a"],
+        ["a", "t"],
+      ],
+    );
+    expect(
+      expectFailure(insertParallelBranch(graph.nodes, graph.edges, "s", "t", { id: "a" })).code,
+    ).toBe("duplicate-node-id");
+    expect(
+      expectFailure(insertParallelBranch(graph.nodes, graph.edges, "x", "t", { id: "b" })).code,
+    ).toBe("node-not-found");
+    expect(
+      expectFailure(insertParallelBranch(graph.nodes, graph.edges, "s", "s", { id: "b" })).code,
+    ).toBe("self-loop");
+  });
+});
+
+describe("moveNodeToParallelBranch", () => {
+  it("移动节点到并行组成为新分支", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "t", "x"],
+      [
+        ["s", "a"],
+        ["s", "b"],
+        ["a", "t"],
+        ["b", "t"],
+        ["t", "x"],
+      ],
+    );
+    // 把 x 移到 a/b 所在并行组，成为新分支
+    const outcome = moveNodeToParallelBranch(graph.nodes, graph.edges, "x", "s", "t");
+    if (!outcome.ok) throw new Error(outcome.message);
+    expect(edgePairs(outcome.edges)).toEqual(["a->t", "b->t", "s->a", "s->b", "s->x", "x->t"]);
+  });
+});
+
+describe("insertNodeParallelToNode", () => {
+  it("1入1出串行节点可直接并行化", () => {
+    const graph = makeGraph(
+      ["s", "a", "t"],
+      [
+        ["s", "a"],
+        ["a", "t"],
+      ],
+    );
+    const outcome = insertNodeParallelToNode(graph.nodes, graph.edges, "a", { id: "b" });
+    if (!outcome.ok) throw new Error(outcome.message);
+    expect(edgePairs(outcome.edges)).toEqual(["a->t", "b->t", "s->a", "s->b"]);
+  });
+
+  it("1入多出节点并行化时自动插入 junction 形成相邻并行组", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "c", "t"],
+      [
+        ["s", "a"],
+        ["a", "b"],
+        ["a", "c"],
+        ["b", "t"],
+        ["c", "t"],
+      ],
+    );
+    const outcome = insertNodeParallelToNode(graph.nodes, graph.edges, "a", { id: "x" });
+    if (!outcome.ok) throw new Error(outcome.message);
+    const junction = outcome.nodes.find((n) => n.type === "junction");
+    expect(junction).toBeTruthy();
+    // s -> [[a],[x]] -> j -> [[b],[c]] -> t
+    expect(edgePairs(outcome.edges)).toEqual(
+      [
+        "a->" + junction!.id,
+        "b->t",
+        "c->t",
+        "s->a",
+        "s->x",
+        "x->" + junction!.id,
+        junction!.id + "->b",
+        junction!.id + "->c",
+      ].sort(),
+    );
+  });
+
+  it("多入1出节点并行化时自动插入 junction 形成相邻并行组", () => {
+    const graph = makeGraph(
+      ["s", "b", "c", "a", "t"],
+      [
+        ["s", "b"],
+        ["s", "c"],
+        ["b", "a"],
+        ["c", "a"],
+        ["a", "t"],
+      ],
+    );
+    const outcome = insertNodeParallelToNode(graph.nodes, graph.edges, "a", { id: "x" });
+    if (!outcome.ok) throw new Error(outcome.message);
+    const junction = outcome.nodes.find((n) => n.type === "junction");
+    expect(junction).toBeTruthy();
+    // s -> [[b],[c]] -> j -> [[a],[x]] -> t
+    expect(edgePairs(outcome.edges)).toEqual(
+      [
+        "a->t",
+        "b->" + junction!.id,
+        "c->" + junction!.id,
+        "s->b",
+        "s->c",
+        "x->t",
+        junction!.id + "->a",
+        junction!.id + "->x",
+      ].sort(),
+    );
+  });
+});
+
+describe("moveNodeToParallelAnchor", () => {
+  it("移动节点到单入多出锚点旁形成并行分支", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "c", "t", "x"],
+      [
+        ["s", "a"],
+        ["a", "b"],
+        ["a", "c"],
+        ["b", "t"],
+        ["c", "t"],
+        ["t", "x"],
+      ],
+    );
+    const outcome = moveNodeToParallelAnchor(graph.nodes, graph.edges, "x", "a");
+    if (!outcome.ok) throw new Error(outcome.message);
+    const junction = outcome.nodes.find((n) => n.type === "junction");
+    expect(junction).toBeTruthy();
+    expect(outcome.nodes.some((n) => n.id === "x")).toBe(true);
   });
 });

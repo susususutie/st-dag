@@ -174,117 +174,6 @@ describe("getInsertionSites", () => {
     ]);
   });
 
-  it("offset 沿边流向偏移，并限制在可用线段内", () => {
-    const graph = makeGraph(["a", "b"], [["a", "b"]]);
-    const forward = new Map<string, XYPosition[]>([
-      [
-        "a->b",
-        [
-          { x: 0, y: 0 },
-          { x: 100, y: 0 },
-        ],
-      ],
-    ]);
-    const backward = new Map<string, XYPosition[]>([
-      [
-        "a->b",
-        [
-          { x: 100, y: 0 },
-          { x: 0, y: 0 },
-        ],
-      ],
-    ]);
-
-    expect(getInsertionSites({ graph, edgeRoutes: forward }, { offset: 20 })).toEqual([
-      { kind: "edge", edgeId: "a->b", point: { x: 70, y: 0 } },
-    ]);
-    expect(getInsertionSites({ graph, edgeRoutes: forward }, { offset: 1000 })).toEqual([
-      { kind: "edge", edgeId: "a->b", point: { x: 88, y: 0 } },
-    ]);
-    expect(getInsertionSites({ graph, edgeRoutes: forward }, { offset: -1000 })).toEqual([
-      { kind: "edge", edgeId: "a->b", point: { x: 12, y: 0 } },
-    ]);
-    // 反向路由：正值仍沿实际流向（从 x=100 指向 x=0）偏移
-    expect(getInsertionSites({ graph, edgeRoutes: backward }, { offset: 20 })).toEqual([
-      { kind: "edge", edgeId: "a->b", point: { x: 30, y: 0 } },
-    ]);
-  });
-
-  it("端口目标同样支持 offset 并限制在公共干线内", () => {
-    const outGraph = makeGraph(
-      ["a", "b", "c"],
-      [
-        ["a", "b"],
-        ["a", "c"],
-      ],
-    );
-    const outRoutes = new Map<string, XYPosition[]>([
-      [
-        "a->b",
-        [
-          { x: 0, y: 20 },
-          { x: 100, y: 20 },
-          { x: 100, y: 0 },
-          { x: 200, y: 0 },
-        ],
-      ],
-      [
-        "a->c",
-        [
-          { x: 0, y: 20 },
-          { x: 100, y: 20 },
-          { x: 100, y: 40 },
-          { x: 200, y: 40 },
-        ],
-      ],
-    ]);
-    const outSites = getInsertionSites({ graph: outGraph, edgeRoutes: outRoutes }, { offset: 20 });
-    expect(outSites.find((site) => site.kind === "node-out")).toMatchObject({
-      kind: "node-out",
-      nodeId: "a",
-      point: { x: 70, y: 20 },
-    });
-    expect(
-      getInsertionSites({ graph: outGraph, edgeRoutes: outRoutes }, { offset: 1000 }).find(
-        (site) => site.kind === "node-out",
-      )?.point,
-    ).toEqual({ x: 88, y: 20 });
-
-    const inGraph = makeGraph(
-      ["b", "c", "d"],
-      [
-        ["b", "d"],
-        ["c", "d"],
-      ],
-    );
-    const inRoutes = new Map<string, XYPosition[]>([
-      [
-        "b->d",
-        [
-          { x: 0, y: 0 },
-          { x: 100, y: 0 },
-          { x: 100, y: 20 },
-          { x: 200, y: 20 },
-        ],
-      ],
-      [
-        "c->d",
-        [
-          { x: 0, y: 40 },
-          { x: 100, y: 40 },
-          { x: 100, y: 20 },
-          { x: 200, y: 20 },
-        ],
-      ],
-    ]);
-    const inSites = getInsertionSites({ graph: inGraph, edgeRoutes: inRoutes }, { offset: 20 });
-    expect(inSites.find((site) => site.kind === "node-in")).toMatchObject({
-      kind: "node-in",
-      nodeId: "d",
-      point: { x: 170, y: 20 },
-    });
-  });
-
   it("分叉边目标落在主轴进入段，而非垂直总线", () => {
     const graph = makeGraph(
       ["a", "b", "c", "d"],
@@ -390,7 +279,9 @@ describe("getInsertionSites", () => {
     if (!result.status.certified) throw new Error(result.status.reason ?? "布局未认证");
     const sites = getInsertionSites({ graph, edgeRoutes: result.routes }, { markerSize: 30 });
 
-    const jSites = sites.filter((site) => site.kind !== "edge" && site.nodeId === "j");
+    const jSites = sites.filter(
+      (site) => (site.kind === "node-out" || site.kind === "node-in") && site.nodeId === "j",
+    );
     expect(jSites).toEqual([
       {
         kind: "node-out",
@@ -400,6 +291,88 @@ describe("getInsertionSites", () => {
       },
     ]);
     expect(edgeIds(sites)).toEqual(graph.edges.map((edge) => `${edge.source}->${edge.target}`));
+  });
+  it("并行组生成分支新增槽位（含中间位置）", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "c", "t"],
+      [
+        ["s", "a"],
+        ["s", "b"],
+        ["s", "c"],
+        ["a", "t"],
+        ["b", "t"],
+        ["c", "t"],
+      ],
+    );
+    const result = layoutGraph(graph, { rankGap: 120 });
+    const sites = getInsertionSites(
+      { graph, edgeRoutes: result.routes },
+      { markerSize: 30, branchSlots: true },
+    );
+    const slots = sites.filter((s) => s.kind === "branch-slot");
+    expect(slots).toHaveLength(4);
+    expect(slots.map((s) => s.branchIndex)).toEqual([0, 1, 2, 3]);
+    expect(slots.every((s) => s.sourceId === "s" && s.sinkId === "t")).toBe(true);
+    expect(
+      slots.filter((s) => s.slotRole === "edge").every((s) => s.previewPath.length === 4),
+    ).toBe(true);
+    expect(
+      slots.filter((s) => s.slotRole === "middle").every((s) => s.previewPath.length === 2),
+    ).toBe(true);
+  });
+
+  it("串行单节点生成上下并行槽位", () => {
+    const graph = makeGraph(
+      ["s", "a", "t"],
+      [
+        ["s", "a"],
+        ["a", "t"],
+      ],
+    );
+    const result = layoutGraph(graph, { rankGap: 120 });
+    const sites = getInsertionSites(
+      { graph, edgeRoutes: result.routes },
+      { markerSize: 30, branchSlots: true },
+    );
+    const slots = sites.filter((s) => s.kind === "branch-slot");
+    expect(slots).toHaveLength(2);
+    expect(slots.map((s) => s.branchIndex)).toEqual([0, 1]);
+    expect(slots[0].point.y).toBeLessThan(slots[1].point.y);
+  });
+  it("单入多出/多入1出串行节点也生成并行槽位", () => {
+    const fanOut = makeGraph(
+      ["s", "a", "b", "c", "t"],
+      [
+        ["s", "a"],
+        ["a", "b"],
+        ["a", "c"],
+        ["b", "t"],
+        ["c", "t"],
+      ],
+    );
+    const fanOutResult = layoutGraph(fanOut, { rankGap: 120 });
+    const fanOutSlots = getInsertionSites(
+      { graph: fanOut, edgeRoutes: fanOutResult.routes },
+      { markerSize: 30, branchSlots: true },
+    ).filter((s) => s.kind === "branch-slot" && s.anchorNodeId === "a");
+    expect(fanOutSlots).toHaveLength(2);
+
+    const fanIn = makeGraph(
+      ["s", "b", "c", "a", "t"],
+      [
+        ["s", "b"],
+        ["s", "c"],
+        ["b", "a"],
+        ["c", "a"],
+        ["a", "t"],
+      ],
+    );
+    const fanInResult = layoutGraph(fanIn, { rankGap: 120 });
+    const fanInSlots = getInsertionSites(
+      { graph: fanIn, edgeRoutes: fanInResult.routes },
+      { markerSize: 30, branchSlots: true },
+    ).filter((s) => s.kind === "branch-slot" && s.anchorNodeId === "a");
+    expect(fanInSlots).toHaveLength(2);
   });
 });
 
@@ -503,5 +476,25 @@ describe("getMoveTargets", () => {
       point: { x: 150, y: 0 },
     });
     expect(sites.some((site) => site.kind === "edge" && site.edgeId === "b->t")).toBe(true);
+  });
+
+  it("分支槽位支持移动节点进入已有并行组", () => {
+    const graph = makeGraph(
+      ["s", "a", "b", "t", "x"],
+      [
+        ["s", "a"],
+        ["s", "b"],
+        ["a", "t"],
+        ["b", "t"],
+        ["t", "x"],
+      ],
+    );
+    const result = layoutGraph(graph, { rankGap: 120 });
+    const sites = getMoveTargets({ graph, edgeRoutes: result.routes }, "x", {
+      markerSize: 30,
+      branchSlots: true,
+    });
+    const slots = sites.filter((s) => s.kind === "branch-slot");
+    expect(slots.some((s) => s.sourceId === "s" && s.sinkId === "t")).toBe(true);
   });
 });

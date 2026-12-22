@@ -58,6 +58,14 @@ export default class StDagStore {
         requireInstance().moveNodeAfterNode(nodeId, targetNodeId),
       moveNodeBeforeNode: (nodeId, targetNodeId) =>
         requireInstance().moveNodeBeforeNode(nodeId, targetNodeId),
+      insertParallelBranch: (sourceId, sinkId, node, branchIndex) =>
+        requireInstance().insertParallelBranch(sourceId, sinkId, node, branchIndex),
+      moveNodeToParallelBranch: (nodeId, sourceId, sinkId, branchIndex) =>
+        requireInstance().moveNodeToParallelBranch(nodeId, sourceId, sinkId, branchIndex),
+      insertNodeParallelToNode: (anchorNodeId, node, branchIndex) =>
+        requireInstance().insertNodeParallelToNode(anchorNodeId, node, branchIndex),
+      moveNodeToParallelAnchor: (nodeId, anchorNodeId, branchIndex) =>
+        requireInstance().moveNodeToParallelAnchor(nodeId, anchorNodeId, branchIndex),
       deleteNodes: (nodeIds) => requireInstance().deleteNodes(nodeIds),
     };
   }

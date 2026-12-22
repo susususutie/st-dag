@@ -365,6 +365,26 @@
   pointer-events: none;
 }
 
+/* 并行分支新增槽位预览线（仅覆盖层，不影响布局） */
+.st__branch-preview {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.st__branch-preview polyline {
+  fill: none;
+  stroke: var(--st-branch-preview-stroke, var(--st-drop-target-border));
+  stroke-width: var(--st-branch-preview-stroke-width, 1.5);
+  stroke-dasharray: var(--st-branch-preview-dasharray, 4 3);
+}
+
+.st__branch-preview[data-active="true"] polyline {
+  stroke: var(--st-branch-preview-stroke-active, var(--st-drop-target-active-background));
+}
+
 /* ---------- 附加组件 ---------- */
 
 .st__background {

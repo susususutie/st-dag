@@ -8,18 +8,27 @@ import {
   type StDagNodeDragSource,
   type StDagNodeProps,
 } from "st-dag";
-import { DemoChips, DemoScene, defaultNode, edge, graph } from "./shared.tsx";
+import { DemoCheckbox, DemoChips, DemoScene, defaultNode, edge, graph } from "./shared.tsx";
 
 const INITIAL: StDagGraph = graph(
   [
-    { id: "s", type: "source", data: { label: "开始" } },
-    defaultNode("a", "任务 A"),
-    defaultNode("b", "任务 B"),
-    defaultNode("c", "任务 C"),
-    defaultNode("d", "任务 D"),
-    { id: "t", type: "target", data: { label: "结束" } },
+    { id: "s", type: "source", data: { label: "s" } },
+    defaultNode("x"),
+    defaultNode("a"),
+    defaultNode("b"),
+    defaultNode("c"),
+    defaultNode("d"),
+    { id: "t", type: "target", data: { label: "t" } },
   ],
-  [edge("s", "a"), edge("a", "b"), edge("a", "c"), edge("b", "d"), edge("c", "d"), edge("d", "t")],
+  [
+    edge("s", "x"),
+    edge("x", "a"),
+    edge("a", "b"),
+    edge("a", "c"),
+    edge("b", "d"),
+    edge("c", "d"),
+    edge("d", "t"),
+  ],
 );
 
 function cloneGraph(value: StDagGraph): StDagGraph {
@@ -28,6 +37,7 @@ function cloneGraph(value: StDagGraph): StDagGraph {
 
 function describeTarget(target: StDagInsertionSite): string {
   if (target.kind === "edge") return `边 ${target.edgeId}`;
+  if (target.kind === "branch-slot") return `并行分支 ${target.sourceId}->${target.sinkId}`;
   return target.kind === "node-out" ? `节点 ${target.nodeId} 后` : `节点 ${target.nodeId} 前`;
 }
 
@@ -62,6 +72,9 @@ export default function MoveDemo() {
   const [value, setValue] = useState<StDagGraph>(() => cloneGraph(INITIAL));
   const [message, setMessage] = useState("拖拽中间节点到 + 目标");
   const [dragMode, setDragMode] = useState<StDagNodeDragSource>("handle");
+  const [showGroupBranchEdge, setShowGroupBranchEdge] = useState(true);
+  const [showGroupBranchMiddle, setShowGroupBranchMiddle] = useState(true);
+  const [showSerialBranch, setShowSerialBranch] = useState(true);
 
   const nodeTypes = useMemo(() => ({ default: MoveNode, source: MoveNode, target: MoveNode }), []);
   const nodes = useMemo(
@@ -88,6 +101,24 @@ export default function MoveDemo() {
           ]}
           onChange={setDragMode}
         />,
+        <DemoCheckbox
+          key="group-edge"
+          label="并行组上下"
+          checked={showGroupBranchEdge}
+          onChange={setShowGroupBranchEdge}
+        />,
+        <DemoCheckbox
+          key="group-middle"
+          label="并行组中间"
+          checked={showGroupBranchMiddle}
+          onChange={setShowGroupBranchMiddle}
+        />,
+        <DemoCheckbox
+          key="serial-branch"
+          label="串行节点上下"
+          checked={showSerialBranch}
+          onChange={setShowSerialBranch}
+        />,
         <button key="reset" type="button" onClick={reset}>
           重置
         </button>,
@@ -104,6 +135,13 @@ export default function MoveDemo() {
         onGraphChange={(next) => setValue(next)}
       >
         <NodeDropTargets
+          enabled={(target) => {
+            if (target.kind === "branch-slot") {
+              if (target.variant === "serial") return showSerialBranch;
+              return target.slotRole === "middle" ? showGroupBranchMiddle : showGroupBranchEdge;
+            }
+            return true;
+          }}
           onEdit={({ target, nodeId, result }) => {
             setMessage(
               result.ok

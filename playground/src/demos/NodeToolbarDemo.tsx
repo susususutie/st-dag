@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NodeToolbar, StDag, type NodeToolbarAlign, type NodeToolbarPosition } from "st-dag";
-import { BASIC_GRAPH, DemoRange, DemoScene, DemoSelect } from "./shared.tsx";
+import { BASIC_GRAPH, DemoScene, DemoSelect } from "./shared.tsx";
 
 const DIRECTIONS = ["LR", "RL", "TB", "BT"] as const;
 const POSITIONS: NodeToolbarPosition[] = ["before", "after", "cross-start", "cross-end"];
@@ -14,7 +14,6 @@ export default function NodeToolbarDemo() {
   const [direction, setDirection] = useState<(typeof DIRECTIONS)[number]>("LR");
   const [position, setPosition] = useState<NodeToolbarPosition>("cross-start");
   const [align, setAlign] = useState<NodeToolbarAlign>("center");
-  const [offset, setOffset] = useState(10);
 
   const visibleProp = isVisible === "auto" ? undefined : isVisible === "true";
 
@@ -75,14 +74,6 @@ export default function NodeToolbarDemo() {
             </option>
           ))}
         </DemoSelect>,
-        <DemoRange
-          key="offset"
-          label="offset"
-          min={0}
-          max={40}
-          value={offset}
-          onChange={setOffset}
-        />,
       ]}
     >
       <StDag
@@ -97,7 +88,6 @@ export default function NodeToolbarDemo() {
           isVisible={visibleProp}
           position={position}
           align={align}
-          offset={offset}
         >
           <div className="demo-node-toolbar">
             <button type="button">编辑</button>

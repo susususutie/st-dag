@@ -26,6 +26,7 @@ import type {
   StDagViewport,
 } from "../types/canvas.ts";
 import type {
+  StDagBranchOrder,
   StDagDimensions,
   StDagLayoutEngine,
   StDagLayoutResult,
@@ -41,10 +42,15 @@ import {
   insertNodeAfterNode as insertNodeAfterNodeEdit,
   insertNodeBeforeNode as insertNodeBeforeNodeEdit,
   insertNodeOnEdge as insertNodeOnEdgeEdit,
+  insertNodeParallelToNode as insertNodeParallelToNodeEdit,
+  insertParallelBranch as insertParallelBranchEdit,
   moveNodeAfterNode as moveNodeAfterNodeEdit,
   moveNodeBeforeNode as moveNodeBeforeNodeEdit,
   moveNodeToEdge as moveNodeToEdgeEdit,
+  moveNodeToParallelAnchor as moveNodeToParallelAnchorEdit,
+  moveNodeToParallelBranch as moveNodeToParallelBranchEdit,
 } from "../utils/editing.ts";
+import { buildLayoutStructure, withBranchInserted } from "../utils/layout/structure.ts";
 
 const DEFAULT_RANK_GAP = 120;
 const DEFAULT_NODE_GAP = 16;
@@ -560,7 +566,7 @@ function StDagInner({
   }, []);
 
   const performEdit = useCallback(
-    async (outcome: StDagEditOutcome): Promise<StDagEditResult> => {
+    async (outcome: StDagEditOutcome, branchOrder?: StDagBranchOrder): Promise<StDagEditResult> => {
       if (!outcome.ok) {
         return { ok: false, code: outcome.code, reason: outcome.message };
       }
@@ -592,7 +598,7 @@ function StDagInner({
           edges: candidate.edges,
           dimensions: candidateDimensions,
           options: { direction, rankGap, nodeGap, align, justify },
-          branchOrder: layoutRef.current?.result.branchOrder,
+          branchOrder: branchOrder ?? layoutRef.current?.result.branchOrder,
         });
 
         if (graphRef.current !== startGraph) {
@@ -772,6 +778,126 @@ function StDagInner({
         return performEdit(
           moveNodeBeforeNodeEdit(current.nodes, current.edges, nodeId, targetNodeId),
         );
+      },
+      insertParallelBranch: (sourceId, sinkId, node, branchIndex) => {
+        const current = graphRef.current;
+        const outcome = insertParallelBranchEdit(
+          current.nodes,
+          current.edges,
+          sourceId,
+          sinkId,
+          node,
+        );
+        if (!outcome.ok) return performEdit(outcome);
+        const built = buildLayoutStructure(
+          { nodes: outcome.nodes, edges: outcome.edges },
+          layoutRef.current?.result.branchOrder,
+        );
+        const branchOrder = built.ok
+          ? withBranchInserted(built.structure.branchOrder, node.id, branchIndex)
+          : layoutRef.current?.result.branchOrder;
+        return performEdit(outcome, branchOrder);
+      },
+      moveNodeToParallelBranch: (nodeId, sourceId, sinkId, branchIndex) => {
+        const current = graphRef.current;
+        const node = current.nodes.find((item) => item.id === nodeId);
+        if (!node)
+          return Promise.resolve({
+            ok: false as const,
+            code: "node-not-found" as const,
+            reason: `找不到节点 "${nodeId}"`,
+          });
+        const structure =
+          collectNodeStructures(current).get(nodeId) ?? createNodeStructureFallback(node);
+        const movableOption = movableRef.current;
+        const policy = typeof movableOption === "function" ? movableOption : undefined;
+        const blocked =
+          node.interactive === false ||
+          node.type === "junction" ||
+          structure.isSource ||
+          structure.isTarget ||
+          (policy ? !policy(node, structure) : false);
+        if (blocked)
+          return Promise.resolve({
+            ok: false as const,
+            code: "unmovable-node" as const,
+            reason: `节点 "${nodeId}" 不允许移动`,
+          });
+        const outcome = moveNodeToParallelBranchEdit(
+          current.nodes,
+          current.edges,
+          nodeId,
+          sourceId,
+          sinkId,
+        );
+        if (!outcome.ok) return performEdit(outcome);
+        const built = buildLayoutStructure(
+          { nodes: outcome.nodes, edges: outcome.edges },
+          layoutRef.current?.result.branchOrder,
+        );
+        const branchOrder = built.ok
+          ? withBranchInserted(built.structure.branchOrder, nodeId, branchIndex)
+          : layoutRef.current?.result.branchOrder;
+        return performEdit(outcome, branchOrder);
+      },
+      insertNodeParallelToNode: (anchorNodeId, node, branchIndex) => {
+        const current = graphRef.current;
+        const outcome = insertNodeParallelToNodeEdit(
+          current.nodes,
+          current.edges,
+          anchorNodeId,
+          node,
+        );
+        if (!outcome.ok) return performEdit(outcome);
+        const built = buildLayoutStructure(
+          { nodes: outcome.nodes, edges: outcome.edges },
+          layoutRef.current?.result.branchOrder,
+        );
+        const branchOrder = built.ok
+          ? withBranchInserted(built.structure.branchOrder, node.id, branchIndex)
+          : layoutRef.current?.result.branchOrder;
+        return performEdit(outcome, branchOrder);
+      },
+      moveNodeToParallelAnchor: (nodeId, anchorNodeId, branchIndex) => {
+        const current = graphRef.current;
+        const node = current.nodes.find((item) => item.id === nodeId);
+        if (!node)
+          return Promise.resolve({
+            ok: false as const,
+            code: "node-not-found" as const,
+            reason: `找不到节点 "${nodeId}"`,
+          });
+        const structure =
+          collectNodeStructures(current).get(nodeId) ?? createNodeStructureFallback(node);
+        const movableOption = movableRef.current;
+        const policy = typeof movableOption === "function" ? movableOption : undefined;
+        const blocked =
+          node.interactive === false ||
+          node.type === "junction" ||
+          structure.isSource ||
+          structure.isTarget ||
+          (policy ? !policy(node, structure) : false);
+        if (blocked)
+          return Promise.resolve({
+            ok: false as const,
+            code: "unmovable-node" as const,
+            reason: `节点 "${nodeId}" 不允许移动`,
+          });
+        const outcome = moveNodeToParallelAnchorEdit(
+          current.nodes,
+          current.edges,
+          nodeId,
+          anchorNodeId,
+        );
+        if (!outcome.ok) return performEdit(outcome);
+        const built = buildLayoutStructure(
+          { nodes: outcome.nodes, edges: outcome.edges },
+          layoutRef.current?.result.branchOrder,
+        );
+        const branchOrder = built.ok
+          ? withBranchInserted(built.structure.branchOrder, nodeId, branchIndex)
+          : layoutRef.current?.result.branchOrder;
+        return performEdit(outcome, branchOrder);
       },
       deleteNodes: async (nodeIds) => {
         if (nodeIds.length === 0) return { ok: true, graph: graphRef.current };

@@ -102,6 +102,137 @@ function replaceJunctionNode(
   };
 }
 
+function uniqueJunctionId(nodes: StDagNode[], ...extraIds: string[]): string {
+  const used = new Set(nodes.map((n) => n.id));
+  for (const id of extraIds) used.add(id);
+  let index = 1;
+  let id = "";
+  do {
+    id = `${JUNCTION_NODE_PREFIX}${index}`;
+    index += 1;
+  } while (used.has(id));
+  return id;
+}
+
+/**
+ * 在锚点节点旁新增并行分支节点。
+ * - 1入1出：直接形成 source->anchor->sink 与 source->node->sink
+ * - 1入多出：自动加 junction，形成两组并行相邻（anchor 与 node 并行后汇入 junction，再分叉到原后继）
+ * - 多入1出：自动加 junction，形成两组并行相邻（原前驱先汇入 junction，再分叉到 anchor 与 node）
+ */
+export function insertNodeParallelToNode(
+  nodes: StDagNode[],
+  edges: StDagEdge[],
+  anchorNodeId: string,
+  node: StDagNode,
+): StDagEditOutcome {
+  if (nodes.some((item) => item.id === node.id)) {
+    return failure("duplicate-node-id", `节点 id "${node.id}" 已存在`);
+  }
+  const anchor = nodes.find((item) => item.id === anchorNodeId);
+  if (!anchor) return failure("node-not-found", `找不到节点 "${anchorNodeId}"`);
+  const incoming = edges.filter((edge) => edge.target === anchorNodeId);
+  const outgoing = edges.filter((edge) => edge.source === anchorNodeId);
+  if (incoming.length === 0) {
+    return failure("no-incoming-edge", "节点没有入边，不能创建并行分支");
+  }
+  if (outgoing.length === 0) {
+    return failure("no-outgoing-edge", "节点没有出边，不能创建并行分支");
+  }
+  if (incoming.length > 1 && outgoing.length > 1) {
+    return failure("not-chain-node", "多入多出节点暂不支持直接并行化");
+  }
+
+  const pairs = collectPairs(edges);
+  const nextEdges = edges.map((edge) => ({ ...edge }));
+  const nextNodes = [...nodes, node];
+  const addEdge = (source: string, target: string): StDagEditOutcome | null => {
+    if (source === target) return failure("self-loop", "创建并行分支会产生自环");
+    const key = pairKey(source, target);
+    if (pairs.has(key)) return failure("duplicate-edge", `创建并行分支会产生重复边 "${key}"`);
+    pairs.add(key);
+    nextEdges.push({ source, target });
+    return null;
+  };
+  const removeEdge = (edge: StDagEdge): void => {
+    const index = nextEdges.findIndex((e) => e.source === edge.source && e.target === edge.target);
+    if (index >= 0) nextEdges.splice(index, 1);
+    pairs.delete(pairKey(edge.source, edge.target));
+  };
+
+  if (incoming.length === 1 && outgoing.length === 1) {
+    const err = addEdge(incoming[0].source, node.id) ?? addEdge(node.id, outgoing[0].target);
+    if (err) return err;
+    return { ok: true, nodes: nextNodes, edges: nextEdges };
+  }
+
+  const junctionId = uniqueJunctionId(nodes, node.id);
+  nextNodes.push(createJunctionNode(junctionId));
+
+  if (incoming.length === 1) {
+    const sourceId = incoming[0].source;
+    for (const edge of outgoing) removeEdge(edge);
+    let err =
+      addEdge(sourceId, node.id) ??
+      addEdge(node.id, junctionId) ??
+      addEdge(anchorNodeId, junctionId);
+    if (err) return err;
+    for (const edge of outgoing) {
+      err = addEdge(junctionId, edge.target);
+      if (err) return err;
+    }
+    return { ok: true, nodes: nextNodes, edges: nextEdges };
+  }
+
+  const sinkId = outgoing[0].target;
+  for (const edge of incoming) removeEdge(edge);
+  let err: StDagEditOutcome | null = null;
+  for (const edge of incoming) {
+    err = addEdge(edge.source, junctionId);
+    if (err) return err;
+  }
+  err =
+    addEdge(junctionId, node.id) ?? addEdge(junctionId, anchorNodeId) ?? addEdge(node.id, sinkId);
+  if (err) return err;
+  return { ok: true, nodes: nextNodes, edges: nextEdges };
+}
+
+/**
+ * 在并行组中新增分支节点：连接 sourceId->node->sinkId。
+ */
+export function insertParallelBranch(
+  nodes: StDagNode[],
+  edges: StDagEdge[],
+  sourceId: string,
+  sinkId: string,
+  node: StDagNode,
+): StDagEditOutcome {
+  if (nodes.some((item) => item.id === node.id)) {
+    return failure("duplicate-node-id", `节点 id "${node.id}" 已存在`);
+  }
+  if (!nodes.some((item) => item.id === sourceId)) {
+    return failure("node-not-found", `找不到节点 "${sourceId}"`);
+  }
+  if (!nodes.some((item) => item.id === sinkId)) {
+    return failure("node-not-found", `找不到节点 "${sinkId}"`);
+  }
+  if (sourceId === sinkId) return failure("self-loop", "并行分支的两端不能是同一节点");
+  const pairs = collectPairs(edges);
+  for (const [source, target] of [
+    [sourceId, node.id],
+    [node.id, sinkId],
+  ] as const) {
+    if (pairs.has(pairKey(source, target))) {
+      return failure("duplicate-edge", `插入并行分支会产生重复边 "${pairKey(source, target)}"`);
+    }
+  }
+  return {
+    ok: true,
+    nodes: [...nodes, node],
+    edges: [...edges, { source: sourceId, target: node.id }, { source: node.id, target: sinkId }],
+  };
+}
+
 /**
  * 在节点扇出点后插入节点：拆开该节点全部出边，改为 nodeId->new->原后继。
  *
@@ -477,4 +608,39 @@ export function moveNodeBeforeNode(
   const detached = deleteNodes(nodes, edges, [nodeId]);
   if (!detached.ok) return detached;
   return insertNodeBeforeNode(detached.nodes, detached.edges, targetNodeId, node);
+}
+
+/** 将节点移动为锚点节点旁的并行分支。 */
+export function moveNodeToParallelAnchor(
+  nodes: StDagNode[],
+  edges: StDagEdge[],
+  nodeId: string,
+  anchorNodeId: string,
+): StDagEditOutcome {
+  const node = nodes.find((item) => item.id === nodeId);
+  if (!node) return failure("node-not-found", `找不到节点 "${nodeId}"`);
+  if (nodeId === anchorNodeId) {
+    return failure("incident-edge", `不能将节点 "${nodeId}" 移动到自身位置`);
+  }
+  const detached = deleteNodes(nodes, edges, [nodeId]);
+  if (!detached.ok) return detached;
+  return insertNodeParallelToNode(detached.nodes, detached.edges, anchorNodeId, node);
+}
+
+/** 将节点移动为并行组中的一个分支。 */
+export function moveNodeToParallelBranch(
+  nodes: StDagNode[],
+  edges: StDagEdge[],
+  nodeId: string,
+  sourceId: string,
+  sinkId: string,
+): StDagEditOutcome {
+  const node = nodes.find((item) => item.id === nodeId);
+  if (!node) return failure("node-not-found", `找不到节点 "${nodeId}"`);
+  if (nodeId === sourceId || nodeId === sinkId) {
+    return failure("incident-edge", `不能将节点 "${nodeId}" 移动到自身所在的分支端点`);
+  }
+  const detached = deleteNodes(nodes, edges, [nodeId]);
+  if (!detached.ok) return detached;
+  return insertParallelBranch(detached.nodes, detached.edges, sourceId, sinkId, node);
 }

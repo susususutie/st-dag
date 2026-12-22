@@ -70,14 +70,16 @@ export interface StDagFitViewOptions {
   padding?: number;
 }
 
+export type NodeDropTarget = "serial" | "branch-edge" | "branch-middle";
+
 export interface StDagInsertionSiteOptions {
   /** 目标标记直径（图坐标像素），间距或可用线段不足的目标会被省略；默认 24 */
   markerSize?: number;
-  /** 目标沿所在线段/折线的偏移量（图坐标像素），正值沿边流向；默认 0 */
-  offset?: number;
+  /** 是否生成并行分支新增槽位；默认 false */
+  branchSlots?: boolean;
 }
 
-/** 可拖入新节点的位置：拆单条边，或插在扇出点后/扇入点前 */
+/** 可拖入新节点的位置：拆单条边、插在扇出/扇入点前后，或新增并行分支 */
 export type StDagInsertionSite =
   | { kind: "edge"; edgeId: string; point: XYPosition }
   | {
@@ -86,6 +88,24 @@ export type StDagInsertionSite =
       point: XYPosition;
       /** 该操作会影响的逻辑边 id */
       edgeIds: string[];
+    }
+  | {
+      kind: "branch-slot";
+      /** 并行组 fork 节点 */
+      sourceId: string;
+      /** 并行组 join 节点 */
+      sinkId: string;
+      /** 以该节点为锚点并行化时使用 */
+      anchorNodeId?: string;
+      point: XYPosition;
+      /** 预览分支线（图坐标），仅用于展示 */
+      previewPath: XYPosition[];
+      /** 插入位置：分支序号（0 = 最上/最左） */
+      branchIndex: number;
+      /** group: 已有并行组新增分支；serial: 串行单节点并行化 */
+      variant: "group" | "serial";
+      /** edge: 上下/两侧边缘槽位；middle: 并行组分支之间 */
+      slotRole: "edge" | "middle";
     };
 
 export interface StDagInsertionSitesInput {
@@ -223,6 +243,32 @@ export interface StDagHandle {
   moveNodeAfterNode: (nodeId: string, targetNodeId: string) => Promise<StDagEditResult>;
   /** 将节点移动到目标节点前方；候选图校验或布局失败时回滚 */
   moveNodeBeforeNode: (nodeId: string, targetNodeId: string) => Promise<StDagEditResult>;
+  /** 在并行组中新增分支节点；branchIndex 为分支槽位序号 */
+  insertParallelBranch: (
+    sourceId: string,
+    sinkId: string,
+    node: StDagNode,
+    branchIndex: number,
+  ) => Promise<StDagEditResult>;
+  /** 将节点移动为并行组中的一个分支；候选图校验或布局失败时回滚 */
+  moveNodeToParallelBranch: (
+    nodeId: string,
+    sourceId: string,
+    sinkId: string,
+    branchIndex: number,
+  ) => Promise<StDagEditResult>;
+  /** 在锚点节点旁新增并行分支（支持 1入1出/1入多出/多入1出） */
+  insertNodeParallelToNode: (
+    anchorNodeId: string,
+    node: StDagNode,
+    branchIndex: number,
+  ) => Promise<StDagEditResult>;
+  /** 将节点移动为锚点节点旁的并行分支 */
+  moveNodeToParallelAnchor: (
+    nodeId: string,
+    anchorNodeId: string,
+    branchIndex: number,
+  ) => Promise<StDagEditResult>;
   /** 批量删除节点并重连剩余图；候选图校验或布局失败时整体回滚 */
   deleteNodes: (nodeIds: string[]) => Promise<StDagEditResult>;
 }

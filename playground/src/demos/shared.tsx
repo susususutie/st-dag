@@ -34,20 +34,24 @@ export const STATUS_NODE_TYPES: StDagNodeTypes = {
   status: StatusNode,
 };
 
-export function statusNode(id: string, label: string, status: StatusColor = "default"): StDagNode {
-  return { id, type: "status", data: { status: status, label } };
+export function statusNode(id: string, status: StatusColor = "default"): StDagNode {
+  return { id, type: "status", data: { status, label: id } };
 }
 
-export function defaultNode(id: string, label: string, width?: number, height?: number): StDagNode {
-  return { id, type: "default", data: { label }, width, height };
+export function defaultNode(id: string, width?: number, height?: number): StDagNode {
+  return { id, type: "default", data: { label: id }, width, height };
 }
 
-export function sourceNode(id: string, label: string): StDagNode {
-  return { id, type: "source", data: { label } };
+export function sourceNode(id: string): StDagNode {
+  return { id, type: "source", data: { label: id } };
 }
 
-export function targetNode(id: string, label: string): StDagNode {
-  return { id, type: "target", data: { label } };
+export function targetNode(id: string): StDagNode {
+  return { id, type: "target", data: { label: id } };
+}
+
+export function junctionNode(id: string): StDagNode {
+  return { id, type: "junction", width: 0, height: 0, interactive: false };
 }
 
 export function edge(source: string, target: string): StDagEdge {
@@ -191,54 +195,53 @@ export function DemoChips<T extends string>({
 /** 基础 DAG：单源单汇 + 二路分叉/汇合 */
 export const BASIC_GRAPH = graph(
   [
-    sourceNode("s", "开始"),
-    defaultNode("a", "审批 A"),
-    defaultNode("b", "审批 B"),
-    defaultNode("c", "汇合"),
-    targetNode("t", "结束"),
+    sourceNode("s"),
+    defaultNode("a"),
+    defaultNode("b"),
+    defaultNode("c"),
+    defaultNode("d"),
+    targetNode("t"),
   ],
-  [edge("s", "a"), edge("s", "b"), edge("a", "c"), edge("b", "c"), edge("c", "t")],
+  [edge("s", "a"), edge("s", "b"), edge("a", "c"), edge("b", "c"), edge("c", "d"), edge("d", "t")],
 );
 
 /** 画布层示例用的 DAG：节点尺寸由内容/测量决定 */
 export const PORTAL_GRAPH = graph(
-  [
-    sourceNode("s", "开始"),
-    defaultNode("a", "审批 A"),
-    defaultNode("b", "审批 B"),
-    defaultNode("c", "汇合"),
-    targetNode("t", "结束"),
-  ],
+  [sourceNode("s"), defaultNode("a"), defaultNode("b"), defaultNode("c"), targetNode("t")],
   [edge("s", "a"), edge("s", "b"), edge("a", "c"), edge("b", "c"), edge("c", "t")],
 );
 
 /** 复杂串并联结构：三路并行，其中一路组内串行 */
 export const COMPLEX_NODES: StDagNode[] = [
-  sourceNode("Start", "开始"),
-  defaultNode("A-1", "准备 1"),
-  defaultNode("A-2", "准备 2"),
-  { id: "j", type: "junction", width: 0, height: 0, interactive: false },
-  defaultNode("B1", "分支 1"),
-  defaultNode("B2-1", "分支 2-1"),
-  defaultNode("B2-2", "分支 2-2"),
-  defaultNode("B3", "分支 3"),
-  defaultNode("C", "汇合"),
-  targetNode("End", "结束"),
+  sourceNode("Start"),
+  defaultNode("A"),
+  defaultNode("B-1"),
+  defaultNode("B-2"),
+  junctionNode("j"),
+  defaultNode("C1"),
+  defaultNode("C2-1"),
+  defaultNode("C2-2"),
+  defaultNode("C3"),
+  defaultNode("D"),
+  defaultNode("E"),
+  targetNode("End"),
 ];
 
 export const COMPLEX_GRAPH = graph(COMPLEX_NODES, [
-  edge("Start", "A-1"),
-  edge("Start", "A-2"),
-  edge("A-1", "j"),
-  edge("A-2", "j"),
-  edge("j", "B1"),
-  edge("j", "B2-1"),
-  edge("j", "B3"),
-  edge("B2-1", "B2-2"),
-  edge("B1", "C"),
-  edge("B2-2", "C"),
-  edge("B3", "C"),
-  edge("C", "End"),
+  edge("Start", "A"),
+  edge("A", "B-1"),
+  edge("A", "B-2"),
+  edge("B-1", "j"),
+  edge("B-2", "j"),
+  edge("j", "C1"),
+  edge("j", "C2-1"),
+  edge("j", "C3"),
+  edge("C2-1", "C2-2"),
+  edge("C1", "D"),
+  edge("C2-2", "D"),
+  edge("C3", "D"),
+  edge("D", "E"),
+  edge("E", "End"),
 ]);
 
 interface DemoSceneProps {

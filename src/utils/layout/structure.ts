@@ -56,6 +56,22 @@ function pairKeySet(edges: StDagEdge[]): Set<string> {
   return new Set(edges.map((edge) => edgeKey(edge.source, edge.target)));
 }
 
+/** 在分支顺序中把 nodeId 对应分支移动到指定序号（用于并行分支插入预览落位） */
+export function withBranchInserted(
+  order: StDagBranchOrder,
+  nodeId: string,
+  branchIndex: number,
+): StDagBranchOrder {
+  return order.map((group) => {
+    const index = group.indexOf(nodeId);
+    if (index < 0) return [...group];
+    const next = [...group];
+    next.splice(index, 1);
+    next.splice(Math.max(0, Math.min(branchIndex, next.length)), 0, nodeId);
+    return next;
+  });
+}
+
 /** 由布局分解反推逻辑边，用于确认分解没有丢失/增加边。 */
 export function stepsToEdges(steps: LayoutStep[]): Array<{ source: string; target: string }> {
   const result: Array<{ source: string; target: string }> = [];

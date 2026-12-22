@@ -30,9 +30,15 @@ export interface NodeDropTargetsEditEvent {
   result: StDagEditResult;
 }
 
+export type NodeDropTargetEnabled =
+  | boolean
+  | import("../types/canvas.ts").NodeDropTarget
+  | import("../types/canvas.ts").NodeDropTarget[]
+  | ((target: StDagInsertionSite, mode: NodeDropTargetsMode) => boolean);
+
 export interface NodeDropTargetsProps {
-  /** 是否启用目标：false 全部禁用，函数按目标与模式过滤；默认 true */
-  enabled?: boolean | ((target: StDagInsertionSite, mode: NodeDropTargetsMode) => boolean);
+  /** 是否启用目标：支持布尔、预设 token（serial/branch）、token 数组或函数；默认 ["serial"] */
+  enabled?: NodeDropTargetEnabled;
   /**
    * 外部拖拽（如从画布外拖入新节点）是否激活；
    * 画布内节点拖拽会自动检测，不依赖该 prop。
@@ -45,8 +51,6 @@ export interface NodeDropTargetsProps {
   ) => StDagNode | null | Promise<StDagNode | null>;
   /** 目标标记直径（图坐标像素），默认 24 */
   markerSize?: number;
-  /** + 沿所在线段/折线的偏移量（图坐标像素），正值沿边流向；默认 0 */
-  offset?: number;
   /** 自定义 + 内容；缺省渲染内置 SVG 加号 */
   renderPlus?: (target: StDagInsertionSite, state: NodeDropTargetsRenderState) => ReactNode;
   /** 悬停目标变化回调；离开所有目标时传 null */
@@ -79,12 +83,41 @@ function resolveMarkerSize(value: number | undefined): number | undefined {
  * - 外部拖拽通过 active + createNode 显示插入目标，drop 后调用 insertNode* 事务；
  * - 目标过滤、偏移与 + 内容可少量定制，样式由 --st-drop-target-* 变量驱动。
  */
+function enabledTokens(value: NodeDropTargetsProps["enabled"]) {
+  if (value === undefined) return { serial: true, branch: false };
+  if (value === true) return { serial: true, branch: true };
+  if (value === false) return { serial: false, branch: false };
+  if (typeof value === "function") return { serial: true, branch: true };
+  const list = Array.isArray(value) ? value : [value];
+  return {
+    serial: list.includes("serial"),
+    branch: list.includes("branch-edge") || list.includes("branch-middle"),
+  };
+}
+
+function matchesEnabled(
+  value: NodeDropTargetsProps["enabled"],
+  target: StDagInsertionSite,
+  mode: NodeDropTargetsMode,
+): boolean {
+  if (value === undefined) return target.kind !== "branch-slot";
+  if (value === true) return true;
+  if (value === false) return false;
+  if (typeof value === "function") return value(target, mode);
+  const list = Array.isArray(value) ? value : [value];
+  if (target.kind === "branch-slot") {
+    return target.slotRole === "middle"
+      ? list.includes("branch-middle")
+      : list.includes("branch-edge");
+  }
+  return list.includes("serial");
+}
+
 export default function NodeDropTargets({
-  enabled = true,
+  enabled = ["serial"],
   active = false,
   createNode,
   markerSize,
-  offset = 0,
   renderPlus,
   onActiveChange,
   onEdit,
@@ -146,7 +179,7 @@ export default function NodeDropTargets({
   const mode: NodeDropTargetsMode = movingNodeId !== null ? "move" : "insert";
   const snapshot = storeSnapshot.layoutStatus?.certified ? getLayoutSnapshot() : null;
   const markerSizeValue = resolveMarkerSize(markerSize);
-  const options = { markerSize: markerSizeValue, offset };
+  const options = { markerSize: markerSizeValue, branchSlots: enabledTokens(enabled).branch };
 
   let rawSites: StDagInsertionSite[] = [];
   if (snapshot && (movingNodeId !== null || (active && createNode !== undefined))) {
@@ -155,22 +188,34 @@ export default function NodeDropTargets({
         ? getMoveTargets(snapshot, movingNodeId, options)
         : getInsertionSites(snapshot, options);
   }
-  const sites =
-    enabled === false
-      ? []
-      : typeof enabled === "function"
-        ? rawSites.filter((site) => enabled(site, mode))
-        : rawSites;
+  const sites = rawSites.filter((site) => matchesEnabled(enabled, site, mode));
 
   const moveNode = (nodeId: string, target: StDagInsertionSite): Promise<StDagEditResult> => {
     if (target.kind === "edge") return dag.moveNodeToEdge(nodeId, target.edgeId);
     if (target.kind === "node-out") return dag.moveNodeAfterNode(nodeId, target.nodeId);
+    if (target.kind === "branch-slot") {
+      if (target.anchorNodeId) {
+        return dag.moveNodeToParallelAnchor(nodeId, target.anchorNodeId, target.branchIndex);
+      }
+      return dag.moveNodeToParallelBranch(
+        nodeId,
+        target.sourceId,
+        target.sinkId,
+        target.branchIndex,
+      );
+    }
     return dag.moveNodeBeforeNode(nodeId, target.nodeId);
   };
 
   const insertNode = (target: StDagInsertionSite, node: StDagNode): Promise<StDagEditResult> => {
     if (target.kind === "edge") return dag.insertNodeOnEdge(target.edgeId, node);
     if (target.kind === "node-out") return dag.insertNodeAfterNode(target.nodeId, node);
+    if (target.kind === "branch-slot") {
+      if (target.anchorNodeId) {
+        return dag.insertNodeParallelToNode(target.anchorNodeId, node, target.branchIndex);
+      }
+      return dag.insertParallelBranch(target.sourceId, target.sinkId, node, target.branchIndex);
+    }
     return dag.insertNodeBeforeNode(target.nodeId, node);
   };
 
@@ -234,30 +279,41 @@ export default function NodeDropTargets({
           Object.assign(style, { "--st-drop-target-size": `${markerSizeValue}px` });
         }
         return (
-          <div
-            key={key}
-            className="st__drop-target"
-            data-testid="st-drop-target"
-            data-st-drop-target={key}
-            data-kind={site.kind}
-            data-mode={mode}
-            data-active={isActive ? "true" : "false"}
-            style={style}
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={(event) => event.stopPropagation()}
-            onDragOver={(event) => handleDragOver(event, site, key)}
-            onDragLeave={(event) => {
-              if (
-                event.relatedTarget instanceof Node &&
-                event.currentTarget.contains(event.relatedTarget)
-              ) {
-                return;
-              }
-              if (activeKeyRef.current === key) setActiveSite(null);
-            }}
-            onDrop={(event) => handleDrop(event, site)}
-          >
-            {renderPlus ? renderPlus(site, { active: isActive, mode }) : DEFAULT_PLUS}
+          <div key={key}>
+            {site.kind === "branch-slot" && (
+              <svg
+                className="st__branch-preview"
+                data-active={isActive ? "true" : "false"}
+                width="1"
+                height="1"
+              >
+                <polyline points={site.previewPath.map((p) => `${p.x},${p.y}`).join(" ")} />
+              </svg>
+            )}
+            <div
+              className="st__drop-target"
+              data-testid="st-drop-target"
+              data-st-drop-target={key}
+              data-kind={site.kind}
+              data-mode={mode}
+              data-active={isActive ? "true" : "false"}
+              style={style}
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => event.stopPropagation()}
+              onDragOver={(event) => handleDragOver(event, site, key)}
+              onDragLeave={(event) => {
+                if (
+                  event.relatedTarget instanceof Node &&
+                  event.currentTarget.contains(event.relatedTarget)
+                ) {
+                  return;
+                }
+                if (activeKeyRef.current === key) setActiveSite(null);
+              }}
+              onDrop={(event) => handleDrop(event, site)}
+            >
+              {renderPlus ? renderPlus(site, { active: isActive, mode }) : DEFAULT_PLUS}
+            </div>
           </div>
         );
       })}

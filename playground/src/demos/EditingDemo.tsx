@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { NodeDropTargets, StDag, type StDagGraph, type StDagInsertionSite } from "st-dag";
-import { COMPLEX_GRAPH, defaultNode, DemoCheckbox, DemoRange, DemoScene } from "./shared.tsx";
+import { COMPLEX_GRAPH, defaultNode, DemoCheckbox, DemoScene } from "./shared.tsx";
 
 function cloneGraph(graph: StDagGraph): StDagGraph {
   return {
@@ -11,6 +11,8 @@ function cloneGraph(graph: StDagGraph): StDagGraph {
 
 function describeTarget(target: StDagInsertionSite): string {
   if (target.kind === "edge") return `拆边 ${target.edgeId}`;
+  if (target.kind === "branch-slot")
+    return `新增并行分支（${target.sourceId} -> ${target.sinkId}）`;
   return target.kind === "node-out"
     ? `扇出后插入（节点 ${target.nodeId}）`
     : `扇入前插入（节点 ${target.nodeId}）`;
@@ -25,8 +27,10 @@ export default function EditingDemo() {
   const [forceShow, setForceShow] = useState(true);
   const [showEdgeTargets, setShowEdgeTargets] = useState(true);
   const [showGroupPorts, setShowGroupPorts] = useState(true);
+  const [showGroupBranchEdge, setShowGroupBranchEdge] = useState(true);
+  const [showGroupBranchMiddle, setShowGroupBranchMiddle] = useState(true);
+  const [showSerialBranch, setShowSerialBranch] = useState(true);
   const [hideB3Edge, setHideB3Edge] = useState(false);
-  const [offset, setOffset] = useState(0);
   const [hover, setHover] = useState<StDagInsertionSite | null>(null);
 
   const pushLog = (message: string) => {
@@ -35,17 +39,18 @@ export default function EditingDemo() {
 
   const createNode = (_target: StDagInsertionSite, dataTransfer: DataTransfer) => {
     const payload = dataTransfer.getData("text/plain");
-    if (payload === "duplicate-node") return defaultNode("A", "重复 id", 120, 40);
+    if (payload === "duplicate-node") return defaultNode("A", 120, 40);
     if (payload !== "new-node") return null;
     dropSequence.current += 1;
-    return defaultNode(`drop-${dropSequence.current}`, `新节点 ${dropSequence.current}`, 120, 40);
+    return defaultNode(`drop-${dropSequence.current}`, 120, 40);
   };
 
   const edgeStates = useMemo(() => {
     if (!hover) return undefined;
-    const ids = hover.kind === "edge" ? [hover.edgeId] : hover.edgeIds;
-    if (ids.length === 0) return undefined;
-    return Object.fromEntries(ids.map((id) => [id, "insert-target"]));
+    if (hover.kind === "edge") return { [hover.edgeId]: "insert-target" };
+    if (hover.kind === "branch-slot") return undefined;
+    if (hover.edgeIds.length === 0) return undefined;
+    return Object.fromEntries(hover.edgeIds.map((id) => [id, "insert-target"]));
   }, [hover]);
 
   const reset = () => {
@@ -53,7 +58,6 @@ export default function EditingDemo() {
     setGraph(cloneGraph(COMPLEX_GRAPH));
     setHover(null);
     setDragging(false);
-    setOffset(0);
     pushLog("已重置");
     setResetKey((key) => key + 1);
   };
@@ -109,19 +113,28 @@ export default function EditingDemo() {
           onChange={setShowGroupPorts}
         />,
         <DemoCheckbox
+          key="group-edge"
+          label="并行组上下"
+          checked={showGroupBranchEdge}
+          onChange={setShowGroupBranchEdge}
+        />,
+        <DemoCheckbox
+          key="group-middle"
+          label="并行组中间"
+          checked={showGroupBranchMiddle}
+          onChange={setShowGroupBranchMiddle}
+        />,
+        <DemoCheckbox
+          key="serial-branch"
+          label="串行节点上下"
+          checked={showSerialBranch}
+          onChange={setShowSerialBranch}
+        />,
+        <DemoCheckbox
           key="hideB3"
           label="隐藏 A→B3"
           checked={hideB3Edge}
           onChange={setHideB3Edge}
-        />,
-        <DemoRange
-          key="offset"
-          label="+ 偏移"
-          value={offset}
-          min={-40}
-          max={40}
-          step={10}
-          onChange={setOffset}
         />,
         <button key="reset" type="button" onClick={reset}>
           重置
@@ -140,13 +153,16 @@ export default function EditingDemo() {
       >
         <NodeDropTargets
           active={dragging || forceShow}
-          offset={offset}
-          enabled={(target, mode) =>
-            mode === "insert" &&
-            (target.kind === "edge"
-              ? showEdgeTargets && !(hideB3Edge && target.edgeId === "A->B3")
-              : showGroupPorts)
-          }
+          enabled={(target, mode) => {
+            if (mode !== "insert") return false;
+            if (target.kind === "edge")
+              return showEdgeTargets && !(hideB3Edge && target.edgeId === "A->B3");
+            if (target.kind === "branch-slot") {
+              if (target.variant === "serial") return showSerialBranch;
+              return target.slotRole === "middle" ? showGroupBranchMiddle : showGroupBranchEdge;
+            }
+            return showGroupPorts;
+          }}
           createNode={createNode}
           onActiveChange={setHover}
           onEdit={({ target, nodeId, result }) => {

@@ -5,8 +5,16 @@ import type {
   StDagInsertionSitesInput,
 } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
-import type { StDagGraph } from "../types/st.ts";
-import { getEdgeId, moveNodeAfterNode, moveNodeBeforeNode, moveNodeToEdge } from "./editing.ts";
+import type { StDagEdge, StDagGraph } from "../types/st.ts";
+import {
+  getEdgeId,
+  moveNodeAfterNode,
+  moveNodeBeforeNode,
+  moveNodeToEdge,
+  moveNodeToParallelAnchor,
+  moveNodeToParallelBranch,
+} from "./editing.ts";
+import { buildLayoutStructure } from "./layout/structure.ts";
 
 const EPSILON = 1e-6;
 const DEFAULT_MARKER_SIZE = 24;
@@ -182,13 +190,11 @@ function edgeSiteCandidates(
   entries: RouteEntry[],
   markerSize: number,
   allRoutes: ReadonlyMap<string, XYPosition[]>,
-  offset: number,
 ): StDagInsertionSite[] {
   const allSegments = Array.from(allRoutes, ([edgeId, points]) => ({
     edgeId,
     segments: toSegments(points),
   }));
-  const radius = markerSize / 2;
   const sites: StDagInsertionSite[] = [];
   for (const entry of entries) {
     const blockers = allSegments
@@ -205,10 +211,7 @@ function edgeSiteCandidates(
     const piece = pick(approach?.horizontal) ?? pick();
     if (!piece) continue;
     const middle = (piece.start + piece.end) / 2;
-    // 正值沿边流向；偏移后仍保证标记完整落在独占子段内
-    const flowDelta = piece.segment.positive ? offset : -offset;
-    const coordinate =
-      middle + clamp(flowDelta, piece.start + radius - middle, piece.end - radius - middle);
+    const coordinate = middle;
     const point = piece.segment.horizontal
       ? { x: coordinate, y: piece.segment.fixed }
       : { x: piece.segment.fixed, y: coordinate };
@@ -221,7 +224,6 @@ function nodePortCandidates(
   graph: StDagGraph,
   entries: RouteEntry[],
   markerSize: number,
-  offset: number,
 ): StDagInsertionSite[] {
   const edgeById = new Map(graph.edges.map((edge) => [getEdgeId(edge), edge]));
   const outgoing = new Map<string, RouteEntry[]>();
@@ -237,7 +239,6 @@ function nodePortCandidates(
     else incoming.set(edge.target, [entry]);
   }
 
-  const radius = markerSize / 2;
   const sites: StDagInsertionSite[] = [];
   for (const node of graph.nodes) {
     const outEntries = outgoing.get(node.id) ?? [];
@@ -274,7 +275,7 @@ function nodePortCandidates(
     }
 
     if (outAnchor && outAnchor.length + EPSILON >= markerSize) {
-      const distance = clamp(outAnchor.length / 2 + offset, radius, outAnchor.length - radius);
+      const distance = outAnchor.length / 2;
       sites.push({
         kind: "node-out",
         nodeId: node.id,
@@ -284,7 +285,7 @@ function nodePortCandidates(
     }
     if (inAnchor && inAnchor.length + EPSILON >= markerSize) {
       // 反向折线从节点指向前驱，与边流向相反
-      const distance = clamp(inAnchor.length / 2 - offset, radius, inAnchor.length - radius);
+      const distance = inAnchor.length / 2;
       sites.push({
         kind: "node-in",
         nodeId: node.id,
@@ -296,8 +297,210 @@ function nodePortCandidates(
   return sites;
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
+function routeForPair(
+  graph: StDagGraph,
+  routes: ReadonlyMap<string, XYPosition[]>,
+  source: string,
+  target: string,
+): XYPosition[] | undefined {
+  const edge = graph.edges.find((e) => e.source === source && e.target === target);
+  if (!edge) return undefined;
+  return routes.get(getEdgeId(edge));
+}
+
+function groupSlots(
+  graph: StDagGraph,
+  routes: ReadonlyMap<string, XYPosition[]>,
+  sourceId: string,
+  group: string[][],
+  sinkId: string,
+  variant: "group" | "serial",
+): StDagInsertionSite[] {
+  const lanes: number[] = [];
+  let horizontal = true;
+  let trunk = 0;
+  let split = 0;
+  let merge = 0;
+
+  for (const path of group) {
+    if (path.length === 0) return [];
+    const inRoute = routeForPair(graph, routes, sourceId, path[0]);
+    const outRoute = routeForPair(graph, routes, path[path.length - 1], sinkId);
+    if (!inRoute || inRoute.length < 2 || !outRoute || outRoute.length < 2) return [];
+    horizontal = Math.abs(inRoute[0].y - inRoute[1].y) < EPSILON;
+    trunk = horizontal ? inRoute[0].y : inRoute[0].x;
+    if (group.length === 1) {
+      // 串行单节点：在边中点分叉/汇合，预览成围绕节点的并行分支
+      split = horizontal
+        ? (inRoute[0].x + inRoute[inRoute.length - 1].x) / 2
+        : (inRoute[0].y + inRoute[inRoute.length - 1].y) / 2;
+      merge = horizontal
+        ? (outRoute[0].x + outRoute[outRoute.length - 1].x) / 2
+        : (outRoute[0].y + outRoute[outRoute.length - 1].y) / 2;
+    } else {
+      split = horizontal ? inRoute[1].x : inRoute[1].y;
+      merge = horizontal ? outRoute[outRoute.length - 2].x : outRoute[outRoute.length - 2].y;
+    }
+    const lane = inRoute.length >= 4 ? (horizontal ? inRoute[2].y : inRoute[2].x) : trunk;
+    lanes.push(lane);
+  }
+  if (lanes.length === 0) return [];
+
+  const sorted = [...lanes].sort((a, b) => a - b);
+  const gap = sorted.length >= 2 ? Math.abs(sorted[1] - sorted[0]) : 64;
+  const slotLanes: number[] = [sorted[0] - gap];
+  for (let i = 0; i < sorted.length - 1; i++) slotLanes.push((sorted[i] + sorted[i + 1]) / 2);
+  slotLanes.push(sorted[sorted.length - 1] + gap);
+
+  if (Math.abs(merge - split) < EPSILON) return [];
+
+  return slotLanes.map((slotLane, slotIndex) => {
+    const point = horizontal
+      ? { x: (split + merge) / 2, y: slotLane }
+      : { x: slotLane, y: (split + merge) / 2 };
+    const slotRole = (slotIndex === 0 || slotIndex === slotLanes.length - 1 ? "edge" : "middle") as
+      | "edge"
+      | "middle";
+    const baseLane = slotIndex === 0 ? sorted[0] : sorted[sorted.length - 1];
+    const previewPath =
+      slotRole === "middle"
+        ? horizontal
+          ? [
+              { x: split, y: slotLane },
+              { x: merge, y: slotLane },
+            ]
+          : [
+              { x: slotLane, y: split },
+              { x: slotLane, y: merge },
+            ]
+        : horizontal
+          ? [
+              { x: split, y: baseLane },
+              { x: split, y: slotLane },
+              { x: merge, y: slotLane },
+              { x: merge, y: baseLane },
+            ]
+          : [
+              { x: baseLane, y: split },
+              { x: slotLane, y: split },
+              { x: slotLane, y: merge },
+              { x: baseLane, y: merge },
+            ];
+    return {
+      kind: "branch-slot" as const,
+      sourceId,
+      sinkId,
+      point,
+      previewPath,
+      branchIndex: slotIndex,
+      variant,
+      slotRole,
+    };
+  });
+}
+
+function serialNodeSlots(
+  graph: StDagGraph,
+  routes: ReadonlyMap<string, XYPosition[]>,
+  anchorId: string,
+  inEdges: StDagEdge[],
+  outEdges: StDagEdge[],
+): StDagInsertionSite[] {
+  const inRoute = routeForPair(graph, routes, inEdges[0].source, anchorId);
+  const outRoute = routeForPair(graph, routes, anchorId, outEdges[0].target);
+  if (!inRoute || inRoute.length < 2 || !outRoute || outRoute.length < 2) return [];
+  const horizontal = Math.abs(inRoute[0].y - inRoute[1].y) < EPSILON;
+  // 干线 y/x 取锚点端口侧，避免多入时误用某条分支的 lane
+  const trunk = horizontal ? inRoute[inRoute.length - 1].y : inRoute[inRoute.length - 1].x;
+  const inAxis = (p: XYPosition) => (horizontal ? p.x : p.y);
+  const inSpan = Math.abs(inAxis(inRoute[inRoute.length - 1]) - inAxis(inRoute[0]));
+  const outSpan = Math.abs(inAxis(outRoute[outRoute.length - 1]) - inAxis(outRoute[0]));
+  const inDir = Math.sign(inAxis(inRoute[inRoute.length - 1]) - inAxis(inRoute[0])) || 1;
+  const outDir = Math.sign(inAxis(outRoute[outRoute.length - 1]) - inAxis(outRoute[0])) || 1;
+  const extend = Math.min(inSpan, outSpan) / 4;
+  const split = inAxis(inRoute[inRoute.length - 1]) - inDir * extend;
+  const merge = inAxis(outRoute[0]) + outDir * extend;
+  const gap = 64;
+  const slotLanes = [trunk - gap, trunk + gap];
+  if (Math.abs(merge - split) < EPSILON) return [];
+
+  return slotLanes.map((slotLane, slotIndex) => {
+    const point = horizontal
+      ? { x: (split + merge) / 2, y: slotLane }
+      : { x: slotLane, y: (split + merge) / 2 };
+    const previewPath = horizontal
+      ? [
+          { x: split, y: trunk },
+          { x: split, y: slotLane },
+          { x: merge, y: slotLane },
+          { x: merge, y: trunk },
+        ]
+      : [
+          { x: trunk, y: split },
+          { x: slotLane, y: split },
+          { x: slotLane, y: merge },
+          { x: trunk, y: merge },
+        ];
+    return {
+      kind: "branch-slot" as const,
+      sourceId: inEdges[0].source,
+      sinkId: outEdges[0].target,
+      anchorNodeId: anchorId,
+      point,
+      previewPath,
+      branchIndex: slotIndex,
+      variant: "serial" as const,
+      slotRole: "edge" as const,
+    };
+  });
+}
+
+function branchSlotCandidates(
+  graph: StDagGraph,
+  routes: ReadonlyMap<string, XYPosition[]>,
+): StDagInsertionSite[] {
+  const built = buildLayoutStructure(graph);
+  if (!built.ok) return [];
+  const sites: StDagInsertionSite[] = [];
+  const steps = built.structure.steps;
+
+  let prevTails: string[] = [];
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    if (typeof step === "string") {
+      prevTails = [step];
+      continue;
+    }
+    const sourceId = prevTails[0];
+    let sinkId: string | undefined;
+    for (let j = i + 1; j < steps.length; j++) {
+      const next = steps[j];
+      if (typeof next === "string") {
+        sinkId = next;
+        break;
+      }
+    }
+    if (sourceId && sinkId) {
+      sites.push(...groupSlots(graph, routes, sourceId, step, sinkId, "group"));
+    }
+    const tails: string[] = [];
+    for (const path of step) if (path.length > 0) tails.push(path[path.length - 1]);
+    prevTails = tails.length > 0 ? tails : prevTails;
+  }
+
+  for (let i = 1; i < steps.length - 1; i++) {
+    const step = steps[i];
+    if (typeof step !== "string") continue;
+    const node = graph.nodes.find((n) => n.id === step);
+    if (!node || node.interactive === false || node.type === "junction") continue;
+    const inEdges = graph.edges.filter((e) => e.target === step);
+    const outEdges = graph.edges.filter((e) => e.source === step);
+    if (inEdges.length === 0 || outEdges.length === 0) continue;
+    if (inEdges.length > 1 && outEdges.length > 1) continue;
+    sites.push(...serialNodeSlots(graph, routes, step, inEdges, outEdges));
+  }
+
+  return sites;
 }
 
 function resolveMarkerSize(value: number | undefined): number {
@@ -307,17 +510,12 @@ function resolveMarkerSize(value: number | undefined): number {
   return value;
 }
 
-function resolveOffset(value: number | undefined): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
-}
-
 /**
  * 从认证布局快照计算可拖入新节点的目标位置。
  *
  * - 边目标位于该边独占子段（不与其他逻辑边共线重叠）的中点；
  * - 扇出/扇入端口位于该节点所有出道/入道公共干线的中点；
  * - 不满足独占/公共段或可用长度不足的目标不返回；
- * - offset 正值沿边流向偏移，并限制在可用线段内；
  * - 目标中心间距小于 markerSize 时，按稳定顺序保留先出现的，省略其余。
  */
 export function getInsertionSites(
@@ -325,12 +523,14 @@ export function getInsertionSites(
   options: StDagInsertionSiteOptions = {},
 ): StDagInsertionSite[] {
   const markerSize = resolveMarkerSize(options.markerSize);
-  const offset = resolveOffset(options.offset);
   const entries = routeEntries(input.graph, input.edgeRoutes);
   const candidates = [
-    ...edgeSiteCandidates(entries, markerSize, input.edgeRoutes, offset),
-    ...nodePortCandidates(input.graph, entries, markerSize, offset),
+    ...edgeSiteCandidates(entries, markerSize, input.edgeRoutes),
+    ...nodePortCandidates(input.graph, entries, markerSize),
   ];
+  if (options.branchSlots) {
+    candidates.push(...branchSlotCandidates(input.graph, input.edgeRoutes));
+  }
 
   const accepted: StDagInsertionSite[] = [];
   for (const site of candidates) {
@@ -344,9 +544,12 @@ export function getInsertionSites(
   return accepted;
 }
 
-/** 目标稳定 key：边目标按 edgeId，端口目标按 kind + nodeId。 */
+/** 目标稳定 key：边目标按 edgeId，端口目标按 kind + nodeId，分支槽按组与序号。 */
 export function getInsertionSiteKey(site: StDagInsertionSite): string {
-  return site.kind === "edge" ? `edge:${site.edgeId}` : `${site.kind}:${site.nodeId}`;
+  if (site.kind === "edge") return `edge:${site.edgeId}`;
+  if (site.kind === "branch-slot")
+    return `branch:${site.sourceId}:${site.sinkId}:${site.branchIndex}`;
+  return `${site.kind}:${site.nodeId}`;
 }
 
 function sameGraph(first: StDagGraph, second: StDagGraph): boolean {
@@ -375,6 +578,12 @@ function moveOutcomeForTarget(
   if (site.kind === "edge") return moveNodeToEdge(graph.nodes, graph.edges, nodeId, site.edgeId);
   if (site.kind === "node-out") {
     return moveNodeAfterNode(graph.nodes, graph.edges, nodeId, site.nodeId);
+  }
+  if (site.kind === "branch-slot") {
+    if (site.anchorNodeId) {
+      return moveNodeToParallelAnchor(graph.nodes, graph.edges, nodeId, site.anchorNodeId);
+    }
+    return moveNodeToParallelBranch(graph.nodes, graph.edges, nodeId, site.sourceId, site.sinkId);
   }
   return moveNodeBeforeNode(graph.nodes, graph.edges, nodeId, site.nodeId);
 }
@@ -415,6 +624,11 @@ export function getMoveTargets(
           { kind: "node-out", nodeId: edge.source, edgeIds: [site.edgeId], point: site.point },
         ];
       }
+      return [site];
+    }
+    if (site.kind === "branch-slot") {
+      if (site.anchorNodeId === nodeId || site.sourceId === nodeId || site.sinkId === nodeId)
+        return [];
       return [site];
     }
     if (site.nodeId === nodeId) return [];

@@ -11,10 +11,10 @@ import {
 
 const GRAPH = graph(
   [
-    sourceNode("s", "采集"),
-    statusNode("m1", "处理", "processing"),
-    statusNode("m2", "检测", "warning"),
-    targetNode("t", "汇总"),
+    sourceNode("s"),
+    statusNode("m1", "processing"),
+    statusNode("m2", "warning"),
+    targetNode("t"),
   ] satisfies StDagNode[],
   [edge("s", "m1"), edge("s", "m2"), edge("m1", "t"), edge("m2", "t")],
 );

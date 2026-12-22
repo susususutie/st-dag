@@ -7,7 +7,15 @@ import {
   type StDagLayoutStatus,
   type StDagNode,
 } from "st-dag";
-import { DemoChips, DemoRange, DemoScene, DemoSwitch, defaultNode, edge } from "./shared.tsx";
+import {
+  DemoChips,
+  DemoRange,
+  DemoScene,
+  DemoSwitch,
+  defaultNode,
+  edge,
+  junctionNode,
+} from "./shared.tsx";
 
 type SizeMode = "same" | "mixed";
 
@@ -31,43 +39,39 @@ const EDGES = [
 ];
 
 /** 1×1 连接点：满足 st-planar 拓扑，但不显示卡片 */
-function junctionNode(id: string): StDagNode {
-  return { id, type: "junction", width: 0, height: 0, interactive: false };
-}
-
 /** 全部节点同尺寸，作为对齐基线：3 条奇数分支 + 2 条偶数分支 */
 const SAME_SIZE_NODES: StDagNode[] = [
   { id: "s", type: "source", data: { label: "开始" }, width: 120, height: 40 },
-  defaultNode("a1", "A1", 120, 40),
-  defaultNode("a2", "A2", 120, 40),
-  defaultNode("b1", "B1", 120, 40),
-  defaultNode("b2", "B2", 120, 40),
-  defaultNode("c1", "C1", 120, 40),
-  defaultNode("c2", "C2", 120, 40),
-  defaultNode("c3", "C3", 120, 40),
+  defaultNode("a1", 120, 40),
+  defaultNode("a2", 120, 40),
+  defaultNode("b1", 120, 40),
+  defaultNode("b2", 120, 40),
+  defaultNode("c1", 120, 40),
+  defaultNode("c2", 120, 40),
+  defaultNode("c3", 120, 40),
   junctionNode("j"),
-  defaultNode("d1", "D1", 120, 40),
-  defaultNode("d2", "D2", 120, 40),
-  defaultNode("e1", "E1", 120, 40),
-  defaultNode("e2", "E2", 120, 40),
+  defaultNode("d1", 120, 40),
+  defaultNode("d2", 120, 40),
+  defaultNode("e1", 120, 40),
+  defaultNode("e2", 120, 40),
   { id: "t", type: "target", data: { label: "结束" }, width: 120, height: 40 },
 ];
 
 /** 分支长度与节点宽高都不同，用于观察两种对齐的差异 */
 const MIXED_SIZE_NODES: StDagNode[] = [
   { id: "s", type: "source", data: { label: "开始" }, width: 120, height: 40 },
-  defaultNode("a1", "A1", 220, 66),
-  defaultNode("a2", "A2", 220, 154),
-  defaultNode("b1", "B1", 220, 66),
-  defaultNode("b2", "B2", 220, 110),
-  defaultNode("c1", "C1", 220, 66),
-  defaultNode("c2", "C2", 220, 110),
-  defaultNode("c3", "C3", 220, 66),
+  defaultNode("a1", 220, 66),
+  defaultNode("a2", 220, 154),
+  defaultNode("b1", 220, 66),
+  defaultNode("b2", 220, 110),
+  defaultNode("c1", 220, 66),
+  defaultNode("c2", 220, 110),
+  defaultNode("c3", 220, 66),
   junctionNode("j"),
-  defaultNode("d1", "D1", 320, 66),
-  defaultNode("d2", "D2", 220, 66),
-  defaultNode("e1", "E1", 220, 72),
-  defaultNode("e2", "E2", 220, 66),
+  defaultNode("d1", 320, 66),
+  defaultNode("d2", 220, 66),
+  defaultNode("e1", 220, 72),
+  defaultNode("e2", 220, 66),
   { id: "t", type: "target", data: { label: "结束" }, width: 120, height: 40 },
 ];
 

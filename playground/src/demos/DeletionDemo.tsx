@@ -4,13 +4,13 @@ import { DemoScene, defaultNode, edge, graph, sourceNode, targetNode } from "./s
 
 const GRAPH = graph(
   [
-    sourceNode("s", "开始"),
-    defaultNode("a", "任务 A"),
-    defaultNode("b", "任务 B"),
-    defaultNode("x", "分支连接"),
-    defaultNode("c", "任务 C"),
-    defaultNode("d", "任务 D"),
-    targetNode("t", "结束"),
+    sourceNode("s"),
+    defaultNode("a"),
+    defaultNode("b"),
+    defaultNode("x"),
+    defaultNode("c"),
+    defaultNode("d"),
+    targetNode("t"),
   ] satisfies StDagNode[],
   [
     edge("s", "a"),
