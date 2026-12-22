@@ -358,6 +358,49 @@ describe("getInsertionSites", () => {
     expect(siteOf(tb, "a->b")).toEqual({ x: -122, y: 30 });
     expect(siteOf(tb, "a->d")).toEqual({ x: 122, y: 30 });
   });
+
+  it("隐藏 junction 分隔两组并行时只生成一个间隙目标", () => {
+    const graph = makeGraph(
+      ["s", "a1", "a2", "j", "b1", "b2", "t"],
+      [
+        ["s", "a1"],
+        ["s", "a2"],
+        ["a1", "j"],
+        ["a2", "j"],
+        ["j", "b1"],
+        ["j", "b2"],
+        ["b1", "t"],
+        ["b2", "t"],
+      ],
+    );
+    graph.nodes = graph.nodes.map((node) =>
+      node.id === "j"
+        ? { ...node, type: "junction", width: 0, height: 0, interactive: false }
+        : node,
+    );
+    const dimensions = new Map(
+      graph.nodes.map((node) => [node.id, { width: node.width ?? 120, height: node.height ?? 40 }]),
+    );
+    const result = stDagLayoutEngine({
+      nodes: graph.nodes,
+      edges: graph.edges,
+      dimensions,
+      options: { direction: "LR", rankGap: 120, nodeGap: 24, align: "center", justify: "start" },
+    });
+    if (!result.status.certified) throw new Error(result.status.reason ?? "布局未认证");
+    const sites = getInsertionSites({ graph, edgeRoutes: result.routes }, { markerSize: 30 });
+
+    const jSites = sites.filter((site) => site.kind !== "edge" && site.nodeId === "j");
+    expect(jSites).toEqual([
+      {
+        kind: "node-out",
+        nodeId: "j",
+        point: { x: 720, y: 0 },
+        edgeIds: ["j->b1", "j->b2"],
+      },
+    ]);
+    expect(edgeIds(sites)).toEqual(graph.edges.map((edge) => `${edge.source}->${edge.target}`));
+  });
 });
 
 describe("getMoveTargets", () => {

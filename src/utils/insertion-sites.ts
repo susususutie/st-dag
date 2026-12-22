@@ -241,31 +241,56 @@ function nodePortCandidates(
   const sites: StDagInsertionSite[] = [];
   for (const node of graph.nodes) {
     const outEntries = outgoing.get(node.id) ?? [];
-    if (outEntries.length > 1) {
-      const anchor = commonPrefixAnchor(outEntries.map((entry) => entry.points));
-      if (anchor && anchor.length + EPSILON >= markerSize) {
-        const distance = clamp(anchor.length / 2 + offset, radius, anchor.length - radius);
+    const inEntries = incoming.get(node.id) ?? [];
+    const outAnchor =
+      outEntries.length > 1 ? commonPrefixAnchor(outEntries.map((entry) => entry.points)) : null;
+    const inAnchor =
+      inEntries.length > 1
+        ? commonPrefixAnchor(inEntries.map((entry) => [...entry.points].reverse()))
+        : null;
+    const junctionHelper = node.type === "junction" && node.interactive === false;
+
+    if (junctionHelper && outAnchor && inAnchor) {
+      // 隐藏 junction 同时扇入/扇出时只保留一个间隙目标，避免左右两侧 + 重复
+      const outOk = outAnchor.length + EPSILON >= markerSize;
+      const inOk = inAnchor.length + EPSILON >= markerSize;
+      if (outOk && inOk) {
         sites.push({
           kind: "node-out",
           nodeId: node.id,
-          point: polylinePointAt(anchor.points, distance),
+          point: {
+            x: (outAnchor.point.x + inAnchor.point.x) / 2,
+            y: (outAnchor.point.y + inAnchor.point.y) / 2,
+          },
           edgeIds: outEntries.map((entry) => entry.edgeId),
         });
+        continue;
+      }
+      if (outOk || inOk) {
+        // 只有一侧可用时走常规逻辑，保留可用侧
+      } else {
+        continue;
       }
     }
-    const inEntries = incoming.get(node.id) ?? [];
-    if (inEntries.length > 1) {
-      const anchor = commonPrefixAnchor(inEntries.map((entry) => [...entry.points].reverse()));
-      if (anchor && anchor.length + EPSILON >= markerSize) {
-        // 反向折线从节点指向前驱，与边流向相反
-        const distance = clamp(anchor.length / 2 - offset, radius, anchor.length - radius);
-        sites.push({
-          kind: "node-in",
-          nodeId: node.id,
-          point: polylinePointAt(anchor.points, distance),
-          edgeIds: inEntries.map((entry) => entry.edgeId),
-        });
-      }
+
+    if (outAnchor && outAnchor.length + EPSILON >= markerSize) {
+      const distance = clamp(outAnchor.length / 2 + offset, radius, outAnchor.length - radius);
+      sites.push({
+        kind: "node-out",
+        nodeId: node.id,
+        point: polylinePointAt(outAnchor.points, distance),
+        edgeIds: outEntries.map((entry) => entry.edgeId),
+      });
+    }
+    if (inAnchor && inAnchor.length + EPSILON >= markerSize) {
+      // 反向折线从节点指向前驱，与边流向相反
+      const distance = clamp(inAnchor.length / 2 - offset, radius, inAnchor.length - radius);
+      sites.push({
+        kind: "node-in",
+        nodeId: node.id,
+        point: polylinePointAt(inAnchor.points, distance),
+        edgeIds: inEntries.map((entry) => entry.edgeId),
+      });
     }
   }
   return sites;

@@ -75,6 +75,33 @@ export function insertNodeOnEdge(
   };
 }
 
+function isJunctionHelper(node: StDagNode | undefined): node is StDagNode {
+  return node?.type === "junction" && node.interactive === false;
+}
+
+/** 隐藏 junction 分隔节点：插入时直接替换 junction，避免留下“新节点 + junction”双串行 */
+function replaceJunctionNode(
+  nodes: StDagNode[],
+  edges: StDagEdge[],
+  junctionId: string,
+  node: StDagNode,
+): StDagEditOutcome {
+  const incoming = edges.filter((edge) => edge.target === junctionId);
+  const outgoing = edges.filter((edge) => edge.source === junctionId);
+  const remaining = edges.filter(
+    (edge) => edge.source !== junctionId && edge.target !== junctionId,
+  );
+  return {
+    ok: true,
+    nodes: [...nodes.filter((item) => item.id !== junctionId), node],
+    edges: [
+      ...remaining,
+      ...incoming.map((edge) => ({ source: edge.source, target: node.id })),
+      ...outgoing.map((edge) => ({ source: node.id, target: edge.target })),
+    ],
+  };
+}
+
 /**
  * 在节点扇出点后插入节点：拆开该节点全部出边，改为 nodeId->new->原后继。
  *
@@ -89,10 +116,15 @@ export function insertNodeAfterNode(
   if (nodes.some((item) => item.id === node.id)) {
     return failure("duplicate-node-id", `节点 id "${node.id}" 已存在`);
   }
-  if (!nodes.some((item) => item.id === nodeId)) {
+  const targetNode = nodes.find((item) => item.id === nodeId);
+  if (!targetNode) {
     return failure("node-not-found", `找不到节点 "${nodeId}"`);
   }
   const outgoing = edges.filter((edge) => edge.source === nodeId);
+  const incoming = edges.filter((edge) => edge.target === nodeId);
+  if (isJunctionHelper(targetNode) && incoming.length > 0 && outgoing.length > 0) {
+    return replaceJunctionNode(nodes, edges, nodeId, node);
+  }
   if (outgoing.length === 0) {
     return failure("no-outgoing-edge", `节点 "${nodeId}" 没有出边，不能在扇出后插入`);
   }
@@ -123,10 +155,15 @@ export function insertNodeBeforeNode(
   if (nodes.some((item) => item.id === node.id)) {
     return failure("duplicate-node-id", `节点 id "${node.id}" 已存在`);
   }
-  if (!nodes.some((item) => item.id === nodeId)) {
+  const targetNode = nodes.find((item) => item.id === nodeId);
+  if (!targetNode) {
     return failure("node-not-found", `找不到节点 "${nodeId}"`);
   }
   const incoming = edges.filter((edge) => edge.target === nodeId);
+  const outgoing = edges.filter((edge) => edge.source === nodeId);
+  if (isJunctionHelper(targetNode) && incoming.length > 0 && outgoing.length > 0) {
+    return replaceJunctionNode(nodes, edges, nodeId, node);
+  }
   if (incoming.length === 0) {
     return failure("no-incoming-edge", `节点 "${nodeId}" 没有入边，不能在扇入前插入`);
   }
@@ -376,10 +413,9 @@ export function deleteNodes(
 }
 
 /**
- * 把链式节点从原位置摘下并插入到目标边。
+ * 把节点从原位置摘下并插入到目标边。
  *
- * 仅允许入度=出度=1 的节点：先修复 predecessor->successor，再拆目标边。
- * 不做整图校验与布局；失败时返回原因，调用方保持原图。
+ * 先按 deleteNodes 语义摘除节点并重连原位置，再拆目标边插入；不做整图校验与布局。
  */
 export function moveNodeToEdge(
   nodes: StDagNode[],
@@ -398,53 +434,9 @@ export function moveNodeToEdge(
     return failure("incident-edge", `目标边 "${edgeId}" 与待移动节点相邻`);
   }
 
-  const incoming = edges.filter((edge) => edge.target === nodeId);
-  const outgoing = edges.filter((edge) => edge.source === nodeId);
-  if (incoming.length !== 1 || outgoing.length !== 1) {
-    const detached = deleteNodes(nodes, edges, [nodeId]);
-    if (!detached.ok) return detached;
-    return insertNodeOnEdge(detached.nodes, detached.edges, edgeId, node);
-  }
-
-  const incomingEdge = incoming[0];
-  const outgoingEdge = outgoing[0];
-  const incomingIndex = edges.indexOf(incomingEdge);
-  const outgoingIndex = edges.indexOf(outgoingEdge);
-  const targetIndex = edges.indexOf(target);
-  const base = edges.filter(
-    (_, index) => index !== incomingIndex && index !== outgoingIndex && index !== targetIndex,
-  );
-
-  const repaired: StDagEdge = { source: incomingEdge.source, target: outgoingEdge.target };
-  if (repaired.source === repaired.target) {
-    return failure("self-loop", "修复原位置会产生自环");
-  }
-
-  const pairs = collectPairs(base);
-  if (pairs.has(pairKey(repaired.source, repaired.target))) {
-    return failure(
-      "duplicate-edge",
-      `修复原位置会产生重复边 "${pairKey(repaired.source, repaired.target)}"`,
-    );
-  }
-  pairs.add(pairKey(repaired.source, repaired.target));
-
-  const splitEdges: StDagEdge[] = [
-    { source: target.source, target: nodeId },
-    { source: nodeId, target: target.target },
-  ];
-  for (const edge of splitEdges) {
-    if (edge.source === edge.target) {
-      return failure("self-loop", "移动节点会产生自环");
-    }
-    const pair = pairKey(edge.source, edge.target);
-    if (pairs.has(pair)) {
-      return failure("duplicate-edge", `移动节点会产生重复边 "${pair}"`);
-    }
-    pairs.add(pair);
-  }
-
-  return { ok: true, nodes, edges: [...base, repaired, ...splitEdges] };
+  const detached = deleteNodes(nodes, edges, [nodeId]);
+  if (!detached.ok) return detached;
+  return insertNodeOnEdge(detached.nodes, detached.edges, edgeId, node);
 }
 
 /** 将节点移动到目标节点后方，拆开目标节点全部出边。 */

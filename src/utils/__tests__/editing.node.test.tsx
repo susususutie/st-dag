@@ -110,6 +110,55 @@ describe("insertNodeAfterNode", () => {
       expectFailure(insertNodeAfterNode(graph.nodes, graph.edges, "t", { id: "x" })).code,
     ).toBe("no-outgoing-edge");
   });
+
+  it("隐藏 junction 分隔节点时替换 junction，避免双串行", () => {
+    const outcome = insertNodeAfterNode(
+      [
+        { id: "s" },
+        { id: "a1" },
+        { id: "a2" },
+        { id: "j", type: "junction", interactive: false, width: 0, height: 0 },
+        { id: "b1" },
+        { id: "b2" },
+        { id: "t" },
+      ],
+      [
+        { source: "s", target: "a1" },
+        { source: "s", target: "a2" },
+        { source: "a1", target: "j" },
+        { source: "a2", target: "j" },
+        { source: "j", target: "b1" },
+        { source: "j", target: "b2" },
+        { source: "b1", target: "t" },
+        { source: "b2", target: "t" },
+      ],
+      "j",
+      { id: "x" },
+    );
+    expect(outcome).toMatchObject({
+      ok: true,
+      nodes: [
+        { id: "s" },
+        { id: "a1" },
+        { id: "a2" },
+        { id: "b1" },
+        { id: "b2" },
+        { id: "t" },
+        { id: "x" },
+      ],
+    });
+    if (!outcome.ok) throw new Error("expected ok");
+    expect(outcome.edges.map((edge) => `${edge.source}->${edge.target}`)).toEqual([
+      "s->a1",
+      "s->a2",
+      "b1->t",
+      "b2->t",
+      "a1->x",
+      "a2->x",
+      "x->b1",
+      "x->b2",
+    ]);
+  });
 });
 
 describe("insertNodeBeforeNode", () => {
@@ -141,6 +190,55 @@ describe("insertNodeBeforeNode", () => {
     expect(
       expectFailure(insertNodeBeforeNode(graph.nodes, graph.edges, "s", { id: "x" })).code,
     ).toBe("no-incoming-edge");
+  });
+
+  it("隐藏 junction 分隔节点时替换 junction，避免双串行", () => {
+    const outcome = insertNodeBeforeNode(
+      [
+        { id: "s" },
+        { id: "a1" },
+        { id: "a2" },
+        { id: "j", type: "junction", interactive: false, width: 0, height: 0 },
+        { id: "b1" },
+        { id: "b2" },
+        { id: "t" },
+      ],
+      [
+        { source: "s", target: "a1" },
+        { source: "s", target: "a2" },
+        { source: "a1", target: "j" },
+        { source: "a2", target: "j" },
+        { source: "j", target: "b1" },
+        { source: "j", target: "b2" },
+        { source: "b1", target: "t" },
+        { source: "b2", target: "t" },
+      ],
+      "j",
+      { id: "x" },
+    );
+    expect(outcome).toMatchObject({
+      ok: true,
+      nodes: [
+        { id: "s" },
+        { id: "a1" },
+        { id: "a2" },
+        { id: "b1" },
+        { id: "b2" },
+        { id: "t" },
+        { id: "x" },
+      ],
+    });
+    if (!outcome.ok) throw new Error("expected ok");
+    expect(outcome.edges.map((edge) => `${edge.source}->${edge.target}`)).toEqual([
+      "s->a1",
+      "s->a2",
+      "b1->t",
+      "b2->t",
+      "a1->x",
+      "a2->x",
+      "x->b1",
+      "x->b2",
+    ]);
   });
 });
 
@@ -422,7 +520,9 @@ describe("moveNodeToEdge", () => {
     const outcome = moveNodeToEdge(graph.nodes, graph.edges, "x", "c->d");
     if (!outcome.ok) throw new Error(outcome.message);
 
-    expect(outcome.nodes).toBe(graph.nodes);
+    expect(outcome.nodes.map((node) => node.id).sort()).toEqual(
+      graph.nodes.map((node) => node.id).sort(),
+    );
     expect(edgePairs(outcome.edges)).toEqual([
       "a->b",
       "b->t",
@@ -458,6 +558,24 @@ describe("moveNodeToEdge", () => {
     expect(outcome.nodes.find((node) => node.id === "a")).toBeTruthy();
     expect(edgePairs(outcome.edges)).toContain("x->a");
     expect(edgePairs(outcome.edges)).toContain("a->t");
+  });
+
+  it("并行分支中的链式节点可移到同组另一分支后", () => {
+    const parallel = makeGraph(
+      ["s", "a", "b", "c", "t"],
+      [
+        ["s", "a"],
+        ["s", "b"],
+        ["s", "c"],
+        ["a", "t"],
+        ["b", "t"],
+        ["c", "t"],
+      ],
+    );
+    // ["s", [["a"], ["b"], ["c"]], "t"]，a 移到 b 后 => ["s", [["b", "a"], ["c"]], "t"]
+    const outcome = moveNodeToEdge(parallel.nodes, parallel.edges, "a", "b->t");
+    if (!outcome.ok) throw new Error(outcome.message);
+    expect(edgePairs(outcome.edges)).toEqual(["a->t", "b->a", "c->t", "s->b", "s->c"]);
   });
 
   it("拒绝把节点移动到自身相邻边", () => {
