@@ -330,6 +330,35 @@ body {
   }
 }
 
+/* 拖拽预览：空心圆环 + 中心点，透过它仍能看到下方的目标，便于瞄准 */
+.demo-drag-preview {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #1677ff;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 20%);
+  box-shadow: 0 2px 8px rgb(22 119 255 / 25%);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 14px;
+    border-radius: 50%;
+    background: #49b9ad;
+  }
+}
+
+/* 放大拖动目标的命中区域（视觉不变），小圆点在缩放后的画布上更容易命中 */
+.st__drop-target::before {
+  content: "";
+  position: absolute;
+  inset: -22px;
+  border-radius: 50%;
+}
+
 .demo-step-drag {
   position: absolute;
   top: 12px;

@@ -1,11 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { StDagLayoutSnapshot, StDagViewport } from "../../types/canvas.ts";
 import MiniMap from "../MiniMap.tsx";
 import { makeContextValue, withContext } from "./context-fixture.tsx";
-
-afterEach(cleanup);
 
 const snapshot: StDagLayoutSnapshot = {
   edgeRoutes: new Map(),

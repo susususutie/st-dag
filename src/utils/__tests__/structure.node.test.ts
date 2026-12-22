@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { StDagEdge, StDagNode } from "../../../types/st.ts";
-import { buildLayoutStructure } from "../structure.ts";
+import type { StDagEdge, StDagNode } from "../../types/st.ts";
+import { buildLayoutStructure } from "../layout/structure.ts";
 
 function graph(
   nodeIds: string[],

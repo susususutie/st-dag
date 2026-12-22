@@ -1,10 +1,7 @@
-// @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { render } from "@testing-library/react";
+import { describe, expect, it } from "vite-plus/test";
 import Background from "../Background.tsx";
 import { makeContextValue, withContext } from "./context-fixture.tsx";
-
-afterEach(cleanup);
 
 describe("Background", () => {
   it("默认渲染随视口缩放的圆点背景", () => {

@@ -14,6 +14,26 @@ import {
 } from "st-dag";
 import { DemoScene } from "./shared.tsx";
 
+/**
+ * 
+1.初始布局，id排序，a,b在分支c前
+  —a-b-
+-｜    |-
+  -c---
+2.节点a移动到c后，排序还是b分支在前，c,a分支在后
+  —b---
+-｜    |-
+  -c-a-
+3.节点c移到b后，期待保持分支位置，b,c分支在前，a在后，
+  —b-c-
+-｜    |-
+  -a---
+3.实际效果是拖动结束后，因为id排序，b,c分支被拍到后面，a分支排到前面。从2.步到3.步，显示效果上拖动完成后上面分支还是一个节点，下面分支还是两个节点
+  -a---
+-｜    |-
+  —b-c-
+ */
+
 function StartEndNode({ id, data }: StDagNodeProps) {
   const label = typeof data.label === "string" ? data.label : id;
   return <div aria-label={label} title={label} />;
@@ -58,7 +78,7 @@ function StepNode({
       {data.desc ? <div className="desc">{data.desc}</div> : null}
       {movable && dragSource === "handle" && (
         <div className="demo-step-drag">
-          <NodeDragHandle nodeId={id}>
+          <NodeDragHandle nodeId={id} preview={<span className="demo-drag-preview" />}>
             <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
               <path
                 d="M8 2.5v11M2.5 8h11M5.8 4.7L8 2.5l2.2 2.2M5.8 11.3L8 13.5l2.2-2.2M4.7 5.8L2.5 8l2.2 2.2M11.3 5.8L13.5 8l-2.2 2.2"
@@ -156,19 +176,19 @@ const nodes: StDagNode[] = [
   { id: "j", type: "junction", width: 0, height: 0, interactive: false },
   // 第二组并行（偶数，4 路）
   {
-    id: "transform",
+    id: "c",
     type: "step",
-    data: { nodes: [{ name: "格式转换" }], action: "标准化输出格式" },
+    data: { nodes: [{ name: "C格式转换" }], action: "标准化输出格式" },
   },
   {
-    id: "quality",
+    id: "a",
     type: "step",
-    data: { nodes: [{ name: "质量检查" }, { name: "检查复核" }], action: "执行质量检查" },
+    data: { nodes: [{ name: "A质量检查" }, { name: "检查复核" }], action: "执行质量检查" },
   },
   {
-    id: "result-summary",
+    id: "b",
     type: "step",
-    data: { nodes: [{ name: "结果汇总" }], action: "生成结果汇总" },
+    data: { nodes: [{ name: "B结果汇总" }], action: "生成结果汇总" },
   },
   {
     id: "metric-stat",
@@ -194,11 +214,11 @@ const edges: StDagEdge[] = [
   { id: "e-incr-j", source: "sync-incr", target: "j" },
   { id: "e-log-j", source: "log-archive", target: "j" },
   // 第二组并行（偶数）：4 路
-  { id: "e-j-transform", source: "j", target: "transform" },
-  { id: "e-j-quality", source: "j", target: "quality" },
-  { id: "e-quality-publish", source: "quality", target: "result-summary" },
-  { id: "e-transform-publish", source: "transform", target: "metric-stat" },
-  { id: "e-result-publish", source: "result-summary", target: "metric-stat" },
+  { id: "e-j-c", source: "j", target: "c" },
+  { id: "e-j-a", source: "j", target: "a" },
+  { id: "e-a-publish", source: "a", target: "b" },
+  { id: "e-c-publish", source: "c", target: "metric-stat" },
+  { id: "e-result-publish", source: "b", target: "metric-stat" },
   { id: "e-metric-publish", source: "metric-stat", target: "publish" },
   { id: "e-publish-end", source: "publish", target: "end" },
 ];
@@ -207,6 +227,7 @@ export default function OrchestrationDemo() {
   const canvasRef = useRef<StDagHandle>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const selectedNode = nodes.find((node) => node.id === selected);
+  const selectedStep = selectedNode?.data as StepData | undefined;
 
   return (
     <DemoScene
@@ -215,10 +236,7 @@ export default function OrchestrationDemo() {
           适配视口
         </button>,
         <span key="selected">
-          选中：
-          {selectedNode && typeof selectedNode.data?.label === "string"
-            ? selectedNode.data.label
-            : "无"}
+          选中：{selectedNode ? (selectedStep?.action ?? selectedNode.id) : "无"}
         </span>,
       ]}
     >

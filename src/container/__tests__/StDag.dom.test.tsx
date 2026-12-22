@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { createRef } from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { StDagLayoutInput, StDagLayoutResult, StDagLayoutStatus } from "../../types/layout.ts";
 import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
 import { findEdgeIdAt } from "../../utils/edge-hit.ts";
@@ -9,8 +8,6 @@ import StDag from "../StDag.tsx";
 import type { StDagHandle, StDagEditResult, StDagNodeProps } from "../../types/canvas.ts";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
-
-afterEach(cleanup);
 
 function makeEngine(status: StDagLayoutStatus = { certified: true }) {
   return vi.fn((input: StDagLayoutInput): StDagLayoutResult => {
@@ -438,6 +435,54 @@ describe("StDag 编辑事务", () => {
     if (rollback && !rollback.ok) expect(rollback.code).toBe("invalid-graph");
     expect(ref.current?.getGraph().nodes.map((node) => node.id)).toEqual(["s", "a", "t"]);
     expect(container.querySelector('[data-node-id="x"]')).toBeNull();
+  });
+
+  it("移动节点时把上一轮分支顺序传给布局引擎", async () => {
+    const engine = vi.fn((input: StDagLayoutInput): StDagLayoutResult => ({
+      positions: new Map(input.nodes.map((node, index) => [node.id, { x: index * 200, y: 0 }])),
+      routes: new Map(
+        input.edges.map((edge) => [
+          edge.id ?? `${edge.source}->${edge.target}`,
+          [
+            { x: 0, y: 20 },
+            { x: 100, y: 20 },
+          ],
+        ]),
+      ),
+      branchOrder: [["branch-a"], ["branch-b"]],
+      status: { certified: true },
+    }));
+    const ref = createRef<StDagHandle>();
+    const chainNodes: StDagNode[] = ["s", "a", "b", "t"].map((id) => ({
+      id,
+      width: 100,
+      height: 40,
+    }));
+    const chainEdges: StDagEdge[] = [
+      { source: "s", target: "a" },
+      { source: "a", target: "b" },
+      { source: "b", target: "t" },
+    ];
+    render(
+      <StDag
+        ref={ref}
+        nodes={chainNodes}
+        edges={chainEdges}
+        layoutEngine={engine}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+      />,
+    );
+    await waitFor(() => expect(engine).toHaveBeenCalled());
+
+    let moved: StDagEditResult | undefined;
+    await act(async () => {
+      moved = await ref.current?.moveNodeAfterNode("a", "b");
+    });
+
+    expect(moved?.ok).toBe(true);
+    expect(engine.mock.calls.at(-1)?.[0].branchOrder).toEqual([["branch-a"], ["branch-b"]]);
   });
 
   it("提交插入/移动，并在候选图非法时回滚", async () => {

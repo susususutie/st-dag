@@ -15,6 +15,13 @@ export interface StDagDimensions {
 
 export type StDagAlign = "start" | "center" | "end";
 
+/**
+ * 并行分支顺序提示：按并行组出现顺序的二维数组，
+ * 每组内是分支内部节点 id 以 `\0` 连接后的有序列表。
+ * 由布局结果 `StDagLayoutResult.branchOrder` 返回，下一次布局原样传回即可保持分支槽位。
+ */
+export type StDagBranchOrder = ReadonlyArray<ReadonlyArray<string>>;
+
 /** 主轴（并行分支落位）对齐；space-between 只拉伸多节点分支的内部间距 */
 export type StDagJustify = StDagAlign | "space-between";
 
@@ -33,6 +40,8 @@ export interface StDagLayoutInput {
   edges: StDagEdge[];
   dimensions: Map<string, StDagDimensions>;
   options: StDagLayoutOptions;
+  /** 上一轮布局的并行分支顺序；传入后分支槽位保持稳定 */
+  branchOrder?: StDagBranchOrder;
 }
 
 export interface StDagLayoutStatus {
@@ -56,6 +65,8 @@ export interface StDagLayoutResult {
   /** 不属于任何逻辑边的可见结构段（共享分叉/汇合） */
   structuralRoutes?: XYPosition[][];
   metrics?: OrthogonalMetrics;
+  /** 本轮解析出的并行分支顺序，下一次布局可原样传回 input.branchOrder */
+  branchOrder?: StDagBranchOrder;
   status: StDagLayoutStatus;
 }
 

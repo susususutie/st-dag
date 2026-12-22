@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import StDag from "../StDag.tsx";

@@ -1,11 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vite-plus/test";
 import ControlButton from "../ControlButton.tsx";
 import Controls from "../Controls.tsx";
 import { makeContextValue, withContext } from "./context-fixture.tsx";
-
-afterEach(cleanup);
 
 describe("Controls", () => {
   it("点击按钮调用 context 的 zoom 与 fitView", () => {

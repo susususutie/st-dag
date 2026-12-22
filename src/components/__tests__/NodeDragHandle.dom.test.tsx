@@ -1,13 +1,10 @@
-// @vitest-environment jsdom
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { fireEvent, render } from "@testing-library/react";
+import { describe, expect, it } from "vite-plus/test";
 import NodeDragHandle from "../Nodes/NodeDragHandle.tsx";
 import useNodeDragHandle from "../../hooks/useNodeDragHandle.ts";
 import { ST_NODE_DRAG_MIME, getNodeDragId, isNodeDrag } from "../../utils/node-drag.ts";
 import { FakeDataTransfer, dragEvent } from "../../utils/__tests__/drag-fixture.ts";
-
-afterEach(cleanup);
 
 function renderInNode(nodeId: string, children: ReactNode) {
   return render(<div data-st-node={nodeId}>{children}</div>);
@@ -48,6 +45,35 @@ describe("NodeDragHandle", () => {
     expect(isNodeDrag(dataTransfer as unknown as DataTransfer)).toBe(true);
     expect(getNodeDragId(dataTransfer as unknown as DataTransfer)).toBe("a");
     expect(dataTransfer.dragImageCalls).toEqual([{ image: node, x: 30, y: 20 }]);
+  });
+
+  it("preview 自定义离屏预览，并以预览中心作为 drag image", () => {
+    const { container } = renderInNode(
+      "a",
+      <NodeDragHandle nodeId="a" preview={<span data-testid="preview">P</span>} />,
+    );
+    const handle = container.querySelector<HTMLElement>(".st__node-drag-handle");
+    const preview = document.querySelector<HTMLElement>(".st__node-drag-preview");
+    if (!handle || !preview) throw new Error("缺少拖拽抓手或预览");
+    expect(preview.querySelector('[data-testid="preview"]')).toBeTruthy();
+    preview.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        width: 40,
+        height: 40,
+        right: 40,
+        bottom: 40,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    const dataTransfer = new FakeDataTransfer();
+    fireEvent(handle, dragEvent("dragstart", dataTransfer));
+
+    expect(dataTransfer.getData(ST_NODE_DRAG_MIME)).toBe("a");
+    expect(dataTransfer.dragImageCalls).toEqual([{ image: preview, x: 20, y: 20 }]);
   });
 
   it("disabled 时不可拖拽且不写入 payload", () => {

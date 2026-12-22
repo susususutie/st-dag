@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
-import { getLayoutEdgeGeometries, getLayoutEdgeRoutes } from "../routes.ts";
-import { layoutTrunk } from "../trunk.ts";
-import { stepsToEdges } from "../structure.ts";
-import type { LayoutStep } from "../structure.ts";
+import { getLayoutEdgeGeometries, getLayoutEdgeRoutes } from "../layout/routes.ts";
+import { layoutTrunk } from "../layout/trunk.ts";
+import { stepsToEdges } from "../layout/structure.ts";
+import type { LayoutStep } from "../layout/structure.ts";
 
 function createGeometry(flow: LayoutStep[], ids: string[]) {
   const dimensions = new Map(ids.map((id) => [id, { width: 100, height: 40 }]));

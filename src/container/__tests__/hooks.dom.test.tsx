@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vite-plus/test";
 import StDag from "../StDag.tsx";
 import StDagProvider from "../../components/StDagProvider.tsx";
 import useEdge from "../../hooks/useEdge.ts";
@@ -52,8 +51,6 @@ function Probe() {
     </div>
   );
 }
-
-afterEach(cleanup);
 
 describe("StDagProvider 与 hooks", () => {
   it("Provider 包裹画布时，兄弟组件可读取节点/边/选中/视口", async () => {

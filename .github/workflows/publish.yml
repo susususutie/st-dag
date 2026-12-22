@@ -22,6 +22,7 @@ jobs:
           cache: true
 
       - run: vp install --frozen-lockfile
+      - run: vp exec playwright install --with-deps chromium
       - run: vp run check
       - run: vp run test
       - run: vp run build

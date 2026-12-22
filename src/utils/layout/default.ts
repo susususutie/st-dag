@@ -16,9 +16,13 @@ function failed(reason: string): StDagLayoutResult {
  */
 export function createStDagLayoutEngine(): StDagSyncLayoutEngine {
   return (input) => {
-    const built = buildLayoutStructure({ nodes: input.nodes, edges: input.edges });
+    const built = buildLayoutStructure(
+      { nodes: input.nodes, edges: input.edges },
+      input.branchOrder,
+    );
     if (!built.ok) return failed(built.reason);
-    return createTrunkLayoutEngine(built.structure)(input);
+    const result = createTrunkLayoutEngine(built.structure)(input);
+    return { ...result, branchOrder: built.structure.branchOrder };
   };
 }
 

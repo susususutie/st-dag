@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { createRef } from "react";
 import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";

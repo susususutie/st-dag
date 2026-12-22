@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import NodeDragHandle from "../../components/Nodes/NodeDragHandle.tsx";
 import type { StDagNodeProps } from "../../types/canvas.ts";
 import type { StDagLayoutInput, StDagLayoutResult } from "../../types/layout.ts";
@@ -10,8 +9,6 @@ import { FakeDataTransfer, dragEvent } from "../../utils/__tests__/drag-fixture.
 import StDag from "../StDag.tsx";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
-
-afterEach(cleanup);
 
 function makeEngine() {
   return vi.fn((input: StDagLayoutInput): StDagLayoutResult => {

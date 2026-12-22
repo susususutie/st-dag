@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { createRef, type Ref } from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vite-plus/test";
 import Background from "../../additional-components/Background.tsx";
 import Controls from "../../additional-components/Controls.tsx";
 import MiniMap from "../../additional-components/MiniMap.tsx";
@@ -23,8 +22,6 @@ const edges: StDagEdge[] = [
   { source: "s", target: "a" },
   { source: "a", target: "t" },
 ];
-
-afterEach(cleanup);
 
 function makeEngine(status: StDagLayoutStatus = { certified: true }) {
   return vi.fn((input: StDagLayoutInput): StDagLayoutResult => {

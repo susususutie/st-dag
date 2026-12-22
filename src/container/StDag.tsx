@@ -210,7 +210,10 @@ function StDagInner({
     [containerSize.height, containerSize.width, height, width],
   );
 
-  const nodeStructures = useMemo(() => collectNodeStructures(graph), [graph]);
+  const nodeStructures = useMemo(
+    () => collectNodeStructures(graph, layout?.result.branchOrder),
+    [graph, layout],
+  );
 
   const deletableRef = useLatestRef(deletable);
   const movableRef = useLatestRef(movable);
@@ -294,6 +297,7 @@ function StDagInner({
           edges: graph.edges,
           dimensions: layoutDimensions,
           options: { direction, rankGap, nodeGap, align, justify },
+          branchOrder: layoutRef.current?.result.branchOrder,
         });
         if (cancelled || requestId !== layoutRequestRef.current) return;
 
@@ -588,6 +592,7 @@ function StDagInner({
           edges: candidate.edges,
           dimensions: candidateDimensions,
           options: { direction, rankGap, nodeGap, align, justify },
+          branchOrder: layoutRef.current?.result.branchOrder,
         });
 
         if (graphRef.current !== startGraph) {

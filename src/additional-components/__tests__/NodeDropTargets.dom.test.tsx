@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { fireEvent, render, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vite-plus/test";
 import NodeDropTargets from "../NodeDropTargets.tsx";
 import NodeDragHandle from "../../components/Nodes/NodeDragHandle.tsx";
 import type { StDagEditResult, StDagNodeProps } from "../../types/canvas.ts";
@@ -57,8 +56,6 @@ function makeNodes(ids: string[]): StDagNode[] {
 function makeEdges(pairs: Array<[string, string]>): StDagEdge[] {
   return pairs.map(([source, target]) => ({ source, target }));
 }
-
-afterEach(cleanup);
 
 describe("NodeDropTargets", () => {
   it("画布内拖拽节点时自动显示移动目标，drop 后调用移动事务并回调结果", async () => {

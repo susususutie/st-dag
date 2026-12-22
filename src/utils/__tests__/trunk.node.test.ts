@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
-import { getNodesBounds, layoutTrunk } from "../trunk.ts";
-import type { LayoutStep } from "../structure.ts";
-import type { XYPosition } from "../../../types/general.ts";
+import { getNodesBounds, layoutTrunk } from "../layout/trunk.ts";
+import type { LayoutStep } from "../layout/structure.ts";
+import type { XYPosition } from "../../types/general.ts";
 
 const DIMS = new Map<string, { width: number; height: number }>([
   ["s", { width: 150, height: 40 }],

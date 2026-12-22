@@ -33,3 +33,18 @@ release. Add a tool name to select part of the graph. For example, run
 ## playground
 
 1. 示例代码需要尽可能简约，除了应用示例中复杂示例，其余一个示例只演示一个功能，不要堆砌无关功能。
+
+## 测试分层
+
+1. 以表现/行为测试为主，不测内部实现细节。测试优先级：`*.browser.test.ts(x)`（真实浏览器，最多）> `*.dom.test.ts(x)`（happy-dom，其次）> `*.node.test.ts(x)`（node，很少，仅复杂函数需要）；能在 browser/dom 证明的行为，不再用 node 重复证明。
+2. 按运行环境用文件名后缀分层，测试放 `__tests__/`：
+   - `*.browser.test.ts(x)`：Playwright 真实浏览器。用于画布真实布局/几何（`getBoundingClientRect`、尺寸、CSS 计算结果）、拖拽坐标、分支槽位等依赖真实盒模型的断言；也是画布能力的首选测试层。
+   - `*.dom.test.ts(x)`：`happy-dom`。用于组件渲染、事件、ref/context/portal、文本/属性断言；不依赖真实盒模型尺寸。
+   - `*.node.test.ts(x)`：node。仅在纯逻辑无法通过 UI 行为稳定观测且确有价值时少量使用。
+3. `__tests__/` 最多放在 `src/` 的一级目录下（如 `src/utils/__tests__`、`src/components/__tests__`）；嵌套子目录（如 `src/utils/layout/`）不再单独建 `__tests__/`，对应测试放到所属一级目录的 `__tests__/` 中。
+4. 覆盖要求（按能力针对性覆盖，不凑数、不简单重复；一种情况一个测试，多种情况按本质能力归类）：
+   - UI 组件：每个组件有对应 dom 测试，覆盖所有 props 及其有意义的取值组合（不是笛卡尔积堆砌）。
+   - 画布能力：对应 demo/实际能力补 browser 测试，覆盖功能及有意义的功能组合。
+   - 画布布局：browser 测试覆盖从简单到复杂的真实布局，至少包含单串行、单个并行、串行+并行混合、多个并行组、复杂嵌套等典型场景。
+5. dom 层使用 `happy-dom`；遇到 happy-dom 缺口导致的失败，不打补丁硬撑，按原因分流：测试写法问题就修，环境缺口就升到 browser。不要在 dom 层 mock `getBoundingClientRect` 冒充布局正确性。
+6. 以后功能开发必须遵守以上分层与覆盖要求，并在同一改动中同步补充对应测试。

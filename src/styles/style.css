@@ -319,6 +319,14 @@
   pointer-events: none;
 }
 
+/* 自定义拖拽预览容器：离屏渲染，仅供 setDragImage 快照 */
+.st__node-drag-preview {
+  position: fixed;
+  top: -10000px;
+  left: -10000px;
+  pointer-events: none;
+}
+
 /* 内置拖拽目标：边 / 节点端口上的 + 标记 */
 .st__drop-target {
   position: absolute;
