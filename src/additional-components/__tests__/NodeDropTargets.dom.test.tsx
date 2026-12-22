@@ -152,10 +152,12 @@ describe("NodeDropTargets", () => {
           enabled={(target, mode) =>
             mode === "insert" && target.kind === "edge" && target.edgeId === "s->a"
           }
-          renderPlus={(target, state) => (
-            <span data-testid="custom-plus">
-              {target.kind}:{state.mode}
-            </span>
+          renderMarker={(target, state) => (
+            <div {...state.markerProps}>
+              <span data-testid="custom-plus">
+                {target.kind}:{state.mode}
+              </span>
+            </div>
           )}
           onEdit={onEdit}
         />

@@ -266,7 +266,11 @@ export default function OrchestrationDemo() {
         <NodeDropTargets
           markerSize={30}
           enabled={["serial", "branch-edge", "branch-middle"]}
-          renderPlus={(_, { active }) => <DropTargetIcon active={active} />}
+          renderMarker={(_, { active, markerProps }) => (
+            <div {...markerProps}>
+              <DropTargetIcon active={active} />
+            </div>
+          )}
         />
         <Background variant="dots" gap={20} size={1} />
         <Controls />

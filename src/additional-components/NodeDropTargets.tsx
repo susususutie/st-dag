@@ -1,4 +1,10 @@
-import type { CSSProperties, DragEvent as ReactDragEvent, ReactNode } from "react";
+import type {
+  CSSProperties,
+  DragEvent as ReactDragEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+} from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ViewportPortal from "../components/ViewportPortal.tsx";
 import { useStDagContext } from "../contexts/StDagContext.tsx";
@@ -16,9 +22,28 @@ import { getNodeDragId, isNodeDrag } from "../utils/node-drag.ts";
 
 export type NodeDropTargetsMode = "move" | "insert";
 
+export interface NodeDropTargetsMarkerProps {
+  className: string;
+  "data-testid": string;
+  "data-st-drop-target": string;
+  "data-kind": StDagInsertionSite["kind"];
+  "data-mode": NodeDropTargetsMode;
+  "data-active": "true" | "false";
+  style: CSSProperties;
+  onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => void;
+  onClick: (event: ReactMouseEvent<HTMLDivElement>) => void;
+  onDragOver: (event: ReactDragEvent<HTMLDivElement>) => void;
+  onDragLeave: (event: ReactDragEvent<HTMLDivElement>) => void;
+  onDrop: (event: ReactDragEvent<HTMLDivElement>) => void;
+}
+
 export interface NodeDropTargetsRenderState {
   active: boolean;
   mode: NodeDropTargetsMode;
+  key: string;
+  markerProps: NodeDropTargetsMarkerProps;
+  /** 便捷 wrapper：自动绑定 markerProps */
+  Marker: (props: { children?: ReactNode }) => ReactNode;
 }
 
 export interface NodeDropTargetsEditEvent {
@@ -51,8 +76,8 @@ export interface NodeDropTargetsProps {
   ) => StDagNode | null | Promise<StDagNode | null>;
   /** 目标标记直径（图坐标像素），默认 24 */
   markerSize?: number;
-  /** 自定义 + 内容；缺省渲染内置 SVG 加号 */
-  renderPlus?: (target: StDagInsertionSite, state: NodeDropTargetsRenderState) => ReactNode;
+  /** 自定义 marker 渲染；需将 state.markerProps 透传到根节点 */
+  renderMarker?: (target: StDagInsertionSite, state: NodeDropTargetsRenderState) => ReactNode;
   /** 悬停目标变化回调；离开所有目标时传 null */
   onActiveChange?: (target: StDagInsertionSite | null) => void;
   /** 移动或插入事务完成后的回调（包含失败结果） */
@@ -118,7 +143,7 @@ export default function NodeDropTargets({
   active = false,
   createNode,
   markerSize,
-  renderPlus,
+  renderMarker,
   onActiveChange,
   onEdit,
 }: NodeDropTargetsProps) {
@@ -278,6 +303,28 @@ export default function NodeDropTargets({
         if (markerSizeValue !== undefined) {
           Object.assign(style, { "--st-drop-target-size": `${markerSizeValue}px` });
         }
+        const markerProps: NodeDropTargetsMarkerProps = {
+          className: "st__drop-target",
+          "data-testid": "st-drop-target",
+          "data-st-drop-target": key,
+          "data-kind": site.kind,
+          "data-mode": mode,
+          "data-active": isActive ? "true" : "false",
+          style,
+          onPointerDown: (event) => event.stopPropagation(),
+          onClick: (event) => event.stopPropagation(),
+          onDragOver: (event) => handleDragOver(event, site, key),
+          onDragLeave: (event) => {
+            if (
+              event.relatedTarget instanceof Node &&
+              event.currentTarget.contains(event.relatedTarget)
+            ) {
+              return;
+            }
+            if (activeKeyRef.current === key) setActiveSite(null);
+          },
+          onDrop: (event) => handleDrop(event, site),
+        };
         return (
           <div key={key}>
             {site.kind === "branch-slot" && (
@@ -290,30 +337,17 @@ export default function NodeDropTargets({
                 <polyline points={site.previewPath.map((p) => `${p.x},${p.y}`).join(" ")} />
               </svg>
             )}
-            <div
-              className="st__drop-target"
-              data-testid="st-drop-target"
-              data-st-drop-target={key}
-              data-kind={site.kind}
-              data-mode={mode}
-              data-active={isActive ? "true" : "false"}
-              style={style}
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={(event) => event.stopPropagation()}
-              onDragOver={(event) => handleDragOver(event, site, key)}
-              onDragLeave={(event) => {
-                if (
-                  event.relatedTarget instanceof Node &&
-                  event.currentTarget.contains(event.relatedTarget)
-                ) {
-                  return;
-                }
-                if (activeKeyRef.current === key) setActiveSite(null);
-              }}
-              onDrop={(event) => handleDrop(event, site)}
-            >
-              {renderPlus ? renderPlus(site, { active: isActive, mode }) : DEFAULT_PLUS}
-            </div>
+            {renderMarker ? (
+              renderMarker(site, {
+                active: isActive,
+                mode,
+                key,
+                markerProps,
+                Marker: ({ children }) => <div {...markerProps}>{children}</div>,
+              })
+            ) : (
+              <div {...markerProps}>{DEFAULT_PLUS}</div>
+            )}
           </div>
         );
       })}

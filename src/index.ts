@@ -33,6 +33,7 @@ export { useStDagContext } from "./contexts/StDagContext.tsx";
 export type { NodeDragHandleProps } from "./components/Nodes/NodeDragHandle.tsx";
 export type {
   NodeDropTargetsEditEvent,
+  NodeDropTargetsMarkerProps,
   NodeDropTargetsMode,
   NodeDropTargetsProps,
   NodeDropTargetsRenderState,
