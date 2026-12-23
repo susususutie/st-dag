@@ -7,7 +7,10 @@ import SpacingDemo from "./demos/SpacingDemo.tsx";
 import CustomNodesDemo from "./demos/CustomNodesDemo.tsx";
 import DeletionDemo from "./demos/DeletionDemo.tsx";
 import EditingDemo from "./demos/EditingDemo.tsx";
-import MoveDemo from "./demos/MoveDemo.tsx";
+import DragMoveBasicDemo from "./demos/DragMoveBasicDemo.tsx";
+import DragMoveTargetsDemo from "./demos/DragMoveTargetsDemo.tsx";
+import DragMoveHandleDemo from "./demos/DragMoveHandleDemo.tsx";
+import DragMoveDropPointsDemo from "./demos/DragMoveDropPointsDemo.tsx";
 import BackgroundDemo from "./demos/BackgroundDemo.tsx";
 import ControlsDemo from "./demos/ControlsDemo.tsx";
 import MiniMapDemo from "./demos/MiniMapDemo.tsx";
@@ -41,7 +44,15 @@ const SCENES: Array<{ group: string; items: Scene[] }> = [
       { key: "custom-nodes", label: "自定义节点", render: <CustomNodesDemo /> },
       { key: "deletion", label: "节点删除", render: <DeletionDemo /> },
       { key: "editing", label: "外部拖入新增", render: <EditingDemo /> },
-      { key: "move", label: "画布内拖拽移动", render: <MoveDemo /> },
+    ],
+  },
+  {
+    group: "节点拖拽移动",
+    items: [
+      { key: "drag-move-basic", label: "基础拖拽移动", render: <DragMoveBasicDemo /> },
+      { key: "drag-move-targets", label: "自定义落点样式", render: <DragMoveTargetsDemo /> },
+      { key: "drag-move-handle", label: "自定义拖拽抓手", render: <DragMoveHandleDemo /> },
+      { key: "drag-move-points", label: "节点落点调试", render: <DragMoveDropPointsDemo /> },
     ],
   },
   {

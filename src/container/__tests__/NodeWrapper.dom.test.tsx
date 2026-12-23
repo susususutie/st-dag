@@ -24,6 +24,7 @@ function renderNode(opts: {
   selected?: boolean;
   deletable?: boolean;
   movable?: boolean;
+  dragSource?: StDagNodeProps["dragSource"];
   onSelect?: (id: string) => void;
   onMeasure?: (id: string, size: { width: number; height: number }) => void;
   onDelete?: (id: string) => Promise<any>;
@@ -57,6 +58,7 @@ function renderNode(opts: {
       selected={opts.selected ?? false}
       deletable={opts.deletable ?? false}
       movable={opts.movable ?? false}
+      dragSource={opts.dragSource ?? "node"}
       structure={structure}
       onSelect={onSelect}
       onMeasure={onMeasure}
@@ -107,7 +109,7 @@ describe("NodeWrapper", () => {
     fireEvent.click(el);
     expect(onSelect).not.toHaveBeenCalled();
     expect(container.querySelector('[data-testid="flags"]')?.textContent).toBe(
-      "false|false|false|handle",
+      "false|false|false|node",
     );
   });
 
@@ -127,7 +129,7 @@ describe("NodeWrapper", () => {
 
   it("dragSource=node 且 movable+interactive 时整节点可拖拽", () => {
     const { el } = renderNode({
-      node: { dragSource: "node" },
+      dragSource: "node",
       movable: true,
       deletable: false,
       selected: true,
@@ -137,10 +139,10 @@ describe("NodeWrapper", () => {
     expect(el.getAttribute("data-selected")).toBe("true");
   });
 
-  it("dragSource=handle（默认）或不可移动时不作为整节点拖拽源", () => {
-    const a = renderNode({ node: { dragSource: "handle" }, movable: true });
+  it("dragSource=handle 或不可移动时不作为整节点拖拽源", () => {
+    const a = renderNode({ dragSource: "handle", movable: true });
     expect(a.el.getAttribute("data-draggable")).toBe("false");
-    const b = renderNode({ node: { dragSource: "node" }, movable: false });
+    const b = renderNode({ dragSource: "node", movable: false });
     expect(b.el.getAttribute("data-draggable")).toBe("false");
   });
 

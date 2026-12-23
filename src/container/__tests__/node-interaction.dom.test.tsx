@@ -68,6 +68,7 @@ async function renderDag(
   options: {
     movable?: boolean | ((node: StDagNode) => boolean);
     nodes?: StDagNode[];
+    dragSource?: "node" | "handle";
     onDragStart?: () => void;
     onSelectionChange?: (id: string | null) => void;
     onInnerClick?: () => void;
@@ -81,6 +82,7 @@ async function renderDag(
         edges={edges}
         nodeTypes={{ card: CardNode }}
         movable={options.movable}
+        dragSource={options.dragSource}
         layoutEngine={makeEngine()}
         planarity={alwaysPlanar}
         width={800}
@@ -97,7 +99,11 @@ describe("节点点击、拖拽与内部交互协调", () => {
   it("NodeWrapper 不承担 button 语义；点击节点表面选中，内部控件不选中也不清空选中", async () => {
     const onSelectionChange = vi.fn();
     const onInnerClick = vi.fn();
-    const { container } = await renderDag({ onSelectionChange, onInnerClick });
+    const { container } = await renderDag({
+      onSelectionChange,
+      onInnerClick,
+      dragSource: "handle",
+    });
     const wrapper = container.querySelector<HTMLElement>('[data-node-id="a"]');
     if (!wrapper) throw new Error("缺少节点 a");
 
@@ -139,12 +145,9 @@ describe("节点点击、拖拽与内部交互协调", () => {
 
   it("dragSource=node 由 wrapper 承载拖拽源，内部控件与禁拖区不触发整节点拖拽", async () => {
     const onDragStart = vi.fn();
-    const wholeNodeNodes = nodes.map((node) =>
-      node.id === "a" ? { ...node, dragSource: "node" as const } : node,
-    );
     const { container } = await renderDag({
-      nodes: wholeNodeNodes,
       movable: true,
+      dragSource: "node",
       onDragStart,
     });
     const wrapper = container.querySelector<HTMLElement>('[data-node-id="a"]');
@@ -202,7 +205,7 @@ describe("节点点击、拖拽与内部交互协调", () => {
 
   it("dragSource=handle 仅抓手可拖，策略禁止移动时抓手禁用", async () => {
     const onDragStart = vi.fn();
-    const { container } = await renderDag({ movable: true, onDragStart });
+    const { container } = await renderDag({ movable: true, dragSource: "handle", onDragStart });
     const wrapper = container.querySelector<HTMLElement>('[data-node-id="a"]');
     const sourceWrapper = container.querySelector<HTMLElement>('[data-node-id="s"]');
     if (!wrapper || !sourceWrapper) throw new Error("缺少节点");
@@ -243,7 +246,7 @@ describe("节点点击、拖拽与内部交互协调", () => {
   it("movable 策略拒绝业务节点时，整节点与抓手均不可拖", async () => {
     const { container } = await renderDag({
       movable: (node) => node.id !== "a",
-      nodes: nodes.map((node) => ({ ...node, dragSource: "node" as const })),
+      dragSource: "node",
     });
     const wrapper = container.querySelector<HTMLElement>('[data-node-id="a"]');
     if (!wrapper) throw new Error("缺少节点 a");
@@ -253,6 +256,7 @@ describe("节点点击、拖拽与内部交互协调", () => {
     cleanup();
     const { container: handleContainer } = await renderDag({
       movable: (node) => node.id !== "a",
+      dragSource: "handle",
     });
     const handle = handleContainer.querySelector<HTMLElement>(
       '[data-node-id="a"] .st__node-drag-handle',

@@ -591,10 +591,11 @@ function moveOutcomeForTarget(
 /**
  * 从认证布局快照计算节点移动的可用目标。
  *
- * 与 getInsertionSites 同构，但额外：
- * - 排除被移动节点自身的端口与相邻边的无效映射；
- * - 相邻边没有节点端口时映射为“插到邻居前/后”；
- * - 过滤会产生相同图或编辑事务预检失败的目标。
+ * - 排除被拖节点自身端口；
+ * - 入边映射到源节点出端口（无端口时按“插到源节点后”处理），再做同图/可行性过滤；
+ * - 并行组内节点：排除其分支边界边（前后边）与相邻槽位（放回原位的槽位）；
+ * - 串行节点：保留出边，排除自身串行锚点槽位；
+ * - 其余目标按编辑事务预检过滤（失败或同图则排除）。
  */
 export function getMoveTargets(
   input: StDagInsertionSitesInput,
@@ -605,6 +606,47 @@ export function getMoveTargets(
   if (!graph.nodes.some((node) => node.id === nodeId)) return [];
   const sites = getInsertionSites(input, options);
   const edgeById = new Map(graph.edges.map((edge) => [getEdgeId(edge), edge]));
+
+  const built = buildLayoutStructure(graph);
+  let movedGroup: {
+    sourceId: string;
+    sinkId: string;
+    branchIndex: number;
+    branchSize: number;
+  } | null = null;
+  if (built.ok) {
+    let prevTails: string[] = [];
+    for (let i = 0; i < built.structure.steps.length; i++) {
+      const step = built.structure.steps[i];
+      if (typeof step === "string") {
+        prevTails = [step];
+        continue;
+      }
+      const sourceId = prevTails[0];
+      let sinkId: string | undefined;
+      for (let j = i + 1; j < built.structure.steps.length; j++) {
+        const next = built.structure.steps[j];
+        if (typeof next === "string") {
+          sinkId = next;
+          break;
+        }
+      }
+      if (sourceId && sinkId) {
+        for (let bi = 0; bi < step.length; bi++) {
+          if (step[bi].includes(nodeId)) {
+            movedGroup = { sourceId, sinkId, branchIndex: bi, branchSize: step[bi].length };
+            break;
+          }
+        }
+      }
+      const tails: string[] = [];
+      for (const path of step) if (path.length > 0) tails.push(path[path.length - 1]);
+      prevTails = tails.length > 0 ? tails : prevTails;
+      if (movedGroup) break;
+    }
+  }
+
+  const outEdgeCount = graph.edges.filter((edge) => edge.source === nodeId).length;
   const hasPort = (kind: "node-out" | "node-in", targetId: string) =>
     sites.some((site) => site.kind === kind && site.nodeId === targetId);
 
@@ -612,23 +654,35 @@ export function getMoveTargets(
     if (site.kind === "edge") {
       const edge = edgeById.get(site.edgeId);
       if (!edge) return [];
-      if (edge.source === nodeId) {
-        if (hasPort("node-in", edge.target)) return [];
-        return [
-          { kind: "node-in", nodeId: edge.target, edgeIds: [site.edgeId], point: site.point },
-        ];
-      }
+      // 入边：映射到源节点出端口（无端口时按“插到源节点后”处理）
       if (edge.target === nodeId) {
         if (hasPort("node-out", edge.source)) return [];
         return [
           { kind: "node-out", nodeId: edge.source, edgeIds: [site.edgeId], point: site.point },
         ];
       }
+      // 出边：并行组内节点的出边属于分支边界，不作为落点；串行扇出节点保留
+      if (edge.source === nodeId) {
+        if (movedGroup) return [];
+        if (outEdgeCount > 1) return [site];
+        return [];
+      }
       return [site];
     }
     if (site.kind === "branch-slot") {
-      if (site.anchorNodeId === nodeId || site.sourceId === nodeId || site.sinkId === nodeId)
+      // 自身串行锚点槽位
+      if (site.anchorNodeId === nodeId) return [];
+      // 单节点分支：相邻槽位（放回原位）无意义；多节点分支可移到相邻槽位
+      if (
+        movedGroup &&
+        movedGroup.branchSize === 1 &&
+        site.sourceId === movedGroup.sourceId &&
+        site.sinkId === movedGroup.sinkId &&
+        (site.branchIndex === movedGroup.branchIndex ||
+          site.branchIndex === movedGroup.branchIndex + 1)
+      ) {
         return [];
+      }
       return [site];
     }
     if (site.nodeId === nodeId) return [];
@@ -636,6 +690,28 @@ export function getMoveTargets(
   });
 
   return mapped.filter((site) => {
+    if (site.kind === "edge") {
+      const edge = edgeById.get(site.edgeId);
+      // 串行扇出节点的出边保留显示
+      if (edge && edge.source === nodeId && outEdgeCount > 1) return true;
+    }
+    if (site.kind === "branch-slot") {
+      // 被拖节点所在组的非相邻槽位：保留显示
+      if (
+        movedGroup &&
+        site.sourceId === movedGroup.sourceId &&
+        site.sinkId === movedGroup.sinkId
+      ) {
+        const adjacent =
+          movedGroup.branchSize === 1 &&
+          (site.branchIndex === movedGroup.branchIndex ||
+            site.branchIndex === movedGroup.branchIndex + 1);
+        return !adjacent;
+      }
+      // 被拖节点作为组源/汇的组槽位：保留显示
+      if (site.sourceId === nodeId || site.sinkId === nodeId) return true;
+      // 其他槽位按预检过滤
+    }
     const outcome = moveOutcomeForTarget(graph, nodeId, site);
     return outcome.ok && !sameGraph(graph, { nodes: outcome.nodes, edges: outcome.edges });
   });

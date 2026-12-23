@@ -73,6 +73,7 @@ describe("NodeDropTargets", () => {
         defaultEdges={edges}
         nodeTypes={{ card: CardNode }}
         movable
+        dragSource="handle"
         layoutEngine={makeEngine()}
         planarity={alwaysPlanar}
         width={800}

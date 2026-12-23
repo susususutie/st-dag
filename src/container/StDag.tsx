@@ -167,6 +167,7 @@ function StDagInner({
   fitView: fitViewOnInit = false,
   deletable = false,
   movable = false,
+  dragSource = "node",
   children,
   id,
   style,
@@ -1037,6 +1038,7 @@ function StDagInner({
                 onMeasure={handleMeasure}
                 deletable={deletable}
                 movable={movable}
+                dragSource={dragSource}
                 structures={nodeStructures}
                 onDeleteNode={(id) => handle.deleteNodes([id])}
               />

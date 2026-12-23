@@ -196,7 +196,7 @@ interface StDagNodeStructure {
 
 `deletable` 判定为 `false` 时，节点不显示内置删除按钮；`deleteNodes()` 遇到内置禁止或函数拒绝时返回 `undeletable-node`。同样的结构信息会作为 `structure` prop 传给节点组件，也可用导出的 `getNodeStructure(graph, nodeId)` 读取。
 
-`movable` 与 `deletable` 同构（`boolean | ((node, structure) => boolean)`），用于控制节点是否可移动；`source/target/junction` 与不可交互节点内置不可移动。节点通过 `dragSource` 选择拖拽源：默认 `"handle"` 由自定义节点渲染 `NodeDragHandle`，`"node"` 由外层 `NodeWrapper` 承载整节点拖拽。移动事务通过 `moveNodeToEdge` / `moveNodeAfterNode` / `moveNodeBeforeNode` 执行，候选图校验或布局失败时回滚。
+`movable` 与 `deletable` 同构（`boolean | ((node, structure) => boolean)`），用于控制节点是否可移动；`source/target/junction` 与不可交互节点内置不可移动。`dragSource` 是 `StDag` 的全局配置（默认 `"node"`）：`"node"` 时由外层 `NodeWrapper` 承载整节点拖拽；`"handle"` 时整节点不作为拖拽源，由自定义节点渲染 `NodeDragHandle`。移动事务通过 `moveNodeToEdge` / `moveNodeAfterNode` / `moveNodeBeforeNode` 执行，候选图校验或布局失败时回滚。
 
 ### 节点删除
 
@@ -247,16 +247,18 @@ playground 的「节点删除」示例演示了非受控模式下的内置节点
 
 ### 节点拖拽与插入目标
 
-画布内置拖拽源与拖拽目标渲染，业务只需注册节点、选择拖拽方式并在 `onEdit` 中同步受控图；所有落点都通过图编辑事务提交，不允许绕过事务直接写图状态。
+画布内置拖拽源与拖拽目标渲染，业务只需开启 `movable`、选择拖拽入口并在 `onEdit` 中同步受控图；所有落点都通过图编辑事务提交，不允许绕过事务直接写图状态。
 
-**拖拽源与抓手渲染分离**
+**拖拽入口（StDag 全局配置）**
 
-- `dragSource: "handle"`（默认）：自定义节点在 `movable` 为 true 时渲染 `<NodeDragHandle nodeId={id} />`，只有抓手可拖，拖拽预览为整个节点盒；`NodeDragHandle` 可传 `disabled`、`title` 或 `children` 替换内部图标。
-- 需要圆点、箭头、图片等完全自定义外观时，使用 `useNodeDragHandle({ nodeId, disabled?, dragImage? })`：返回 `draggable`、`onDragStart` 与 `data-st-drag-handle`，展开到任意元素上即可；`dragImage: "node"`（默认）预览整个节点盒，`"self"` 预览抓手自身。
-- `dragSource: "node"`：`movable` 且可交互时，外层 `NodeWrapper` 成为整节点拖拽源，不渲染抓手。拖拽不会从节点内交互控件（按钮、输入框、链接、可聚焦元素等）、`data-st-no-drag` 区域或嵌套 `draggable` 元素启动。
+- `dragSource="node"`（默认）：`movable` 且可交互时，外层 `NodeWrapper` 承载整节点拖拽（光标为 grab/grabbing）。拖拽不会从节点内交互控件（按钮、输入框、链接、可聚焦元素等）、`data-st-no-drag` 区域或嵌套 `draggable` 元素启动。
+- `dragSource="handle"`：整节点不作为拖拽源，由自定义节点在 `movable` 为 true 时渲染 `<NodeDragHandle nodeId={id} />`；只有抓手可拖。`NodeDragHandle` 可传 `disabled`、`title`、`children` 或 `preview`（默认预览整个节点盒，也可传 `"self"` 或自定义预览节点）。
+- 需要圆点、箭头、图片等完全自定义抓手时，使用 `useNodeDragHandle({ nodeId, disabled?, dragImage? })`：返回 `draggable`、`onDragStart` 与 `data-st-drag-handle`，展开到任意元素上即可。
 - 拖拽源统一写入自定义 MIME `application/x-st-node`（`ST_NODE_DRAG_MIME`），值为节点 id；业务可用 `isNodeDrag(event.dataTransfer)` 判断是否节点拖拽、用 `getNodeDragId(event.dataTransfer)` 读取 id。拖拽事件继续冒泡，便于在画布外层监听 `dragstart` / `dragend`。
 
 ```tsx
+<StDag nodes={nodes} edges={edges} movable dragSource="handle" nodeTypes={{ card: CardNode }} />;
+
 function CardNode({ id, movable, dragSource }: StDagNodeProps) {
   return (
     <div>

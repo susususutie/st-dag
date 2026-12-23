@@ -76,6 +76,8 @@ export interface NodeDropTargetsProps {
   ) => StDagNode | null | Promise<StDagNode | null>;
   /** 目标标记直径（图坐标像素），默认 24 */
   markerSize?: number;
+  /** 强制按该节点显示移动落点（调试用）；真实拖拽进行中时以真实拖拽节点为准 */
+  forceMovingNodeId?: string | null;
   /** 自定义 marker 渲染；需将 state.markerProps 透传到根节点 */
   renderMarker?: (target: StDagInsertionSite, state: NodeDropTargetsRenderState) => ReactNode;
   /** 悬停目标变化回调；离开所有目标时传 null */
@@ -143,6 +145,7 @@ export default function NodeDropTargets({
   active = false,
   createNode,
   markerSize,
+  forceMovingNodeId = null,
   renderMarker,
   onActiveChange,
   onEdit,
@@ -156,6 +159,7 @@ export default function NodeDropTargets({
   const onActiveChangeRef = useLatestRef(onActiveChange);
   const onEditRef = useLatestRef(onEdit);
   const createNodeRef = useLatestRef(createNode);
+  const effectiveMovingNodeId = movingNodeId ?? forceMovingNodeId;
 
   const setActiveSite = useCallback(
     (site: StDagInsertionSite | null) => {
@@ -196,21 +200,25 @@ export default function NodeDropTargets({
   }, [setActiveSite, uid]);
 
   useEffect(() => {
+    setActiveSite(null);
+  }, [effectiveMovingNodeId, setActiveSite]);
+
+  useEffect(() => {
     return () => {
       onActiveChangeRef.current?.(null);
     };
   }, [onActiveChangeRef]);
 
-  const mode: NodeDropTargetsMode = movingNodeId !== null ? "move" : "insert";
+  const mode: NodeDropTargetsMode = effectiveMovingNodeId !== null ? "move" : "insert";
   const snapshot = storeSnapshot.layoutStatus?.certified ? getLayoutSnapshot() : null;
   const markerSizeValue = resolveMarkerSize(markerSize);
   const options = { markerSize: markerSizeValue, branchSlots: enabledTokens(enabled).branch };
 
   let rawSites: StDagInsertionSite[] = [];
-  if (snapshot && (movingNodeId !== null || (active && createNode !== undefined))) {
+  if (snapshot && (effectiveMovingNodeId !== null || (active && createNode !== undefined))) {
     rawSites =
-      movingNodeId !== null
-        ? getMoveTargets(snapshot, movingNodeId, options)
+      effectiveMovingNodeId !== null
+        ? getMoveTargets(snapshot, effectiveMovingNodeId, options)
         : getInsertionSites(snapshot, options);
   }
   const sites = rawSites.filter((site) => matchesEnabled(enabled, site, mode));
@@ -268,7 +276,7 @@ export default function NodeDropTargets({
       if (!isNodeDrag(event.dataTransfer)) return;
       event.preventDefault();
       event.stopPropagation();
-      const nodeId = getNodeDragId(event.dataTransfer) ?? movingNodeId;
+      const nodeId = getNodeDragId(event.dataTransfer) ?? effectiveMovingNodeId;
       if (!nodeId) return;
       setActiveSite(null);
       setMovingNodeId(null);

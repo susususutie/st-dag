@@ -49,6 +49,7 @@ export type {
   StDagEditResult,
   StDagEditSuccess,
   StDagFitViewOptions,
+  NodeDropTarget,
   StDagInsertionSite,
   StDagInsertionSiteOptions,
   StDagInsertionSitesInput,

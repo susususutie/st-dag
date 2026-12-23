@@ -17,6 +17,7 @@ export interface NodeWrapperProps {
   selected: boolean;
   deletable: boolean;
   movable: boolean;
+  dragSource: StDagNodeDragSource;
   structure: StDagNodeStructure;
   onSelect: (id: string) => void;
   onMeasure: (id: string, dimensions: StDagDimensions) => void;
@@ -36,6 +37,7 @@ export default function NodeWrapper({
   selected,
   deletable,
   movable,
+  dragSource,
   structure,
   onSelect,
   onMeasure,
@@ -46,7 +48,6 @@ export default function NodeWrapper({
   const suppressClickRef = useRef(false);
   const interactive = node.interactive !== false;
   const isSelected = interactive && selected;
-  const dragSource: StDagNodeDragSource = node.dragSource === "node" ? "node" : "handle";
   const wholeNodeDraggable = interactive && movable && dragSource === "node";
   const dragSourceProps = useNodeDragSource({
     nodeId: node.id,

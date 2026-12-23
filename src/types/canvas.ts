@@ -156,6 +156,8 @@ export interface StDagProps {
   deletable?: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
   /** 开启节点移动交互；true 使用默认规则，函数按节点/结构单独判定。默认 false */
   movable?: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
+  /** movable 开启时的拖拽入口：node 为整节点拖拽（默认），handle 为仅抓手拖拽 */
+  dragSource?: StDagNodeDragSource;
   /** 附加组件（Background/Controls/MiniMap/NodeToolbar 等），以子节点形式渲染 */
   children?: ReactNode;
   /** 根节点 id；未传入时自动生成 stdag- 前缀 id */

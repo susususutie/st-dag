@@ -7,7 +7,7 @@ import JunctionNode from "../components/Nodes/JunctionNode.tsx";
 import type { StDagEditResult, StDagNodeProps, StDagNodeTypes } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
 import type { StDagDimensions } from "../types/layout.ts";
-import type { StDagNode, StDagNodeStructure } from "../types/st.ts";
+import type { StDagNode, StDagNodeDragSource, StDagNodeStructure } from "../types/st.ts";
 import { createNodeStructureFallback } from "../utils/node-structure.ts";
 
 interface NodeRendererProps {
@@ -19,6 +19,7 @@ interface NodeRendererProps {
   onMeasure: (id: string, dimensions: StDagDimensions) => void;
   deletable: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
   movable: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
+  dragSource: StDagNodeDragSource;
   structures: ReadonlyMap<string, StDagNodeStructure>;
   onDeleteNode: (id: string) => Promise<StDagEditResult>;
 }
@@ -40,6 +41,7 @@ export default function NodeRenderer({
   onMeasure,
   deletable,
   movable,
+  dragSource,
   structures,
   onDeleteNode,
 }: NodeRendererProps) {
@@ -76,6 +78,7 @@ export default function NodeRenderer({
             selected={selectedId === node.id}
             deletable={nodeDeletable}
             movable={nodeMovable}
+            dragSource={dragSource}
             structure={structure}
             onSelect={onSelect}
             onMeasure={onMeasure}
