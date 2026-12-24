@@ -3,10 +3,10 @@ import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import StDag from "../container/StDag.tsx";
 import type { StDagHandle } from "../types/canvas.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../types/st.ts";
+import type { StDagEdge, StDagNode } from "../types/st.ts";
 import "../styles/style.css";
+import { saveScreenshot, waitFitView } from "./_helper.ts";
 
-const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 const nodes: StDagNode[] = ["s", "a", "b", "t"].map((id) => ({ id, width: 80, height: 40 }));
 const edges: StDagEdge[] = [
   { source: "s", target: "a" },
@@ -24,27 +24,23 @@ function rect(container: HTMLElement, id: string): DOMRect {
 describe("画布能力（真实浏览器）", () => {
   it("点击节点选中，再点画布空白取消选中", async () => {
     const { container } = render(
-      <StDag nodes={nodes} edges={edges} planarity={alwaysPlanar} width={800} height={400} />,
+      <StDag nodes={nodes} edges={edges} fitView width={800} height={300} />,
     );
     await waitFor(() => expect(container.querySelector('[data-node-id="t"]')).toBeTruthy());
+    await waitFitView();
     const a = container.querySelector('[data-node-id="a"]')!;
     fireEvent.click(a);
+    await saveScreenshot();
     expect(a.getAttribute("data-selected")).toBe("true");
     fireEvent.click(container.querySelector(".st-dag")!);
+    await saveScreenshot();
     expect(a.getAttribute("data-selected")).toBe("false");
   });
 
   it("通过 ref 删除/插入节点后真实布局更新", async () => {
     const ref = createRef<StDagHandle>();
     const { container } = render(
-      <StDag
-        ref={ref}
-        nodes={nodes}
-        edges={edges}
-        planarity={alwaysPlanar}
-        width={900}
-        height={500}
-      />,
+      <StDag ref={ref} nodes={nodes} edges={edges} width={900} height={500} />,
     );
     await waitFor(() => expect(container.querySelector('[data-node-id="t"]')).toBeTruthy());
 
@@ -62,10 +58,11 @@ describe("画布能力（真实浏览器）", () => {
     await waitFor(() => expect(container.querySelector('[data-node-id="c"]')).toBeTruthy());
     expect(rect(container, "c").left).toBeGreaterThan(rect(container, "b").left);
     expect(rect(container, "t").left).toBeGreaterThan(rect(container, "c").left);
+    await saveScreenshot();
   });
 
   it("direction/rankGap 变化会改变真实几何", async () => {
-    const base = { nodes, edges, planarity: alwaysPlanar, width: 900, height: 500 };
+    const base = { nodes, edges, width: 900, height: 500 };
     const view = render(<StDag {...base} direction="LR" rankGap={120} nodeGap={16} />);
     await waitFor(() => expect(view.container.querySelector('[data-node-id="t"]')).toBeTruthy());
     const lrGap = rect(view.container, "t").left - rect(view.container, "s").left;
@@ -84,12 +81,11 @@ describe("画布能力（真实浏览器）", () => {
         lrGap + 50,
       ),
     );
+    await saveScreenshot();
   });
 
   it("hover 边时该边提升绘制顺序", async () => {
-    const { container } = render(
-      <StDag nodes={nodes} edges={edges} planarity={alwaysPlanar} width={800} height={400} />,
-    );
+    const { container } = render(<StDag nodes={nodes} edges={edges} width={800} height={400} />);
     await waitFor(() => expect(container.querySelector('[data-edge-id="s->b"]')).toBeTruthy());
     const ids = () =>
       Array.from(container.querySelectorAll("[data-edge-id]")).map((el) =>
@@ -99,6 +95,7 @@ describe("画布能力（真实浏览器）", () => {
     const edgeAPath = container.querySelector('[data-edge-id="s->a"] path')!;
     fireEvent.pointerOver(edgeAPath);
     await waitFor(() => expect(ids().at(-1)).toBe("s->a"));
+    await saveScreenshot();
     fireEvent.pointerOut(edgeAPath, { relatedTarget: container.ownerDocument.body });
     await waitFor(() => expect(ids()).toEqual(before));
   });
@@ -106,14 +103,7 @@ describe("画布能力（真实浏览器）", () => {
   it("ref 视口能力可用（fitView/zoomIn/zoomOut/getViewport）", async () => {
     const ref = createRef<StDagHandle>();
     const { container } = render(
-      <StDag
-        ref={ref}
-        nodes={nodes}
-        edges={edges}
-        planarity={alwaysPlanar}
-        width={800}
-        height={400}
-      />,
+      <StDag ref={ref} nodes={nodes} edges={edges} width={800} height={400} />,
     );
     await waitFor(() => expect(container.querySelector('[data-node-id="t"]')).toBeTruthy());
     await act(async () => {
@@ -121,6 +111,7 @@ describe("画布能力（真实浏览器）", () => {
     });
     const vp1 = ref.current!.getViewport();
     expect(vp1.zoom).toBeGreaterThan(0);
+    await saveScreenshot();
     await act(async () => {
       ref.current?.zoomIn();
     });

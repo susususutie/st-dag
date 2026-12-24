@@ -2,6 +2,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { NodeDropTargets, StDag } from "../index.ts";
 import type { StDagGraph, StDagHandle } from "../types/index.ts";
+import { waitFitView } from "./_helper.ts";
 
 const GRAPH: StDagGraph = {
   nodes: [
@@ -56,24 +57,29 @@ const COMPLEX: StDagGraph = {
 describe("串行节点分支槽位渲染", () => {
   it("串行节点上下落点及辅助线渲染正确", async () => {
     render(
-      <div style={{ width: 1200, height: 600 }}>
-        <StDag fitView defaultNodes={GRAPH.nodes} defaultEdges={GRAPH.edges}>
-          <NodeDropTargets
-            active
-            createNode={() => ({ id: "x" })}
-            enabled={(target, mode) =>
-              mode === "insert" &&
-              target.kind === "branch" &&
-              target.relation.anchorNodeId !== undefined
-            }
-          />
-        </StDag>
-      </div>,
+      <StDag
+        width={1024}
+        height={768}
+        fitView
+        defaultNodes={GRAPH.nodes}
+        defaultEdges={GRAPH.edges}
+      >
+        <NodeDropTargets
+          active
+          createNode={() => ({ id: "x" })}
+          enabled={(target, mode) =>
+            mode === "insert" &&
+            target.kind === "branch" &&
+            target.relation.anchorNodeId !== undefined
+          }
+        />
+      </StDag>,
     );
 
     await expect
       .poll(() => document.querySelectorAll('[data-st-drop-target^="side:"]').length)
       .toBeGreaterThan(0);
+    await waitFitView();
 
     const pos = (key: string) => {
       const el = document.querySelector<HTMLElement>(`[data-st-drop-target="${key}"]`);
@@ -99,24 +105,29 @@ describe("串行节点分支槽位渲染", () => {
 
   it("并行组分支之间的落点及辅助线渲染正确", async () => {
     render(
-      <div style={{ width: 1600, height: 600 }}>
-        <StDag fitView defaultNodes={COMPLEX.nodes} defaultEdges={COMPLEX.edges}>
-          <NodeDropTargets
-            active
-            createNode={() => ({ id: "x" })}
-            enabled={(target, mode) =>
-              mode === "insert" &&
-              target.kind === "branch" &&
-              target.relation.scope === "cross-middle"
-            }
-          />
-        </StDag>
-      </div>,
+      <StDag
+        fitView
+        width={1024}
+        height={768}
+        defaultNodes={COMPLEX.nodes}
+        defaultEdges={COMPLEX.edges}
+      >
+        <NodeDropTargets
+          active
+          createNode={() => ({ id: "x" })}
+          enabled={(target, mode) =>
+            mode === "insert" &&
+            target.kind === "branch" &&
+            target.relation.scope === "cross-middle"
+          }
+        />
+      </StDag>,
     );
 
     await expect
       .poll(() => document.querySelectorAll('[data-st-drop-target^="between:"]').length)
       .toBeGreaterThan(0);
+    await waitFitView();
 
     const pos = (key: string) => {
       const el = document.querySelector<HTMLElement>(`[data-st-drop-target="${key}"]`);
@@ -141,25 +152,30 @@ describe("串行节点分支槽位渲染", () => {
 
   it("并行组上下落点及辅助线渲染正确", async () => {
     render(
-      <div style={{ width: 1600, height: 600 }}>
-        <StDag fitView defaultNodes={COMPLEX.nodes} defaultEdges={COMPLEX.edges}>
-          <NodeDropTargets
-            active
-            createNode={() => ({ id: "x" })}
-            enabled={(target, mode) =>
-              mode === "insert" &&
-              target.kind === "branch" &&
-              target.relation.anchorNodeId === undefined &&
-              target.relation.scope !== "cross-middle"
-            }
-          />
-        </StDag>
-      </div>,
+      <StDag
+        fitView
+        width={1024}
+        height={768}
+        defaultNodes={COMPLEX.nodes}
+        defaultEdges={COMPLEX.edges}
+      >
+        <NodeDropTargets
+          active
+          createNode={() => ({ id: "x" })}
+          enabled={(target, mode) =>
+            mode === "insert" &&
+            target.kind === "branch" &&
+            target.relation.anchorNodeId === undefined &&
+            target.relation.scope !== "cross-middle"
+          }
+        />
+      </StDag>,
     );
 
     await expect
       .poll(() => document.querySelectorAll('[data-st-drop-target^="side:"]').length)
       .toBeGreaterThan(0);
+    await waitFitView();
 
     const pos = (key: string) => {
       const el = document.querySelector<HTMLElement>(`[data-st-drop-target="${key}"]`);
@@ -187,22 +203,27 @@ describe("串行节点分支槽位渲染", () => {
 
   it("扇入扇出节点落点渲染正确", async () => {
     render(
-      <div style={{ width: 1600, height: 600 }}>
-        <StDag fitView defaultNodes={COMPLEX.nodes} defaultEdges={COMPLEX.edges}>
-          <NodeDropTargets
-            active
-            createNode={() => ({ id: "x" })}
-            enabled={(target, mode) =>
-              mode === "insert" && target.kind === "main" && target.relation.scope === "port"
-            }
-          />
-        </StDag>
-      </div>,
+      <StDag
+        fitView
+        width={1024}
+        height={768}
+        defaultNodes={COMPLEX.nodes}
+        defaultEdges={COMPLEX.edges}
+      >
+        <NodeDropTargets
+          active
+          createNode={() => ({ id: "x" })}
+          enabled={(target, mode) =>
+            mode === "insert" && target.kind === "main" && target.relation.scope === "port"
+          }
+        />
+      </StDag>,
     );
 
     await expect
       .poll(() => document.querySelectorAll('[data-st-drop-target^="main:"]').length)
       .toBeGreaterThan(0);
+    await waitFitView();
 
     const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-st-drop-target]")).map(
       (el) => ({
@@ -224,24 +245,29 @@ describe("串行节点分支槽位渲染", () => {
 
   it("边目标落点渲染正确", async () => {
     render(
-      <div style={{ width: 1600, height: 600 }}>
-        <StDag fitView defaultNodes={COMPLEX.nodes} defaultEdges={COMPLEX.edges}>
-          <NodeDropTargets
-            active
-            createNode={() => ({ id: "x" })}
-            enabled={(target, mode) =>
-              mode === "insert" &&
-              ((target.kind === "main" && target.relation.scope === "edge") ||
-                (target.kind === "branch" && target.relation.scope === "branch-inner"))
-            }
-          />
-        </StDag>
-      </div>,
+      <StDag
+        fitView
+        width={1024}
+        height={768}
+        defaultNodes={COMPLEX.nodes}
+        defaultEdges={COMPLEX.edges}
+      >
+        <NodeDropTargets
+          active
+          createNode={() => ({ id: "x" })}
+          enabled={(target, mode) =>
+            mode === "insert" &&
+            ((target.kind === "main" && target.relation.scope === "edge") ||
+              (target.kind === "branch" && target.relation.scope === "branch-inner"))
+          }
+        />
+      </StDag>,
     );
 
     await expect
       .poll(() => document.querySelectorAll('[data-st-drop-target^="main:"]').length)
       .toBeGreaterThan(0);
+    await waitFitView();
 
     const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-st-drop-target]")).map(
       (el) => ({
@@ -285,24 +311,29 @@ describe("串行节点分支槽位渲染", () => {
       ],
     };
     render(
-      <div style={{ width: 1200, height: 600 }}>
-        <StDag fitView defaultNodes={fanOut.nodes} defaultEdges={fanOut.edges}>
-          <NodeDropTargets
-            active
-            createNode={() => ({ id: "x" })}
-            enabled={(target, mode) =>
-              mode === "insert" &&
-              target.kind === "branch" &&
-              target.relation.anchorNodeId !== undefined
-            }
-          />
-        </StDag>
-      </div>,
+      <StDag
+        fitView
+        width={1024}
+        height={768}
+        defaultNodes={fanOut.nodes}
+        defaultEdges={fanOut.edges}
+      >
+        <NodeDropTargets
+          active
+          createNode={() => ({ id: "x" })}
+          enabled={(target, mode) =>
+            mode === "insert" &&
+            target.kind === "branch" &&
+            target.relation.anchorNodeId !== undefined
+          }
+        />
+      </StDag>,
     );
 
     await expect
       .poll(() => document.querySelectorAll('[data-st-drop-target^="side:"]').length)
       .toBeGreaterThan(0);
+    await waitFitView();
 
     const pos = (key: string) => {
       const el = document.querySelector<HTMLElement>(`[data-st-drop-target="${key}"]`);
@@ -339,20 +370,26 @@ describe("串行节点分支槽位渲染", () => {
       ],
     };
     render(
-      <div style={{ width: 1200, height: 800 }}>
-        <StDag fitView defaultNodes={fanOut.nodes} defaultEdges={fanOut.edges} direction="TB">
-          <NodeDropTargets
-            active
-            enabled={["serial", "branch-edge", "branch-middle"]}
-            createNode={() => ({ id: "x" })}
-          />
-        </StDag>
-      </div>,
+      <StDag
+        fitView
+        width={1024}
+        height={768}
+        defaultNodes={fanOut.nodes}
+        defaultEdges={fanOut.edges}
+        direction="TB"
+      >
+        <NodeDropTargets
+          active
+          enabled={["serial", "branch-edge", "branch-middle"]}
+          createNode={() => ({ id: "x" })}
+        />
+      </StDag>,
     );
 
     await expect
       .poll(() => document.querySelectorAll("[data-st-drop-target]").length)
       .toBeGreaterThan(0);
+    await waitFitView();
 
     const pos = (key: string) => {
       const el = document.querySelector<HTMLElement>(`[data-st-drop-target="${key}"]`);
@@ -398,24 +435,24 @@ describe("串行节点分支槽位渲染", () => {
     };
     let handle: StDagHandle | null = null;
     render(
-      <div style={{ width: 1200, height: 600 }}>
-        <StDag
-          fitView
-          defaultNodes={fanOut.nodes}
-          defaultEdges={fanOut.edges}
-          ref={(value) => {
-            handle = value;
-          }}
-        >
-          <NodeDropTargets
-            active
-            createNode={() => ({ id: "x" })}
-            enabled={(target, mode) =>
-              mode === "insert" && target.kind === "main" && target.relation.scope === "port"
-            }
-          />
-        </StDag>
-      </div>,
+      <StDag
+        fitView
+        width={1024}
+        height={768}
+        defaultNodes={fanOut.nodes}
+        defaultEdges={fanOut.edges}
+        ref={(value) => {
+          handle = value;
+        }}
+      >
+        <NodeDropTargets
+          active
+          createNode={() => ({ id: "x" })}
+          enabled={(target, mode) =>
+            mode === "insert" && target.kind === "main" && target.relation.scope === "port"
+          }
+        />
+      </StDag>,
     );
 
     await expect.poll(() => handle).not.toBeNull();

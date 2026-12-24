@@ -6,5 +6,6 @@ dist
 !.vscode/settings.json
 !.vscode/extensions.json
 .vitest/
+screenshots/
 .env*
 !.env.example

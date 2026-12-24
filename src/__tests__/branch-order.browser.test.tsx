@@ -8,6 +8,7 @@ import { moveNodeAfterNode, moveNodeBeforeNode } from "../utils/editing.ts";
 import { buildLayoutStructure } from "../utils/layout/structure.ts";
 // 浏览器测试必须加载库样式，否则节点走普通文档流，getBoundingClientRect 不可信
 import "../styles/style.css";
+import { saveScreenshot } from "./_helper.ts";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 const size = { width: 80, height: 40 };
@@ -53,11 +54,17 @@ describe("并行分支顺序（真实浏览器布局）", () => {
         nodes={nodes}
         edges={edges}
         planarity={alwaysPlanar}
-        width={800}
-        height={400}
+        width={1024}
+        height={768}
+        fitView
       />,
     );
     await waitFor(() => expect(container.querySelector('[data-node-id="t"]')).toBeTruthy());
+    await waitFor(() => {
+      const vp = container.querySelector<HTMLElement>(".st__viewport");
+      expect(vp?.style.transform).not.toBe("translate(0px, 0px) scale(1)");
+    });
+    await saveScreenshot();
 
     // 初始按边顺序：c 在第一个分支，a/b 在第二个分支
     expect(top("c")).toBeLessThan(top("a"));

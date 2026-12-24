@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import StDag from "../container/StDag.tsx";
 import type { PlanarityChecker, StDagEdge, StDagNode } from "../types/st.ts";
 import "../styles/style.css";
+import { saveScreenshot } from "./_helper.ts";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 const size = { width: 80, height: 40 };
@@ -33,19 +34,28 @@ async function renderGraph(
   graph: { nodes: StDagNode[]; edges: StDagEdge[] },
   props: Record<string, unknown> = {},
 ) {
+  const fitView = props.fitView !== false;
   const res = render(
     <StDag
+      fitView
+      width={1024}
+      height={768}
       nodes={graph.nodes}
       edges={graph.edges}
       planarity={alwaysPlanar}
-      width={900}
-      height={500}
       {...props}
     />,
   );
   await waitFor(() =>
     expect(res.container.querySelector(`[data-node-id="${graph.nodes.at(-1)!.id}"]`)).toBeTruthy(),
   );
+  if (fitView) {
+    await waitFor(() => {
+      const vp = res.container.querySelector<HTMLElement>(".st__viewport");
+      expect(vp?.style.transform).not.toBe("translate(0px, 0px) scale(1)");
+    });
+  }
+  await saveScreenshot();
   return res;
 }
 

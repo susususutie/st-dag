@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { StDag, NodeDropTargets } from "../index";
 import { COMPLEX_GRAPH } from "../../playground/src/demos/shared";
 import "../styles/style.css";
+import { saveScreenshot, waitFitView } from "./_helper.ts";
 
 const targetsAll = [
   { key: "main:Source->[1]", left: 140, top: 0 },
@@ -75,10 +76,11 @@ describe("drag move", () => {
   it("all drag target points", async () => {
     const { container } = render(
       <StDag
+        fitView
+        width={1024}
+        height={300}
         defaultNodes={COMPLEX_GRAPH.nodes}
         defaultEdges={COMPLEX_GRAPH.edges}
-        width={800}
-        height={400}
         movable
       >
         <NodeDropTargets
@@ -92,6 +94,8 @@ describe("drag move", () => {
     await expect
       .poll(() => container.querySelectorAll<HTMLElement>("[data-st-drop-target]").length)
       .toBeGreaterThan(0);
+    await waitFitView();
+    await saveScreenshot();
 
     const targets = Array.from(
       container.querySelectorAll<HTMLElement>("[data-st-drop-target]"),
@@ -110,10 +114,11 @@ describe("drag move", () => {
       const excluded = new Set(excludedKeys);
       const { container } = render(
         <StDag
+          fitView
+          width={1024}
+          height={300}
           defaultNodes={COMPLEX_GRAPH.nodes}
           defaultEdges={COMPLEX_GRAPH.edges}
-          width={800}
-          height={400}
           movable
         >
           <NodeDropTargets
@@ -126,6 +131,8 @@ describe("drag move", () => {
       await expect
         .poll(() => container.querySelectorAll<HTMLElement>("[data-st-drop-target]").length)
         .toBeGreaterThan(0);
+      await waitFitView();
+      await saveScreenshot();
 
       const targets = Array.from(
         container.querySelectorAll<HTMLElement>("[data-st-drop-target]"),

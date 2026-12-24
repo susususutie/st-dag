@@ -48,3 +48,5 @@ release. Add a tool name to select part of the graph. For example, run
    - 画布布局：browser 测试覆盖从简单到复杂的真实布局，至少包含单串行、单个并行、串行+并行混合、多个并行组、复杂嵌套等典型场景。
 5. dom 层使用 `happy-dom`；遇到 happy-dom 缺口导致的失败，不打补丁硬撑，按原因分流：测试写法问题就修，环境缺口就升到 browser。不要在 dom 层 mock `getBoundingClientRect` 冒充布局正确性。
 6. 以后功能开发必须遵守以上分层与覆盖要求，并在同一改动中同步补充对应测试。
+7. browser 测试（`*.browser.test.ts(x)`）一个文件只允许一个顶层 `describe`，且 `describe` 内不再嵌套 `describe`；多组场景拆文件，便于按“测试文件/用例名”组织截图产物。node/dom 测试不受此限制。
+8. browser 测试默认使用 `1920×1080` ；常规画布直接截图；超出视口的超大画布由 `saveScreenshot()` 自动回退为临时撑大测试 iframe 并冻结元素尺寸后截图。同一用例内多次调用时第一次不带后缀，第二次起以 `-2`、`-3` 序号后缀区分。
