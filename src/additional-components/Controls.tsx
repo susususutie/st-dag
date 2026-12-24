@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import type { StDagPanelPosition } from "../types/canvas.ts";
+import type { PanelPosition } from "../types/canvas.ts";
 import { useStDagContext } from "../contexts/StDagContext.tsx";
 import ControlButton from "./ControlButton.tsx";
 
 export interface ControlsProps {
   /** 画布内停靠位置，默认 "bottom-left" */
-  position?: StDagPanelPosition;
+  position?: PanelPosition;
   /** 是否显示缩放按钮（放大/缩小/重置为 100%），默认 true */
   showZoom?: boolean;
   /** 缩放步进百分比；传入时按固定百分比步进，不传时复用 context 的 zoomIn/zoomOut */

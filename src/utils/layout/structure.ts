@@ -1,5 +1,5 @@
-import type { StDagBranchOrder } from "../../types/layout.ts";
-import type { StDagEdge, StDagGraph } from "../../types/st.ts";
+import type { BranchOrder } from "../../types/layout.ts";
+import type { Edge, Graph } from "../../types/st.ts";
 
 /** 布局专用的串并联分解；不暴露旧 flow 数据模型。 */
 export type LayoutPath = string[];
@@ -52,16 +52,16 @@ function edgeKey(source: string, target: string): string {
   return `${source}->${target}`;
 }
 
-function pairKeySet(edges: StDagEdge[]): Set<string> {
+function pairKeySet(edges: Edge[]): Set<string> {
   return new Set(edges.map((edge) => edgeKey(edge.source, edge.target)));
 }
 
 /** 在分支顺序中把 nodeId 对应分支移动到指定序号（用于并行分支插入预览落位） */
 export function withBranchInserted(
-  order: StDagBranchOrder,
+  order: BranchOrder,
   nodeId: string,
   branchIndex: number,
-): StDagBranchOrder {
+): BranchOrder {
   return order.map((group) => {
     const index = group.indexOf(nodeId);
     if (index < 0) return [...group];
@@ -211,7 +211,7 @@ interface SequenceContext {
   /** 节点在边数组中的最早位置，作为无历史顺序时的初始排序依据 */
   edgeOrder: Map<string, number>;
   /** 上一轮布局的分支顺序（按并行组出现顺序的二维数组） */
-  previousGroups: StDagBranchOrder;
+  previousGroups: BranchOrder;
   /** 已匹配过的上一轮并行组下标 */
   usedGroups: Set<number>;
   /** 本轮解析出的分支顺序，回传给下一次布局 */
@@ -274,7 +274,7 @@ function toSequence(tree: Tree, context: SequenceContext): Sequence {
   }
 }
 
-function findSourceAndSink(graph: StDagGraph): { source: string; sink: string } | string {
+function findSourceAndSink(graph: Graph): { source: string; sink: string } | string {
   const indegree = new Map(graph.nodes.map((node) => [node.id, 0]));
   const outdegree = new Map(graph.nodes.map((node) => [node.id, 0]));
   for (const edge of graph.edges) {
@@ -304,8 +304,8 @@ function findSourceAndSink(graph: StDagGraph): { source: string; sink: string } 
  * 保证节点新增、删除、移动后主轴连线与各分支位置稳定。
  */
 export function buildLayoutStructure(
-  graph: StDagGraph,
-  previousBranchOrder?: StDagBranchOrder,
+  graph: Graph,
+  previousBranchOrder?: BranchOrder,
 ): BuildStructureResult {
   if (graph.nodes.length === 0) return { ok: false, reason: "空图不能构建布局结构" };
   if (graph.nodes.length === 1 && graph.edges.length === 0) {

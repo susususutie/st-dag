@@ -1,7 +1,7 @@
-import { NodeDragHandle, StDag, type StDagNodeProps } from "st-dag";
+import { NodeDragHandle, StDag, type NodeProps } from "st-dag";
 import { BASIC_GRAPH, DemoScene } from "./shared.tsx";
 
-function HandleNode({ id, data }: StDagNodeProps) {
+function HandleNode({ id, data }: NodeProps) {
   const label = typeof data.label === "string" ? data.label : id;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>

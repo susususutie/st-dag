@@ -4,12 +4,12 @@ import { getLayoutEdgeGeometries } from "./routes.ts";
 import type { LayoutStructure } from "./structure.ts";
 import { layoutTrunk } from "./trunk.ts";
 import type {
-  StDagDimensions,
-  StDagLayoutInput,
-  StDagLayoutOptions,
-  StDagLayoutPorts,
-  StDagLayoutResult,
-  StDagSyncLayoutEngine,
+  Dimensions,
+  LayoutInput,
+  LayoutOptions,
+  LayoutPorts,
+  LayoutResult,
+  SyncLayoutEngine,
 } from "../../types/layout.ts";
 import type {
   OrthogonalBox,
@@ -29,7 +29,7 @@ function edgeIdOf(edge: { id?: string; source: string; target: string }): string
   return edge.id ?? `${edge.source}->${edge.target}`;
 }
 
-function failed(reason: string): StDagLayoutResult {
+function failed(reason: string): LayoutResult {
   return {
     positions: new Map(),
     routes: new Map(),
@@ -42,8 +42,8 @@ interface PositionedNode {
   position: XYPosition;
 }
 
-function dimensionsOf(input: StDagLayoutInput): Map<string, StDagDimensions> {
-  const dimensions = new Map<string, StDagDimensions>();
+function dimensionsOf(input: LayoutInput): Map<string, Dimensions> {
+  const dimensions = new Map<string, Dimensions>();
   for (const node of input.nodes) {
     const size = input.dimensions.get(node.id);
     if (!size) {
@@ -54,7 +54,7 @@ function dimensionsOf(input: StDagLayoutInput): Map<string, StDagDimensions> {
   return dimensions;
 }
 
-function sidesFor(direction: StDagLayoutOptions["direction"]): {
+function sidesFor(direction: LayoutOptions["direction"]): {
   source: OrthogonalSide;
   target: OrthogonalSide;
 } {
@@ -73,9 +73,9 @@ function sidesFor(direction: StDagLayoutOptions["direction"]): {
 function transformRoutes(
   routes: Map<string, XYPosition[]>,
   structural: XYPosition[][],
-  direction: StDagLayoutOptions["direction"],
+  direction: LayoutOptions["direction"],
   positions: Map<string, XYPosition>,
-  dimensions: Map<string, StDagDimensions>,
+  dimensions: Map<string, Dimensions>,
 ): {
   positions: Map<string, XYPosition>;
   routes: Map<string, XYPosition[]>;
@@ -131,9 +131,9 @@ function transformRoutes(
 export function createTrunkLayoutEngine(
   structure: LayoutStructure,
   defaults: TrunkEngineOptions = {},
-): StDagSyncLayoutEngine {
+): SyncLayoutEngine {
   return (input) => {
-    const options: StDagLayoutOptions = input.options;
+    const options: LayoutOptions = input.options;
     const direction = options.direction;
     const trunkDirection = direction === "TB" || direction === "BT" ? "vertical" : "horizontal";
     const dimensions = dimensionsOf(input);
@@ -190,7 +190,7 @@ export function createTrunkLayoutEngine(
     }));
 
     const sides = sidesFor(direction);
-    const ports: Record<string, StDagLayoutPorts> = {};
+    const ports: Record<string, LayoutPorts> = {};
     for (const edge of input.edges) {
       const id = edgeIdOf(edge);
       const points = transformed.routes.get(id)!;

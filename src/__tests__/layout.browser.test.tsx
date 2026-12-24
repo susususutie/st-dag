@@ -1,17 +1,14 @@
 import { render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import StDag from "../container/StDag.tsx";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../types/st.ts";
+import type { PlanarityChecker, Edge, Node } from "../types/st.ts";
 import "../styles/style.css";
 import { saveScreenshot } from "./_helper.ts";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 const size = { width: 80, height: 40 };
 
-function g(
-  nodeIds: string[],
-  pairs: Array<[string, string]>,
-): { nodes: StDagNode[]; edges: StDagEdge[] } {
+function g(nodeIds: string[], pairs: Array<[string, string]>): { nodes: Node[]; edges: Edge[] } {
   return {
     nodes: nodeIds.map((id) => ({ id, ...size })),
     edges: pairs.map(([source, target]) => ({ source, target })),
@@ -31,7 +28,7 @@ function cy(id: string) {
 }
 
 async function renderGraph(
-  graph: { nodes: StDagNode[]; edges: StDagEdge[] },
+  graph: { nodes: Node[]; edges: Edge[] },
   props: Record<string, unknown> = {},
 ) {
   const fitView = props.fitView !== false;

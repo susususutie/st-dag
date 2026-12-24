@@ -1,17 +1,10 @@
-import type { StDagEdge, StDagNode } from "../../types/st.ts";
+import type { Edge, Node } from "../../types/st.ts";
 
-export const COMPLEX_NODES: StDagNode[] = [
-  "Start",
-  "A",
-  "B1",
-  "B2-1",
-  "B2-2",
-  "B3",
-  "C",
-  "End",
-].map((id) => ({ id, width: 160, height: 40 }));
+export const COMPLEX_NODES: Node[] = ["Start", "A", "B1", "B2-1", "B2-2", "B3", "C", "End"].map(
+  (id) => ({ id, width: 160, height: 40 }),
+);
 
-export const COMPLEX_EDGES: StDagEdge[] = [
+export const COMPLEX_EDGES: Edge[] = [
   { source: "Start", target: "A" },
   { source: "A", target: "B1" },
   { source: "A", target: "B2-1" },

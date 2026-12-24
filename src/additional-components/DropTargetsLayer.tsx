@@ -9,23 +9,20 @@ import type {
   NodeDropTargetsMarkerProps,
   NodeDropTargetsMode,
   NodeDropTargetsRenderState,
-  StDagSite,
+  Site,
 } from "../types/canvas.ts";
 
-export type DropTargetRenderMarker = (
-  target: StDagSite,
-  state: NodeDropTargetsRenderState,
-) => ReactNode;
+export type DropTargetRenderMarker = (target: Site, state: NodeDropTargetsRenderState) => ReactNode;
 
 export interface DropTargetsLayerProps {
-  sites: StDagSite[];
+  sites: Site[];
   mode: NodeDropTargetsMode;
   activeKey: string | null;
   markerSize?: number;
   renderMarker?: DropTargetRenderMarker;
-  onDragOverSite?: (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => void;
-  onDragLeaveSite?: (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => void;
-  onDropSite?: (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => void;
+  onDragOverSite?: (event: ReactDragEvent<HTMLDivElement>, site: Site) => void;
+  onDragLeaveSite?: (event: ReactDragEvent<HTMLDivElement>, site: Site) => void;
+  onDropSite?: (event: ReactDragEvent<HTMLDivElement>, site: Site) => void;
 }
 
 const DEFAULT_PLUS = (

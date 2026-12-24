@@ -1,8 +1,8 @@
 import { createRef } from "react";
 import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { StDagHandle, StDagEditResult } from "../../types/canvas.ts";
-import type { StDagEdge, StDagNode } from "../../types/st.ts";
+import type { StDagHandle, EditResult } from "../../types/canvas.ts";
+import type { Edge, Node } from "../../types/st.ts";
 import StDag from "../StDag.tsx";
 import { COMPLEX_EDGES, COMPLEX_NODES } from "./fixtures.ts";
 
@@ -39,12 +39,12 @@ describe("StDag 真实引擎集成", () => {
   });
 
   it("删除多入多出节点后以空白 junction 补位并通过真实布局", async () => {
-    const nodes: StDagNode[] = ["s", "a", "b", "x", "c", "d", "t"].map((id) => ({
+    const nodes: Node[] = ["s", "a", "b", "x", "c", "d", "t"].map((id) => ({
       id,
       width: 100,
       height: 40,
     }));
-    const edges: StDagEdge[] = [
+    const edges: Edge[] = [
       { source: "s", target: "a" },
       { source: "s", target: "b" },
       { source: "a", target: "x" },
@@ -72,7 +72,7 @@ describe("StDag 真实引擎集成", () => {
       { timeout: 5000 },
     );
 
-    let result: StDagEditResult | undefined;
+    let result: EditResult | undefined;
     await act(async () => {
       result = await ref.current?.deleteNodes(["x"]);
     });
@@ -89,12 +89,12 @@ describe("StDag 真实引擎集成", () => {
   });
 
   it("删除单节点并行分支后合并为串行并通过真实布局", async () => {
-    const nodes: StDagNode[] = ["s", "a", "b", "t"].map((id) => ({
+    const nodes: Node[] = ["s", "a", "b", "t"].map((id) => ({
       id,
       width: 100,
       height: 40,
     }));
-    const edges: StDagEdge[] = [
+    const edges: Edge[] = [
       { source: "s", target: "a" },
       { source: "s", target: "b" },
       { source: "a", target: "t" },
@@ -118,7 +118,7 @@ describe("StDag 真实引擎集成", () => {
       { timeout: 5000 },
     );
 
-    let result: StDagEditResult | undefined;
+    let result: EditResult | undefined;
     await act(async () => {
       result = await ref.current?.deleteNodes(["a"]);
     });

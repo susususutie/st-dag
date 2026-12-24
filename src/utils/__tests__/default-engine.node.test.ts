@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { StDagDimensions } from "../../types/layout.ts";
-import type { StDagEdge, StDagNode } from "../../types/st.ts";
+import type { Dimensions } from "../../types/layout.ts";
+import type { Edge, Node } from "../../types/st.ts";
 import { stDagLayoutEngine } from "../layout/default.ts";
 
-const NODES: StDagNode[] = ["Start", "A", "B1", "B2-1", "B2-2", "B3", "C", "End"].map((id) => ({
+const NODES: Node[] = ["Start", "A", "B1", "B2-1", "B2-2", "B3", "C", "End"].map((id) => ({
   id,
   width: 160,
   height: 40,
 }));
 
-const EDGES: StDagEdge[] = [
+const EDGES: Edge[] = [
   { source: "Start", target: "A" },
   { source: "A", target: "B1" },
   { source: "A", target: "B2-1" },
@@ -21,11 +21,11 @@ const EDGES: StDagEdge[] = [
   { source: "C", target: "End" },
 ];
 
-function dimensions(nodes: StDagNode[]): Map<string, StDagDimensions> {
+function dimensions(nodes: Node[]): Map<string, Dimensions> {
   return new Map(nodes.map((node) => [node.id, { width: node.width ?? 160, height: 40 }]));
 }
 
-function run(nodes: StDagNode[], edges: StDagEdge[], direction: "LR" | "RL" | "TB" | "BT" = "LR") {
+function run(nodes: Node[], edges: Edge[], direction: "LR" | "RL" | "TB" | "BT" = "LR") {
   return stDagLayoutEngine({
     nodes,
     edges,

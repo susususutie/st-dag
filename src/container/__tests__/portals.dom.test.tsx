@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import StDag from "../StDag.tsx";
 import OverlayPortal from "../../components/OverlayPortal.tsx";
 import ViewportPortal from "../../components/ViewportPortal.tsx";
-import type { StDagEdge, StDagNode } from "../../types/st.ts";
+import type { Edge, Node } from "../../types/st.ts";
 
-const nodes: StDagNode[] = [
+const nodes: Node[] = [
   { id: "s", width: 100, height: 40 },
   { id: "t", width: 100, height: 40 },
 ];
-const edges: StDagEdge[] = [{ source: "s", target: "t" }];
+const edges: Edge[] = [{ source: "s", target: "t" }];
 
 afterEach(() => {
   document.body.innerHTML = "";

@@ -4,37 +4,32 @@ import DefaultNode from "../components/Nodes/DefaultNode.tsx";
 import SourceNode from "../components/Nodes/SourceNode.tsx";
 import TargetNode from "../components/Nodes/TargetNode.tsx";
 import JunctionNode from "../components/Nodes/JunctionNode.tsx";
-import type {
-  StDagEditResult,
-  StDagNodeProps,
-  StDagNodeTypes,
-  StDagStartNodeMoveOptions,
-} from "../types/canvas.ts";
+import type { EditResult, NodeProps, NodeTypes, StartNodeMoveOptions } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
-import type { StDagDimensions } from "../types/layout.ts";
-import type { StDagNode, StDagMoveSource, StDagNodeStructure } from "../types/st.ts";
+import type { Dimensions } from "../types/layout.ts";
+import type { Node, MoveSource, NodeStructure } from "../types/st.ts";
 import { createNodeStructureFallback } from "../utils/node-structure.ts";
 
 interface NodeRendererProps {
-  nodes: StDagNode[];
+  nodes: Node[];
   positions: ReadonlyMap<string, XYPosition> | undefined;
-  nodeTypes?: StDagNodeTypes;
+  nodeTypes?: NodeTypes;
   selectedId: string | null;
   onSelect: (id: string) => void;
-  onMeasure: (id: string, dimensions: StDagDimensions) => void;
-  deletable: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
-  movable: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
-  moveSource: StDagMoveSource;
-  structures: ReadonlyMap<string, StDagNodeStructure>;
-  onDeleteNode: (id: string) => Promise<StDagEditResult>;
+  onMeasure: (id: string, dimensions: Dimensions) => void;
+  deletable: boolean | ((node: Node, structure: NodeStructure) => boolean);
+  movable: boolean | ((node: Node, structure: NodeStructure) => boolean);
+  moveSource: MoveSource;
+  structures: ReadonlyMap<string, NodeStructure>;
+  onDeleteNode: (id: string) => Promise<EditResult>;
   onNodeMoveStart?: (
     nodeId: string,
     event: { clientX: number; clientY: number; pointerId: number; button: number },
-    options?: StDagStartNodeMoveOptions,
+    options?: StartNodeMoveOptions,
   ) => void;
 }
 
-const BUILT_IN_NODE_TYPES: Record<string, ComponentType<StDagNodeProps>> = {
+const BUILT_IN_NODE_TYPES: Record<string, ComponentType<NodeProps>> = {
   default: DefaultNode,
   source: SourceNode,
   target: TargetNode,
@@ -64,7 +59,7 @@ export default function NodeRenderer({
     <div className="st__nodes">
       {nodes.map((node) => {
         const nodeType = node.type ?? "default";
-        const NodeComponent: ComponentType<StDagNodeProps> =
+        const NodeComponent: ComponentType<NodeProps> =
           nodeTypes?.[nodeType] ?? BUILT_IN_NODE_TYPES[nodeType] ?? DefaultNode;
         const structure = structures.get(node.id) ?? createNodeStructureFallback(node);
         const nodeDeletable =

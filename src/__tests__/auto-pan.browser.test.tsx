@@ -2,9 +2,9 @@ import { createRef } from "react";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { StDag } from "../index";
-import type { StDagHandle, StDagMoveEvent, StDagNodeProps } from "../index";
-import type { StDagLayoutInput, StDagLayoutResult } from "../types/layout.ts";
-import type { StDagEdge, StDagNode } from "../types/st.ts";
+import type { StDagHandle, MoveEvent, NodeProps } from "../index";
+import type { LayoutInput, LayoutResult } from "../types/layout.ts";
+import type { Edge, Node } from "../types/st.ts";
 import { AUTO_PAN_BOUNDS_MARGIN } from "../utils/auto-pan.ts";
 import "../styles/style.css";
 
@@ -15,7 +15,7 @@ const CANVAS_HEIGHT = 360;
 const NODE_Y = 160;
 const ROUTE_Y = 180;
 
-const nodes: StDagNode[] = ["s", "a", "b", "c", "d", "t"].map((id) => ({
+const nodes: Node[] = ["s", "a", "b", "c", "d", "t"].map((id) => ({
   id,
   type: "card",
   data: {},
@@ -23,7 +23,7 @@ const nodes: StDagNode[] = ["s", "a", "b", "c", "d", "t"].map((id) => ({
   height: NODE_HEIGHT,
 }));
 
-const edges: StDagEdge[] = [
+const edges: Edge[] = [
   { source: "s", target: "a" },
   { source: "a", target: "b" },
   { source: "b", target: "c" },
@@ -36,7 +36,7 @@ const POSITIONS = new Map(
   ["s", "a", "b", "c", "d", "t"].map((id, index) => [id, { x: index * 220, y: NODE_Y }]),
 );
 
-function stretchedEngine(input: StDagLayoutInput): StDagLayoutResult {
+function stretchedEngine(input: LayoutInput): LayoutResult {
   const positions = new Map(
     input.nodes.map((node) => [node.id, POSITIONS.get(node.id) ?? { x: 0, y: NODE_Y }]),
   );
@@ -56,7 +56,7 @@ function stretchedEngine(input: StDagLayoutInput): StDagLayoutResult {
   return { positions, routes, status: { certified: true } };
 }
 
-function verticalEngine(input: StDagLayoutInput): StDagLayoutResult {
+function verticalEngine(input: LayoutInput): LayoutResult {
   const positions = new Map(
     input.nodes.map((node) => {
       const index = ["s", "a", "b", "c", "d", "t"].indexOf(node.id);
@@ -79,7 +79,7 @@ function verticalEngine(input: StDagLayoutInput): StDagLayoutResult {
   return { positions, routes, status: { certified: true } };
 }
 
-function CardNode({ id }: StDagNodeProps) {
+function CardNode({ id }: NodeProps) {
   return <span>{id}</span>;
 }
 
@@ -213,7 +213,7 @@ describe("节点拖动边缘自动平移（真实浏览器）", () => {
 
   it("屏幕外落点随平移进入并高亮，松手提交移动后停止平移", async () => {
     const ref = createRef<StDagHandle>();
-    const onMove = vi.fn<(event: StDagMoveEvent) => void>();
+    const onMove = vi.fn<(event: MoveEvent) => void>();
     const { container } = render(
       <StDag
         ref={ref}

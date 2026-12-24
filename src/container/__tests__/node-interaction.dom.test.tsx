@@ -1,15 +1,15 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import NodeDragHandle from "../../components/Nodes/NodeDragHandle.tsx";
-import type { StDagNodeProps } from "../../types/canvas.ts";
-import type { StDagLayoutInput, StDagLayoutResult } from "../../types/layout.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
+import type { NodeProps } from "../../types/canvas.ts";
+import type { LayoutInput, LayoutResult } from "../../types/layout.ts";
+import type { PlanarityChecker, Edge, Node } from "../../types/st.ts";
 import StDag from "../StDag.tsx";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 
 function makeEngine() {
-  return vi.fn((input: StDagLayoutInput): StDagLayoutResult => {
+  return vi.fn((input: LayoutInput): LayoutResult => {
     const positions = new Map(
       input.nodes.map((node, index) => [node.id, { x: index * 200, y: 0 }]),
     );
@@ -26,19 +26,19 @@ function makeEngine() {
   });
 }
 
-const nodes: StDagNode[] = [
+const nodes: Node[] = [
   { id: "s", type: "card", data: { label: "起点" }, width: 120, height: 48 },
   { id: "a", type: "card", data: { label: "中间" }, width: 120, height: 48 },
   { id: "t", type: "card", data: { label: "终点" }, width: 120, height: 48 },
 ];
 
-const edges: StDagEdge[] = [
+const edges: Edge[] = [
   { source: "s", target: "a" },
   { source: "a", target: "t" },
 ];
 
 function makeCardNode(onInnerClick: () => void) {
-  return function CardNode({ id, data, movable, moveSource }: StDagNodeProps) {
+  return function CardNode({ id, data, movable, moveSource }: NodeProps) {
     const label = typeof data.label === "string" ? data.label : id;
     return (
       <div>
@@ -64,8 +64,8 @@ function makeCardNode(onInnerClick: () => void) {
 
 async function renderDag(
   options: {
-    movable?: boolean | ((node: StDagNode) => boolean);
-    nodes?: StDagNode[];
+    movable?: boolean | ((node: Node) => boolean);
+    nodes?: Node[];
     moveSource?: "node" | "handle";
     onSelectionChange?: (id: string | null) => void;
     onInnerClick?: () => void;

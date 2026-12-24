@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { StDagEdge, StDagNode } from "../../types/st.ts";
+import type { Edge, Node } from "../../types/st.ts";
 import {
   deleteNodes,
   insertNodeAfterNode,
@@ -13,20 +13,20 @@ import {
   moveNodeToParallelAnchor,
   moveNodeToParallelBranch,
 } from "../editing.ts";
-import type { StDagEditOutcome } from "../../types/canvas.ts";
+import type { EditOutcome } from "../../types/canvas.ts";
 
 function makeGraph(nodes: string[], edges: Array<[string, string]>) {
   return {
-    nodes: nodes.map((id): StDagNode => ({ id })),
-    edges: edges.map(([source, target]): StDagEdge => ({ source, target })),
+    nodes: nodes.map((id): Node => ({ id })),
+    edges: edges.map(([source, target]): Edge => ({ source, target })),
   };
 }
 
-function edgePairs(edges: StDagEdge[]): string[] {
+function edgePairs(edges: Edge[]): string[] {
   return edges.map((edge) => `${edge.source}->${edge.target}`).sort();
 }
 
-function expectFailure(outcome: StDagEditOutcome) {
+function expectFailure(outcome: EditOutcome) {
   if (outcome.ok) throw new Error("预期编辑被拒绝");
   return outcome;
 }

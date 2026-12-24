@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { createTrunkLayoutEngine } from "../layout/trunk-engine.ts";
-import type { StDagLayoutInput } from "../../types/layout.ts";
+import type { LayoutInput } from "../../types/layout.ts";
 import type { LayoutStructure } from "../layout/structure.ts";
 
 const structure: LayoutStructure = {
@@ -10,7 +10,7 @@ const structure: LayoutStructure = {
   branchOrder: [],
 };
 
-function input(overrides: Partial<StDagLayoutInput> = {}): StDagLayoutInput {
+function input(overrides: Partial<LayoutInput> = {}): LayoutInput {
   return {
     nodes: [{ id: "s" }, { id: "a" }, { id: "b" }, { id: "t" }],
     edges: [

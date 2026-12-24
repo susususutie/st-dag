@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { StDag, type StDagDirection, type StDagHandle, type StDagLayoutStatus } from "st-dag";
+import { StDag, type Direction, type StDagHandle, type LayoutStatus } from "st-dag";
 import { BASIC_GRAPH, DemoChips, DemoScene } from "./shared.tsx";
 
-const DIRECTIONS: Array<{ value: StDagDirection; label: string }> = [
+const DIRECTIONS: Array<{ value: Direction; label: string }> = [
   { value: "LR", label: "从左到右" },
   { value: "TB", label: "从上到下" },
   { value: "RL", label: "从右到左" },
@@ -12,8 +12,8 @@ const DIRECTIONS: Array<{ value: StDagDirection; label: string }> = [
 /** 方向：同一个 DAG 在四种主轴方向下重新布局 */
 export default function DirectionDemo() {
   const canvasRef = useRef<StDagHandle>(null);
-  const [direction, setDirection] = useState<StDagDirection>("LR");
-  const [status, setStatus] = useState<StDagLayoutStatus | null>(null);
+  const [direction, setDirection] = useState<Direction>("LR");
+  const [status, setStatus] = useState<LayoutStatus | null>(null);
 
   useEffect(() => {
     if (status?.certified) canvasRef.current?.fitView();

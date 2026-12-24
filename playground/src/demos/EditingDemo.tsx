@@ -4,31 +4,31 @@ import {
   StDag,
   useInsertionTargets,
   useStDag,
-  type StDagEditResult,
-  type StDagGraph,
-  type StDagSite,
+  type EditResult,
+  type Graph,
+  type Site,
 } from "st-dag";
 import { COMPLEX_GRAPH, defaultNode, DemoScene } from "./shared.tsx";
 
-function cloneGraph(graph: StDagGraph): StDagGraph {
+function cloneGraph(graph: Graph): Graph {
   return { nodes: graph.nodes.map((n) => ({ ...n })), edges: graph.edges.map((e) => ({ ...e })) };
 }
 
-function describeTarget(target: StDagSite): string {
+function describeTarget(target: Site): string {
   if (target.kind === "main") return `主轴落点 ${target.key}`;
   return `分支落点 ${target.key}`;
 }
 
 interface InsertEditEvent {
   type: "insert";
-  target: StDagSite;
+  target: Site;
   nodeId: string;
-  result: StDagEditResult;
+  result: EditResult;
 }
 
 interface ExternalTargetsProps {
   active: boolean;
-  createNode: (target: StDagSite, dataTransfer: DataTransfer) => StDagGraph["nodes"][number] | null;
+  createNode: (target: Site, dataTransfer: DataTransfer) => Graph["nodes"][number] | null;
   onEdit: (event: InsertEditEvent) => void;
 }
 
@@ -54,10 +54,10 @@ function ExternalTargets({ active, createNode, onEdit }: ExternalTargetsProps) {
 export default function EditingDemo() {
   const dropSequence = useRef(0);
   const [resetKey, setResetKey] = useState(0);
-  const [graph, setGraph] = useState<StDagGraph>(() => cloneGraph(COMPLEX_GRAPH));
+  const [graph, setGraph] = useState<Graph>(() => cloneGraph(COMPLEX_GRAPH));
   const [dragging, setDragging] = useState(false);
 
-  const createNode = (_target: StDagSite, dataTransfer: DataTransfer) => {
+  const createNode = (_target: Site, dataTransfer: DataTransfer) => {
     const payload = dataTransfer.getData("text/plain");
     if (payload !== "new-node") return null;
     dropSequence.current += 1;

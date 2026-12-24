@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { XYPosition } from "../../types/general.ts";
-import type { StDagDirection, StDagEdge, StDagGraph, StDagNode } from "../../types/st.ts";
+import type { Direction, Edge, Graph, Node } from "../../types/st.ts";
 import { getInsertionSites, getMoveSites } from "../insertion-sites.ts";
 import { stDagLayoutEngine } from "../layout/default.ts";
 
-function makeGraph(ids: string[], pairs: Array<[string, string]>): StDagGraph {
-  const nodes: StDagNode[] = ids.map((id) => ({ id, data: {}, width: 120, height: 40 }));
-  const edges: StDagEdge[] = pairs.map(([source, target]) => ({ source, target }));
+function makeGraph(ids: string[], pairs: Array<[string, string]>): Graph {
+  const nodes: Node[] = ids.map((id) => ({ id, data: {}, width: 120, height: 40 }));
+  const edges: Edge[] = pairs.map(([source, target]) => ({ source, target }));
   return { nodes, edges };
 }
 
 function layoutGraph(
-  graph: StDagGraph,
-  options: { direction?: StDagDirection; rankGap?: number; nodeGap?: number } = {},
+  graph: Graph,
+  options: { direction?: Direction; rankGap?: number; nodeGap?: number } = {},
 ) {
   const dimensions = new Map(graph.nodes.map((node) => [node.id, { width: 120, height: 40 }]));
   const result = stDagLayoutEngine({

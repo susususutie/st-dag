@@ -4,14 +4,9 @@ import NodeDropTargets from "../NodeDropTargets.tsx";
 import NodeDragHandle from "../../components/Nodes/NodeDragHandle.tsx";
 import useInsertionTargets from "../../hooks/useInsertionTargets.ts";
 import useStDag from "../../hooks/useStDag.ts";
-import type {
-  NodeDropTargetEnabled,
-  StDagEditResult,
-  StDagNodeProps,
-  StDagSite,
-} from "../../types/canvas.ts";
-import type { StDagLayoutInput, StDagLayoutResult } from "../../types/layout.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
+import type { NodeDropTargetEnabled, EditResult, NodeProps, Site } from "../../types/canvas.ts";
+import type { LayoutInput, LayoutResult } from "../../types/layout.ts";
+import type { PlanarityChecker, Edge, Node } from "../../types/st.ts";
 import { FakeDataTransfer, dragEvent } from "../../utils/__tests__/drag-fixture.ts";
 import StDag from "../../container/StDag.tsx";
 
@@ -25,7 +20,7 @@ const POSITIONS: Record<string, { x: number; y: number }> = {
 };
 
 function makeEngine() {
-  return vi.fn((input: StDagLayoutInput): StDagLayoutResult => {
+  return vi.fn((input: LayoutInput): LayoutResult => {
     const positions = new Map(
       input.nodes.map((node) => [node.id, POSITIONS[node.id] ?? { x: 0, y: 0 }]),
     );
@@ -47,7 +42,7 @@ function makeEngine() {
   });
 }
 
-function CardNode({ id, movable, moveSource }: StDagNodeProps) {
+function CardNode({ id, movable, moveSource }: NodeProps) {
   return (
     <div>
       <span>{id}</span>
@@ -56,25 +51,25 @@ function CardNode({ id, movable, moveSource }: StDagNodeProps) {
   );
 }
 
-function makeNodes(ids: string[]): StDagNode[] {
+function makeNodes(ids: string[]): Node[] {
   return ids.map((id) => ({ id, type: "card", data: {}, width: 100, height: 40 }));
 }
 
-function makeEdges(pairs: Array<[string, string]>): StDagEdge[] {
+function makeEdges(pairs: Array<[string, string]>): Edge[] {
   return pairs.map(([source, target]) => ({ source, target }));
 }
 
 interface InsertEditEvent {
   type: "insert";
-  target: StDagSite;
+  target: Site;
   nodeId: string;
-  result: StDagEditResult;
+  result: EditResult;
 }
 
 interface ExternalInsertHarnessProps {
   active: boolean;
   enabled?: NodeDropTargetEnabled;
-  createNode: (dataTransfer: DataTransfer) => StDagNode | null;
+  createNode: (dataTransfer: DataTransfer) => Node | null;
   onEdit?: (event: InsertEditEvent) => void;
   renderMarker?: Parameters<typeof NodeDropTargets>[0]["renderMarker"];
 }

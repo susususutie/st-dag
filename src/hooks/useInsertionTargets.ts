@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useStDagContext } from "../contexts/StDagContext.tsx";
-import type { StDagSite } from "../types/canvas.ts";
+import type { Site } from "../types/canvas.ts";
 import type { NodeDropTargetEnabled } from "../types/canvas.ts";
 import { filterDropTargetSites, dropTargetEnabledTokens } from "../utils/drop-targets.ts";
 import { getInsertionSites } from "../utils/insertion-sites.ts";
@@ -18,7 +18,7 @@ export interface UseInsertionTargetsOptions {
 export default function useInsertionTargets(
   active: boolean,
   options: UseInsertionTargetsOptions = {},
-): StDagSite[] {
+): Site[] {
   const { getLayoutSnapshot } = useStDagContext();
   const { enabled, markerSize } = options;
   const storeSnapshot = useStDagSnapshot();

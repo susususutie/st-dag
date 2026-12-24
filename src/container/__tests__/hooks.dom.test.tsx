@@ -11,13 +11,13 @@ import useNodesInitialized from "../../hooks/useNodesInitialized.ts";
 import useSelection from "../../hooks/useSelection.ts";
 import useStDag from "../../hooks/useStDag.ts";
 import useViewport from "../../hooks/useViewport.ts";
-import type { StDagEdge, StDagNode } from "../../types/st.ts";
+import type { Edge, Node } from "../../types/st.ts";
 
-const nodes: StDagNode[] = [
+const nodes: Node[] = [
   { id: "s", width: 100, height: 40, data: { label: "开始" } },
   { id: "t", width: 100, height: 40, data: { label: "结束" } },
 ];
-const edges: StDagEdge[] = [{ source: "s", target: "t" }];
+const edges: Edge[] = [{ source: "s", target: "t" }];
 
 function Probe() {
   const allNodes = useNodes();

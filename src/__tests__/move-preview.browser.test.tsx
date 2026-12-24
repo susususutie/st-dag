@@ -2,12 +2,12 @@ import { createRef } from "react";
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import StDag from "../container/StDag.tsx";
-import type { StDagHandle, StDagNodeProps } from "../types/canvas.ts";
-import type { StDagEdge, StDagNode } from "../types/st.ts";
+import type { StDagHandle, NodeProps } from "../types/canvas.ts";
+import type { Edge, Node } from "../types/st.ts";
 import "../styles/style.css";
 import { waitFitView } from "./_helper.ts";
 
-const nodes: StDagNode[] = ["s", "a", "b", "t"].map((id) => ({
+const nodes: Node[] = ["s", "a", "b", "t"].map((id) => ({
   id,
   type: "card",
   data: {},
@@ -15,13 +15,13 @@ const nodes: StDagNode[] = ["s", "a", "b", "t"].map((id) => ({
   height: 40,
 }));
 
-const edges: StDagEdge[] = [
+const edges: Edge[] = [
   { source: "s", target: "a" },
   { source: "a", target: "b" },
   { source: "b", target: "t" },
 ];
 
-function CardNode({ id }: StDagNodeProps) {
+function CardNode({ id }: NodeProps) {
   return <span>{id}</span>;
 }
 

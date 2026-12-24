@@ -1,7 +1,7 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useCallback } from "react";
 import { useStDagContext } from "../contexts/StDagContext.tsx";
-import type { StDagMovePreview } from "../types/canvas.ts";
+import type { MovePreview } from "../types/canvas.ts";
 
 export interface UseNodeDragHandleOptions {
   /** 被拖拽节点的 id */
@@ -9,7 +9,7 @@ export interface UseNodeDragHandleOptions {
   /** 为 true 时不启动拖拽 */
   disabled?: boolean;
   /** 自定义拖拽预览；未提供时使用 StDag 的 movePreview 或默认圆形动画 */
-  preview?: StDagMovePreview;
+  preview?: MovePreview;
 }
 
 /** 可直接展开到任意元素上的拖拽抓手属性 */

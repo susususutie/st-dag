@@ -3,15 +3,15 @@ import { createPlanarityChecker } from "./planarity.ts";
 import type {
   GraphViolation,
   PlanarityChecker,
-  StDagEdge,
-  StDagGraph,
-  StDagValidation,
-  StDagValidationOptions,
+  Edge,
+  Graph,
+  Validation,
+  ValidationOptions,
 } from "../types/st.ts";
 
 const defaultPlanarityChecker = createPlanarityChecker();
 
-function checkLayoutCompatibility(graph: StDagGraph): { ok: true } | { ok: false; reason: string } {
+function checkLayoutCompatibility(graph: Graph): { ok: true } | { ok: false; reason: string } {
   const built = buildLayoutStructure(graph);
   return built.ok ? { ok: true } : { ok: false, reason: built.reason };
 }
@@ -22,7 +22,7 @@ interface NormalizedEdge {
   target: string;
 }
 
-function defaultEdgeId(edge: StDagEdge): string {
+function defaultEdgeId(edge: Edge): string {
   return `${edge.source}->${edge.target}`;
 }
 
@@ -36,7 +36,7 @@ function pushViolation(
 }
 
 function normalizeEdges(
-  edges: StDagEdge[],
+  edges: Edge[],
   violations: GraphViolation[],
   allowParallelEdges: boolean,
 ): NormalizedEdge[] {
@@ -117,10 +117,7 @@ function checkPlanarity(
  * 顺序：结构/端点/简单图 -> 无环 -> 单源单汇 -> G 可平面 -> G+(s,t) 可平面。
  * 平面性是无向图性质；方向性由无环与单源单汇承担。st-planar 的补边为 s->t。
  */
-export function validateStDag(
-  graph: StDagGraph,
-  options: StDagValidationOptions = {},
-): StDagValidation {
+export function validateStDag(graph: Graph, options: ValidationOptions = {}): Validation {
   const violations: GraphViolation[] = [];
   const { nodes, edges } = graph;
   if (nodes.length === 0) {

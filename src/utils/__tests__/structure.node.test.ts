@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { StDagEdge, StDagNode } from "../../types/st.ts";
+import type { Edge, Node } from "../../types/st.ts";
 import { buildLayoutStructure } from "../layout/structure.ts";
 
 function graph(
   nodeIds: string[],
   pairs: Array<[string, string]>,
-): { nodes: StDagNode[]; edges: StDagEdge[] } {
+): { nodes: Node[]; edges: Edge[] } {
   return {
     nodes: nodeIds.map((id) => ({ id })),
     edges: pairs.map(([source, target]) => ({ source, target })),

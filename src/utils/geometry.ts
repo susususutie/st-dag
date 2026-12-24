@@ -9,7 +9,7 @@ import type {
   OrthogonalValidationOptions,
   OrthogonalValidationResult,
   OrthogonalViolation,
-  StDagDirection,
+  Direction,
 } from "../types/st.ts";
 
 const DEFAULT_EPSILON = 1e-6;
@@ -114,7 +114,7 @@ function getSidePoint(box: OrthogonalBox, side: OrthogonalSide): XYPosition {
 function defaultPorts(
   edge: OrthogonalEdge,
   nodeMap: Map<string, OrthogonalBox>,
-  direction: StDagDirection,
+  direction: Direction,
 ): { source: OrthogonalPort; target: OrthogonalPort } | null {
   const sourceBox = nodeMap.get(edge.source);
   const targetBox = nodeMap.get(edge.target);
@@ -172,7 +172,7 @@ function isInward(
 }
 
 function isForwardEdge(
-  direction: StDagDirection,
+  direction: Direction,
   source: XYPosition,
   target: XYPosition,
   epsilon: number,
@@ -189,7 +189,7 @@ function isForwardEdge(
   }
 }
 
-function isBackwardSegment(direction: StDagDirection, segment: Segment, epsilon: number): boolean {
+function isBackwardSegment(direction: Direction, segment: Segment, epsilon: number): boolean {
   if (direction === "LR") {
     return segment.horizontal && segment.b.x < segment.a.x - epsilon;
   }

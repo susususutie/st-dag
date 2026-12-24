@@ -1,5 +1,5 @@
-import type { StDagEditResult, StDagHandle, StDagSite } from "../types/canvas.ts";
-import type { StDagNode } from "../types/st.ts";
+import type { EditResult, StDagHandle, Site } from "../types/canvas.ts";
+import type { Node } from "../types/st.ts";
 
 type SiteEditApi = Pick<
   StDagHandle,
@@ -19,8 +19,8 @@ type SiteEditApi = Pick<
 export function moveNodeToSiteWith(
   api: SiteEditApi,
   nodeId: string,
-  target: StDagSite,
-): Promise<StDagEditResult> {
+  target: Site,
+): Promise<EditResult> {
   if (target.kind === "branch" && target.relation.scope === "branch-inner") {
     const edgeId = target.relation.edgeIds?.[0];
     if (!edgeId) {
@@ -65,9 +65,9 @@ export function moveNodeToSiteWith(
 /** 把落点映射为新增事务；外部拖入业务与自定义落点 UI 共用同一映射 */
 export function insertNodeAtSiteWith(
   api: SiteEditApi,
-  target: StDagSite,
-  node: StDagNode,
-): Promise<StDagEditResult> {
+  target: Site,
+  node: Node,
+): Promise<EditResult> {
   if (target.kind === "branch" && target.relation.scope === "branch-inner") {
     const edgeId = target.relation.edgeIds?.[0];
     if (!edgeId) {

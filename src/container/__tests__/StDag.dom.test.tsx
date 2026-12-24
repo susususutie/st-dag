@@ -1,16 +1,16 @@
 import { createRef } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { StDagLayoutInput, StDagLayoutResult, StDagLayoutStatus } from "../../types/layout.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
+import type { LayoutInput, LayoutResult, LayoutStatus } from "../../types/layout.ts";
+import type { PlanarityChecker, Edge, Node } from "../../types/st.ts";
 import { findEdgeIdAt } from "../../utils/edge-hit.ts";
 import StDag from "../StDag.tsx";
-import type { StDagHandle, StDagEditResult, StDagNodeProps } from "../../types/canvas.ts";
+import type { StDagHandle, EditResult, NodeProps } from "../../types/canvas.ts";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 
-function makeEngine(status: StDagLayoutStatus = { certified: true }) {
-  return vi.fn((input: StDagLayoutInput): StDagLayoutResult => {
+function makeEngine(status: LayoutStatus = { certified: true }) {
+  return vi.fn((input: LayoutInput): LayoutResult => {
     const positions = new Map(
       input.nodes.map((node, index) => [node.id, { x: index * 200, y: 0 }]),
     );
@@ -27,13 +27,13 @@ function makeEngine(status: StDagLayoutStatus = { certified: true }) {
   });
 }
 
-const nodes: StDagNode[] = [
+const nodes: Node[] = [
   { id: "s", type: "start", data: { label: "起点" }, width: 100, height: 40 },
   { id: "a", data: { label: "中间" }, width: 100, height: 40 },
   { id: "t", data: {}, width: 100, height: 40 },
 ];
 
-const edges: StDagEdge[] = [
+const edges: Edge[] = [
   { id: "s->a", source: "s", target: "a" },
   { source: "a", target: "t" },
 ];
@@ -114,7 +114,7 @@ describe("StDag 渲染", () => {
   it("interactive:false 节点不可点击、不可聚焦、不可选择", async () => {
     const ref = createRef<StDagHandle>();
     const onSelectionChange = vi.fn();
-    const junctionNodes: StDagNode[] = [
+    const junctionNodes: Node[] = [
       { id: "s", data: {}, width: 100, height: 40 },
       { id: "j", data: {}, width: 1, height: 1, interactive: false },
       { id: "t", data: {}, width: 100, height: 40 },
@@ -336,7 +336,7 @@ describe("StDag 渲染", () => {
 
   it("fitView 与 zoomIn/zoomOut 的缩放结果收敛到 4 位小数", async () => {
     const ref = createRef<StDagHandle>();
-    const wideEngine = vi.fn((input: StDagLayoutInput): StDagLayoutResult => ({
+    const wideEngine = vi.fn((input: LayoutInput): LayoutResult => ({
       positions: new Map(input.nodes.map((node, index) => [node.id, { x: index * 250, y: 0 }])),
       routes: new Map(),
       status: { certified: true },
@@ -481,7 +481,7 @@ describe("StDag 编辑事务", () => {
     );
     await waitFor(() => expect(container.querySelector('[data-edge-id="s->a"]')).toBeTruthy());
 
-    let after: StDagEditResult | undefined;
+    let after: EditResult | undefined;
     await act(async () => {
       after = await ref.current?.insertNodeAfterNode("s", { id: "x", width: 100, height: 40 });
     });
@@ -493,7 +493,7 @@ describe("StDag 编辑事务", () => {
         .sort(),
     ).toEqual(["a->t", "s->x", "x->a"]);
 
-    let before: StDagEditResult | undefined;
+    let before: EditResult | undefined;
     await act(async () => {
       before = await ref.current?.insertNodeBeforeNode("t", { id: "y", width: 100, height: 40 });
     });
@@ -505,7 +505,7 @@ describe("StDag 编辑事务", () => {
         .sort(),
     ).toEqual(["a->y", "s->x", "x->a", "y->t"]);
 
-    let duplicate: StDagEditResult | undefined;
+    let duplicate: EditResult | undefined;
     await act(async () => {
       duplicate = await ref.current?.insertNodeAfterNode("s", { id: "x", width: 100, height: 40 });
     });
@@ -531,7 +531,7 @@ describe("StDag 编辑事务", () => {
     );
     await waitFor(() => expect(container.querySelector('[data-edge-id="s->a"]')).toBeTruthy());
 
-    let rollback: StDagEditResult | undefined;
+    let rollback: EditResult | undefined;
     await act(async () => {
       rollback = await ref.current?.insertNodeAfterNode("s", { id: "x", width: 100, height: 40 });
     });
@@ -542,7 +542,7 @@ describe("StDag 编辑事务", () => {
   });
 
   it("移动节点时把上一轮分支顺序传给布局引擎", async () => {
-    const engine = vi.fn((input: StDagLayoutInput): StDagLayoutResult => ({
+    const engine = vi.fn((input: LayoutInput): LayoutResult => ({
       positions: new Map(input.nodes.map((node, index) => [node.id, { x: index * 200, y: 0 }])),
       routes: new Map(
         input.edges.map((edge) => [
@@ -557,12 +557,12 @@ describe("StDag 编辑事务", () => {
       status: { certified: true },
     }));
     const ref = createRef<StDagHandle>();
-    const chainNodes: StDagNode[] = ["s", "a", "b", "t"].map((id) => ({
+    const chainNodes: Node[] = ["s", "a", "b", "t"].map((id) => ({
       id,
       width: 100,
       height: 40,
     }));
-    const chainEdges: StDagEdge[] = [
+    const chainEdges: Edge[] = [
       { source: "s", target: "a" },
       { source: "a", target: "b" },
       { source: "b", target: "t" },
@@ -580,7 +580,7 @@ describe("StDag 编辑事务", () => {
     );
     await waitFor(() => expect(engine).toHaveBeenCalled());
 
-    let moved: StDagEditResult | undefined;
+    let moved: EditResult | undefined;
     await act(async () => {
       moved = await ref.current?.moveNodeAfterNode("a", "b");
     });
@@ -605,7 +605,7 @@ describe("StDag 编辑事务", () => {
     );
     await waitFor(() => expect(container.querySelector('[data-edge-id="a->t"]')).toBeTruthy());
 
-    let inserted: StDagEditResult | undefined;
+    let inserted: EditResult | undefined;
     await act(async () => {
       inserted = await ref.current?.insertNodeOnEdge("a->t", {
         id: "x",
@@ -622,7 +622,7 @@ describe("StDag 编辑事务", () => {
       "x->t",
     ]);
 
-    let moved: StDagEditResult | undefined;
+    let moved: EditResult | undefined;
     await act(async () => {
       moved = await ref.current?.moveNodeToEdge("x", "s->a");
     });
@@ -652,7 +652,7 @@ describe("StDag 编辑事务", () => {
       expect(rejected.container.querySelector('[data-edge-id="a->t"]')).toBeTruthy(),
     );
 
-    let rollback: StDagEditResult | undefined;
+    let rollback: EditResult | undefined;
     await act(async () => {
       rollback = await rejectedRef.current?.insertNodeOnEdge("a->t", {
         id: "y",
@@ -692,7 +692,7 @@ describe("StDag 节点删除", () => {
     });
     expect(ref.current?.getNode("a")?.selected).toBe(true);
 
-    let result: StDagEditResult | undefined;
+    let result: EditResult | undefined;
     await act(async () => {
       result = await ref.current?.deleteNodes(["a"]);
     });
@@ -704,7 +704,7 @@ describe("StDag 节点删除", () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith(null);
     expect(onGraphChange).toHaveBeenCalledTimes(1);
 
-    let rejected: StDagEditResult | undefined;
+    let rejected: EditResult | undefined;
     await act(async () => {
       rejected = await ref.current?.deleteNodes(["s", "t"]);
     });
@@ -777,14 +777,14 @@ describe("StDag 节点删除", () => {
   });
 
   it("自定义节点收到 deletable 与 deleteNode", async () => {
-    const propsById: Record<string, StDagNodeProps> = {};
-    const customNodes: StDagNode[] = ["s", "a", "t"].map((id) => ({
+    const propsById: Record<string, NodeProps> = {};
+    const customNodes: Node[] = ["s", "a", "t"].map((id) => ({
       id,
       type: "custom",
       width: 100,
       height: 40,
     }));
-    const customEdges: StDagEdge[] = [
+    const customEdges: Edge[] = [
       { source: "s", target: "a" },
       { source: "a", target: "t" },
     ];
@@ -817,7 +817,7 @@ describe("StDag 节点删除", () => {
       isTarget: false,
     });
 
-    let result: StDagEditResult | undefined;
+    let result: EditResult | undefined;
     await act(async () => {
       result = await propsById.a!.deleteNode();
     });
@@ -827,13 +827,13 @@ describe("StDag 节点删除", () => {
 
   it("deletable 函数按结构判定业务节点，source/target 内置不可删除", async () => {
     const ref = createRef<StDagHandle>();
-    const seen: Record<string, StDagNodeProps["structure"]> = {};
-    const branchNodes: StDagNode[] = ["s", "a", "b", "t"].map((id) => ({
+    const seen: Record<string, NodeProps["structure"]> = {};
+    const branchNodes: Node[] = ["s", "a", "b", "t"].map((id) => ({
       id,
       width: 100,
       height: 40,
     }));
-    const branchEdges: StDagEdge[] = [
+    const branchEdges: Edge[] = [
       { source: "s", target: "a" },
       { source: "s", target: "b" },
       { source: "a", target: "t" },
@@ -871,14 +871,14 @@ describe("StDag 节点删除", () => {
     expect(container.querySelector('[data-node-id="s"] .st__node-delete')).toBeNull();
     expect(container.querySelector('[data-node-id="t"] .st__node-delete')).toBeNull();
 
-    let rejectedSource: StDagEditResult | undefined;
+    let rejectedSource: EditResult | undefined;
     await act(async () => {
       rejectedSource = await ref.current?.deleteNodes(["s"]);
     });
     expect(rejectedSource?.ok).toBe(false);
     if (rejectedSource && !rejectedSource.ok) expect(rejectedSource.code).toBe("undeletable-node");
 
-    let rejectedBusiness: StDagEditResult | undefined;
+    let rejectedBusiness: EditResult | undefined;
     await act(async () => {
       rejectedBusiness = await ref.current?.deleteNodes(["b"]);
     });

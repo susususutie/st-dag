@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import NodeRenderer from "../NodeRenderer.tsx";
-import type { StDagNodeStructure } from "../../types/st.ts";
+import type { NodeStructure } from "../../types/st.ts";
 
 beforeEach(() => {
   (globalThis as any).ResizeObserver = class {
@@ -24,7 +24,7 @@ const positions = new Map([
   ["t", { x: 300, y: 0 }],
 ]);
 
-const structures = new Map<string, StDagNodeStructure>([
+const structures = new Map<string, NodeStructure>([
   [
     "s",
     {

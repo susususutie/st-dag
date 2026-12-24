@@ -1,35 +1,31 @@
 import { useEffect, useRef } from "react";
 import type { ComponentType } from "react";
-import type {
-  StDagEditResult,
-  StDagNodeProps,
-  StDagStartNodeMoveOptions,
-} from "../types/canvas.ts";
+import type { EditResult, NodeProps, StartNodeMoveOptions } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
-import type { StDagDimensions } from "../types/layout.ts";
-import type { StDagNode, StDagMoveSource, StDagNodeStructure } from "../types/st.ts";
+import type { Dimensions } from "../types/layout.ts";
+import type { Node, MoveSource, NodeStructure } from "../types/st.ts";
 import {
   isNodeDragBlockedTarget,
   isNodeSelectionBlockedTarget,
 } from "../utils/node-interaction.ts";
 
 export interface NodeWrapperProps {
-  node: StDagNode;
-  NodeComponent: ComponentType<StDagNodeProps>;
+  node: Node;
+  NodeComponent: ComponentType<NodeProps>;
   position: XYPosition | undefined;
   selected: boolean;
   deletable: boolean;
   movable: boolean;
-  moveSource: StDagMoveSource;
-  structure: StDagNodeStructure;
+  moveSource: MoveSource;
+  structure: NodeStructure;
   onSelect: (id: string) => void;
-  onMeasure: (id: string, dimensions: StDagDimensions) => void;
-  onDelete: (id: string) => Promise<StDagEditResult>;
+  onMeasure: (id: string, dimensions: Dimensions) => void;
+  onDelete: (id: string) => Promise<EditResult>;
   /** 启动整节点指针拖拽；由画布注入 */
   onNodeMoveStart?: (
     nodeId: string,
     event: { clientX: number; clientY: number; pointerId: number; button: number },
-    options?: StDagStartNodeMoveOptions,
+    options?: StartNodeMoveOptions,
   ) => void;
 }
 

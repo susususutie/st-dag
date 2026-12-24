@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import EdgeWrapper from "../components/EdgeWrapper.tsx";
-import type { StDagEdge } from "../types/st.ts";
+import type { Edge } from "../types/st.ts";
 import type { XYPosition } from "../types/general.ts";
 import { findEdgeIdAt } from "../utils/edge-hit.ts";
 import { orderEdgesForPaint } from "../utils/edge-order.ts";
@@ -9,7 +9,7 @@ import { getEdgeId } from "../utils/editing.ts";
 import { getRoundedPath } from "../utils/paths.ts";
 
 interface EdgeRendererProps {
-  edges: StDagEdge[];
+  edges: Edge[];
   routes: ReadonlyMap<string, XYPosition[]>;
   edgeStates?: Record<string, string>;
   structuralRoutes?: XYPosition[][];
@@ -17,7 +17,7 @@ interface EdgeRendererProps {
 
 interface RenderableEdge {
   id: string;
-  edge: StDagEdge;
+  edge: Edge;
   points: XYPosition[];
 }
 

@@ -2,8 +2,8 @@ import { createRef } from "react";
 import { act, render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import StDag from "../container/StDag.tsx";
-import type { StDagEditResult, StDagHandle } from "../types/canvas.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../types/st.ts";
+import type { EditResult, StDagHandle } from "../types/canvas.ts";
+import type { PlanarityChecker, Edge, Node } from "../types/st.ts";
 import { moveNodeAfterNode, moveNodeBeforeNode } from "../utils/editing.ts";
 import { buildLayoutStructure } from "../utils/layout/structure.ts";
 // 浏览器测试必须加载库样式，否则节点走普通文档流，getBoundingClientRect 不可信
@@ -13,8 +13,8 @@ import { saveScreenshot } from "./_helper.ts";
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 const size = { width: 80, height: 40 };
 
-const nodes: StDagNode[] = ["j", "c", "a", "b", "t"].map((id) => ({ id, ...size }));
-const edges: StDagEdge[] = [
+const nodes: Node[] = ["j", "c", "a", "b", "t"].map((id) => ({ id, ...size }));
+const edges: Edge[] = [
   { source: "j", target: "c" },
   { source: "j", target: "a" },
   { source: "a", target: "b" },
@@ -31,7 +31,7 @@ function top(id: string): number {
 function parallelGraph(
   nodeIds: string[],
   pairs: Array<[string, string]>,
-): { nodes: StDagNode[]; edges: StDagEdge[] } {
+): { nodes: Node[]; edges: Edge[] } {
   return {
     nodes: nodeIds.map((id) => ({ id })),
     edges: pairs.map(([source, target]) => ({ source, target })),
@@ -69,7 +69,7 @@ describe("并行分支顺序（真实浏览器布局）", () => {
     // 初始按边顺序：c 在第一个分支，a/b 在第二个分支
     expect(top("c")).toBeLessThan(top("a"));
 
-    let moved: StDagEditResult | undefined;
+    let moved: EditResult | undefined;
     await act(async () => {
       moved = await ref.current?.moveNodeAfterNode("a", "c");
     });

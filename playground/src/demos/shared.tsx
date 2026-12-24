@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from "react";
-import type { StDagEdge, StDagGraph, StDagNode, StDagNodeProps, StDagNodeTypes } from "st-dag";
+import type { Edge, Graph, Node, NodeProps, NodeTypes } from "st-dag";
 
 type StatusColor = "primary" | "success" | "error" | "warning" | "processing" | "default";
 
@@ -13,7 +13,7 @@ const STATUS_COLORS: Record<StatusColor, string> = {
 };
 
 /** 状态节点：所有 demo 共用的自定义节点实现 */
-export function StatusNode({ id, data }: StDagNodeProps) {
+export function StatusNode({ id, data }: NodeProps) {
   const label = typeof data.label === "string" ? data.label : id;
   const status = typeof data.status === "string" ? data.status : "default";
   const desc = typeof data.desc === "string" ? data.desc : null;
@@ -30,35 +30,35 @@ export function StatusNode({ id, data }: StDagNodeProps) {
   );
 }
 
-export const STATUS_NODE_TYPES: StDagNodeTypes = {
+export const STATUS_NODE_TYPES: NodeTypes = {
   status: StatusNode,
 };
 
-export function statusNode(id: string, status: StatusColor = "default"): StDagNode {
+export function statusNode(id: string, status: StatusColor = "default"): Node {
   return { id, type: "status", data: { status, label: id } };
 }
 
-export function defaultNode(id: string, width?: number, height?: number): StDagNode {
+export function defaultNode(id: string, width?: number, height?: number): Node {
   return { id, type: "default", data: { label: id }, width, height };
 }
 
-export function sourceNode(id: string): StDagNode {
+export function sourceNode(id: string): Node {
   return { id, type: "source", data: { label: id } };
 }
 
-export function targetNode(id: string): StDagNode {
+export function targetNode(id: string): Node {
   return { id, type: "target", data: { label: id } };
 }
 
-export function junctionNode(id: string): StDagNode {
+export function junctionNode(id: string): Node {
   return { id, type: "junction", width: 0, height: 0, interactive: false };
 }
 
-export function edge(source: string, target: string): StDagEdge {
+export function edge(source: string, target: string): Edge {
   return { source, target };
 }
 
-export function graph(nodes: StDagNode[], edges: StDagEdge[]): StDagGraph {
+export function graph(nodes: Node[], edges: Edge[]): Graph {
   return { nodes, edges };
 }
 
@@ -212,7 +212,7 @@ export const BASIC_GRAPH = graph(
 );
 
 /** 复杂串并联结构：三路并行，其中一路组内串行 */
-export const COMPLEX_NODES: StDagNode[] = [
+export const COMPLEX_NODES: Node[] = [
   sourceNode("Start"),
   defaultNode("A"),
   defaultNode("B-1"),

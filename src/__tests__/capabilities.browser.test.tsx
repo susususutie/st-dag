@@ -3,12 +3,12 @@ import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import StDag from "../container/StDag.tsx";
 import type { StDagHandle } from "../types/canvas.ts";
-import type { StDagEdge, StDagNode } from "../types/st.ts";
+import type { Edge, Node } from "../types/st.ts";
 import "../styles/style.css";
 import { saveScreenshot, waitFitView } from "./_helper.ts";
 
-const nodes: StDagNode[] = ["s", "a", "b", "t"].map((id) => ({ id, width: 80, height: 40 }));
-const edges: StDagEdge[] = [
+const nodes: Node[] = ["s", "a", "b", "t"].map((id) => ({ id, width: 80, height: 40 }));
+const edges: Edge[] = [
   { source: "s", target: "a" },
   { source: "s", target: "b" },
   { source: "a", target: "t" },

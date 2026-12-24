@@ -1,4 +1,4 @@
-import type { StDagPositionedNode } from "../types/canvas.ts";
+import type { PositionedNode } from "../types/canvas.ts";
 
 export interface NodesBounds {
   x: number;
@@ -7,7 +7,7 @@ export interface NodesBounds {
   height: number;
 }
 
-function resolvedSize(node: Pick<StDagPositionedNode, "width" | "height" | "measured">) {
+function resolvedSize(node: Pick<PositionedNode, "width" | "height" | "measured">) {
   const width = node.measured?.width ?? node.width;
   const height = node.measured?.height ?? node.height;
   if (typeof width !== "number" || typeof height !== "number") return null;
@@ -17,7 +17,7 @@ function resolvedSize(node: Pick<StDagPositionedNode, "width" | "height" | "meas
 
 /** 计算一组已定位节点的包围盒；尺寸取 measured 优先，其次节点配置的 width/height */
 export function getNodesBounds(
-  nodes: readonly Pick<StDagPositionedNode, "position" | "width" | "height" | "measured">[],
+  nodes: readonly Pick<PositionedNode, "position" | "width" | "height" | "measured">[],
 ): NodesBounds | null {
   if (nodes.length === 0) return null;
   let minX = Infinity;

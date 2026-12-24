@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useStDagContext } from "../contexts/StDagContext.tsx";
-import type { StDagDirection } from "../types/st.ts";
+import type { Direction } from "../types/st.ts";
 
 /**
  * 节点工具栏相对节点的放置侧（流向语义，随 direction 切换保持含义不变）：
@@ -27,7 +27,7 @@ export interface NodeToolbarProps {
 
 type PhysicalSide = "top" | "right" | "bottom" | "left";
 
-function resolveSide(position: NodeToolbarPosition, direction: StDagDirection): PhysicalSide {
+function resolveSide(position: NodeToolbarPosition, direction: Direction): PhysicalSide {
   switch (position) {
     case "source":
       return direction === "LR"

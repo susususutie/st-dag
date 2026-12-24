@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { StDag, type StDagHandle, type StDagNode } from "st-dag";
+import { StDag, type StDagHandle, type Node } from "st-dag";
 import { DemoScene, defaultNode, edge, graph, sourceNode, targetNode } from "./shared.tsx";
 
 const GRAPH = graph(
@@ -11,7 +11,7 @@ const GRAPH = graph(
     defaultNode("c"),
     defaultNode("d"),
     targetNode("t"),
-  ] satisfies StDagNode[],
+  ] satisfies Node[],
   [
     edge("s", "a"),
     edge("s", "b"),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { validateStDag } from "../validate.ts";
 import { createPlanarityChecker, type PlanarityWitness } from "../planarity.ts";
-import type { StDagEdge, StDagNode } from "../../types/st.ts";
+import type { Edge, Node } from "../../types/st.ts";
 
 const checker = createPlanarityChecker();
 
@@ -54,7 +54,7 @@ function grid(
 function toGraph(
   vertices: string[],
   edges: Array<[string, string]>,
-): { nodes: StDagNode[]; edges: StDagEdge[] } {
+): { nodes: Node[]; edges: Edge[] } {
   return {
     nodes: vertices.map((id) => ({ id })),
     edges: edges.map(([source, target]) => ({ source, target })),

@@ -1,4 +1,4 @@
-import type { NodeDropTargetEnabled, NodeDropTargetsMode, StDagSite } from "../types/canvas.ts";
+import type { NodeDropTargetEnabled, NodeDropTargetsMode, Site } from "../types/canvas.ts";
 
 /** 把启用配置折算成主轴/交叉轴落点范围；默认只启用主轴串行落点 */
 export function dropTargetEnabledTokens(value: NodeDropTargetEnabled | undefined) {
@@ -15,7 +15,7 @@ export function dropTargetEnabledTokens(value: NodeDropTargetEnabled | undefined
 
 export function matchesDropTargetEnabled(
   value: NodeDropTargetEnabled | undefined,
-  target: StDagSite,
+  target: Site,
   mode: NodeDropTargetsMode,
 ): boolean {
   if (value === undefined) return target.kind !== "branch";
@@ -31,9 +31,9 @@ export function matchesDropTargetEnabled(
 }
 
 export function filterDropTargetSites(
-  sites: StDagSite[],
+  sites: Site[],
   enabled: NodeDropTargetEnabled | undefined,
   mode: NodeDropTargetsMode,
-): StDagSite[] {
+): Site[] {
   return sites.filter((site) => matchesDropTargetEnabled(enabled, site, mode));
 }

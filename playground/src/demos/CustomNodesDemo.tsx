@@ -1,4 +1,4 @@
-import { StDag, type StDagNode } from "st-dag";
+import { StDag, type Node } from "st-dag";
 import {
   STATUS_NODE_TYPES,
   DemoScene,
@@ -15,7 +15,7 @@ const GRAPH = graph(
     statusNode("m1", "processing"),
     statusNode("m2", "warning"),
     targetNode("t"),
-  ] satisfies StDagNode[],
+  ] satisfies Node[],
   [edge("s", "m1"), edge("s", "m2"), edge("m1", "t"), edge("m2", "t")],
 );
 

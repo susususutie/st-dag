@@ -362,7 +362,7 @@ nodes/edges
 - 落点定位导出 `getInsertionSites(snapshot, { markerSize?, branchSlots? })` 与 `getMoveSites(snapshot, nodeId, options?)`，返回边目标、节点端口与分支槽位（含受影响 `edgeIds`），不返回无法定位、间距不足或无效移动目标；落点映射 `dag.moveNodeToSite` / `dag.insertNodeAtSite` 集中在 `utils/drop-actions.ts`；内置移动与外部拖入共用 `DropTargetsLayer` 渲染目标。
 - Provider/hooks：`StDagProvider`、`useStDag`、`useNodes`、`useNode`、`useEdges`、`useEdge`、`useViewport`、`useSelection`、`useNodesInitialized`、`useLayoutStatus`、`useNodeDragHandle`；一个 Provider 对应一个画布实例。
 - 不保留旧 flow 数据模型；输入始终是 nodes/edges，内部只构建布局专用的串并联分解。
-- 布局引擎接口：`StDagLayoutInput → StDagLayoutResult`；允许同步或异步。
+- 布局引擎接口：`LayoutInput → LayoutResult`；允许同步或异步。
 - 运行时零额外依赖，仅 peer `react` / `react-dom`。
 - 包名与组件名体现 stDAG：包为 `st-dag`，主组件为 `StDag`；不保留通用 DAG 入口。
 - 破坏性变更可接受于 0.x；需要在文档中写明迁移路径。

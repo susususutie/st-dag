@@ -6,25 +6,25 @@ import Controls from "../../additional-components/Controls.tsx";
 import MiniMap from "../../additional-components/MiniMap.tsx";
 import { useStDagContext } from "../../contexts/StDagContext.tsx";
 import type { StDagHandle } from "../../types/canvas.ts";
-import type { StDagLayoutInput, StDagLayoutResult, StDagLayoutStatus } from "../../types/layout.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
+import type { LayoutInput, LayoutResult, LayoutStatus } from "../../types/layout.ts";
+import type { PlanarityChecker, Edge, Node } from "../../types/st.ts";
 import StDag from "../StDag.tsx";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 
-const nodes: StDagNode[] = [
+const nodes: Node[] = [
   { id: "s", data: { label: "起点" }, width: 100, height: 40 },
   { id: "a", data: { label: "中间" }, width: 100, height: 40 },
   { id: "t", data: { label: "结束" }, width: 100, height: 40 },
 ];
 
-const edges: StDagEdge[] = [
+const edges: Edge[] = [
   { source: "s", target: "a" },
   { source: "a", target: "t" },
 ];
 
-function makeEngine(status: StDagLayoutStatus = { certified: true }) {
-  return vi.fn((input: StDagLayoutInput): StDagLayoutResult => {
+function makeEngine(status: LayoutStatus = { certified: true }) {
+  return vi.fn((input: LayoutInput): LayoutResult => {
     const positions = new Map(
       input.nodes.map((node, index) => [node.id, { x: index * 200, y: 0 }]),
     );
@@ -50,7 +50,7 @@ function ContextProbe() {
   );
 }
 
-function canvas(ref: Ref<StDagHandle>, status?: StDagLayoutStatus) {
+function canvas(ref: Ref<StDagHandle>, status?: LayoutStatus) {
   return (
     <StDag
       ref={ref}

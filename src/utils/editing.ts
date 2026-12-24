@@ -1,14 +1,14 @@
 import { buildLayoutStructure, stepsToEdges } from "./layout/structure.ts";
 import type { LayoutStep } from "./layout/structure.ts";
-import type { StDagEdge, StDagNode } from "../types/st.ts";
-import type { StDagEditFailureCode, StDagEditOutcome } from "../types/canvas.ts";
+import type { Edge, Node } from "../types/st.ts";
+import type { EditFailureCode, EditOutcome } from "../types/canvas.ts";
 
 /** 边 id 与 validateStDag 的默认规则保持一致 */
-export function getEdgeId(edge: StDagEdge): string {
+export function getEdgeId(edge: Edge): string {
   return edge.id ?? `${edge.source}->${edge.target}`;
 }
 
-function failure(code: StDagEditFailureCode, message: string): StDagEditOutcome {
+function failure(code: EditFailureCode, message: string): EditOutcome {
   return { ok: false, code, message };
 }
 
@@ -16,7 +16,7 @@ function pairKey(source: string, target: string): string {
   return `${source}->${target}`;
 }
 
-function collectPairs(edges: StDagEdge[]): Set<string> {
+function collectPairs(edges: Edge[]): Set<string> {
   return new Set(edges.map((edge) => pairKey(edge.source, edge.target)));
 }
 
@@ -27,11 +27,11 @@ function collectPairs(edges: StDagEdge[]): Set<string> {
  * shortcut: 拆分出的两条边使用默认 id，不继承原边 data，接入边编辑 UI 时再约定归属。
  */
 export function insertNodeOnEdge(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
+  nodes: Node[],
+  edges: Edge[],
   edgeId: string,
-  node: StDagNode,
-): StDagEditOutcome {
+  node: Node,
+): EditOutcome {
   if (nodes.some((item) => item.id === node.id)) {
     return failure("duplicate-node-id", `节点 id "${node.id}" 已存在`);
   }
@@ -75,17 +75,17 @@ export function insertNodeOnEdge(
   };
 }
 
-function isJunctionHelper(node: StDagNode | undefined): node is StDagNode {
+function isJunctionHelper(node: Node | undefined): node is Node {
   return node?.type === "junction" && node.interactive === false;
 }
 
 /** 隐藏 junction 分隔节点：插入时直接替换 junction，避免留下“新节点 + junction”双串行 */
 function replaceJunctionNode(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
+  nodes: Node[],
+  edges: Edge[],
   junctionId: string,
-  node: StDagNode,
-): StDagEditOutcome {
+  node: Node,
+): EditOutcome {
   const incoming = edges.filter((edge) => edge.target === junctionId);
   const outgoing = edges.filter((edge) => edge.source === junctionId);
   const remaining = edges.filter(
@@ -102,7 +102,7 @@ function replaceJunctionNode(
   };
 }
 
-function uniqueJunctionId(nodes: StDagNode[], ...extraIds: string[]): string {
+function uniqueJunctionId(nodes: Node[], ...extraIds: string[]): string {
   const used = new Set(nodes.map((n) => n.id));
   for (const id of extraIds) used.add(id);
   let index = 1;
@@ -121,11 +121,11 @@ function uniqueJunctionId(nodes: StDagNode[], ...extraIds: string[]): string {
  * - 多入1出：自动加 junction，形成两组并行相邻（原前驱先汇入 junction，再分叉到 anchor 与 node）
  */
 export function insertNodeParallelToNode(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
+  nodes: Node[],
+  edges: Edge[],
   anchorNodeId: string,
-  node: StDagNode,
-): StDagEditOutcome {
+  node: Node,
+): EditOutcome {
   if (nodes.some((item) => item.id === node.id)) {
     return failure("duplicate-node-id", `节点 id "${node.id}" 已存在`);
   }
@@ -146,7 +146,7 @@ export function insertNodeParallelToNode(
   const pairs = collectPairs(edges);
   const nextEdges = edges.map((edge) => ({ ...edge }));
   const nextNodes = [...nodes, node];
-  const addEdge = (source: string, target: string): StDagEditOutcome | null => {
+  const addEdge = (source: string, target: string): EditOutcome | null => {
     if (source === target) return failure("self-loop", "创建并行分支会产生自环");
     const key = pairKey(source, target);
     if (pairs.has(key)) return failure("duplicate-edge", `创建并行分支会产生重复边 "${key}"`);
@@ -154,7 +154,7 @@ export function insertNodeParallelToNode(
     nextEdges.push({ source, target });
     return null;
   };
-  const removeEdge = (edge: StDagEdge): void => {
+  const removeEdge = (edge: Edge): void => {
     const index = nextEdges.findIndex((e) => e.source === edge.source && e.target === edge.target);
     if (index >= 0) nextEdges.splice(index, 1);
     pairs.delete(pairKey(edge.source, edge.target));
@@ -186,7 +186,7 @@ export function insertNodeParallelToNode(
 
   const sinkId = outgoing[0].target;
   for (const edge of incoming) removeEdge(edge);
-  let err: StDagEditOutcome | null = null;
+  let err: EditOutcome | null = null;
   for (const edge of incoming) {
     err = addEdge(edge.source, junctionId);
     if (err) return err;
@@ -201,12 +201,12 @@ export function insertNodeParallelToNode(
  * 在并行组中新增分支节点：连接 sourceId->node->sinkId。
  */
 export function insertParallelBranch(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
+  nodes: Node[],
+  edges: Edge[],
   sourceId: string,
   sinkId: string,
-  node: StDagNode,
-): StDagEditOutcome {
+  node: Node,
+): EditOutcome {
   if (nodes.some((item) => item.id === node.id)) {
     return failure("duplicate-node-id", `节点 id "${node.id}" 已存在`);
   }
@@ -239,11 +239,11 @@ export function insertParallelBranch(
  * shortcut: 重连出的边使用默认 id、不继承原边 data，与 insertNodeOnEdge 保持一致。
  */
 export function insertNodeAfterNode(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
+  nodes: Node[],
+  edges: Edge[],
   nodeId: string,
-  node: StDagNode,
-): StDagEditOutcome {
+  node: Node,
+): EditOutcome {
   if (nodes.some((item) => item.id === node.id)) {
     return failure("duplicate-node-id", `节点 id "${node.id}" 已存在`);
   }
@@ -278,11 +278,11 @@ export function insertNodeAfterNode(
  * shortcut: 重连出的边使用默认 id、不继承原边 data，与 insertNodeOnEdge 保持一致。
  */
 export function insertNodeBeforeNode(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
+  nodes: Node[],
+  edges: Edge[],
   nodeId: string,
-  node: StDagNode,
-): StDagEditOutcome {
+  node: Node,
+): EditOutcome {
   if (nodes.some((item) => item.id === node.id)) {
     return failure("duplicate-node-id", `节点 id "${node.id}" 已存在`);
   }
@@ -313,7 +313,7 @@ export function insertNodeBeforeNode(
 
 const JUNCTION_NODE_PREFIX = "__st_dag_junction_";
 
-function createJunctionNode(id: string): StDagNode {
+function createJunctionNode(id: string): Node {
   return {
     id,
     type: "junction",
@@ -330,13 +330,13 @@ function createJunctionNode(id: string): StDagNode {
  * 删除中间串行节点后若两个并行组相邻，用空白 junction 隔离以维持可布局结构。
  */
 function deleteNodesByStructure(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
+  nodes: Node[],
+  edges: Edge[],
   removedIds: Set<string>,
   steps: LayoutStep[],
-): StDagEditOutcome {
+): EditOutcome {
   const usedIds = new Set(nodes.map((node) => node.id));
-  const addedNodes: StDagNode[] = [];
+  const addedNodes: Node[] = [];
   let junctionIndex = 1;
   const addJunction = (): string => {
     let id = "";
@@ -405,11 +405,7 @@ function deleteNodesByStructure(
 }
 
 /** 布局结构之外的兼容重连：按被删连通块的整体边界重连。 */
-function deleteNodesByBoundary(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
-  removedIds: Set<string>,
-): StDagEditOutcome {
+function deleteNodesByBoundary(nodes: Node[], edges: Edge[], removedIds: Set<string>): EditOutcome {
   const adjacency = new Map<string, string[]>();
   for (const id of removedIds) adjacency.set(id, []);
   for (const edge of edges) {
@@ -427,7 +423,7 @@ function deleteNodesByBoundary(
   const usedIds = new Set(nodes.map((node) => node.id));
   let junctionIndex = 1;
 
-  const addEdge = (source: string, target: string): StDagEditOutcome | null => {
+  const addEdge = (source: string, target: string): EditOutcome | null => {
     if (source === target) return failure("self-loop", "删除节点会产生自环");
     const pair = pairKey(source, target);
     if (pairs.has(pair)) {
@@ -514,11 +510,7 @@ function deleteNodesByBoundary(
  * 普通节点默认可删（含源/汇，由事务校验结果兜底）；是否允许删除可由业务另设规则。
  * 批量删除按整体结果计算，不做中间态校验。
  */
-export function deleteNodes(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
-  nodeIds: string[],
-): StDagEditOutcome {
+export function deleteNodes(nodes: Node[], edges: Edge[], nodeIds: string[]): EditOutcome {
   const removedIds = new Set(nodeIds);
   if (removedIds.size === 0) return { ok: true, nodes, edges };
 
@@ -549,11 +541,11 @@ export function deleteNodes(
  * 先按 deleteNodes 语义摘除节点并重连原位置，再拆目标边插入；不做整图校验与布局。
  */
 export function moveNodeToEdge(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
+  nodes: Node[],
+  edges: Edge[],
   nodeId: string,
   edgeId: string,
-): StDagEditOutcome {
+): EditOutcome {
   const node = nodes.find((item) => item.id === nodeId);
   if (!node) return failure("node-not-found", `找不到节点 "${nodeId}"`);
   const target = edges.find((edge) => getEdgeId(edge) === edgeId);
@@ -572,11 +564,11 @@ export function moveNodeToEdge(
 
 /** 将节点移动到目标节点后方，拆开目标节点全部出边。 */
 export function moveNodeAfterNode(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
+  nodes: Node[],
+  edges: Edge[],
   nodeId: string,
   targetNodeId: string,
-): StDagEditOutcome {
+): EditOutcome {
   const node = nodes.find((item) => item.id === nodeId);
   if (!node) return failure("node-not-found", `找不到节点 "${nodeId}"`);
   if (nodeId === targetNodeId) {
@@ -592,11 +584,11 @@ export function moveNodeAfterNode(
 
 /** 将节点移动到目标节点前方，拆开目标节点全部入边。 */
 export function moveNodeBeforeNode(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
+  nodes: Node[],
+  edges: Edge[],
   nodeId: string,
   targetNodeId: string,
-): StDagEditOutcome {
+): EditOutcome {
   const node = nodes.find((item) => item.id === nodeId);
   if (!node) return failure("node-not-found", `找不到节点 "${nodeId}"`);
   if (nodeId === targetNodeId) {
@@ -612,11 +604,11 @@ export function moveNodeBeforeNode(
 
 /** 将节点移动为锚点节点旁的并行分支。 */
 export function moveNodeToParallelAnchor(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
+  nodes: Node[],
+  edges: Edge[],
   nodeId: string,
   anchorNodeId: string,
-): StDagEditOutcome {
+): EditOutcome {
   const node = nodes.find((item) => item.id === nodeId);
   if (!node) return failure("node-not-found", `找不到节点 "${nodeId}"`);
   if (nodeId === anchorNodeId) {
@@ -629,12 +621,12 @@ export function moveNodeToParallelAnchor(
 
 /** 将节点移动为并行组中的一个分支。 */
 export function moveNodeToParallelBranch(
-  nodes: StDagNode[],
-  edges: StDagEdge[],
+  nodes: Node[],
+  edges: Edge[],
   nodeId: string,
   sourceId: string,
   sinkId: string,
-): StDagEditOutcome {
+): EditOutcome {
   const node = nodes.find((item) => item.id === nodeId);
   if (!node) return failure("node-not-found", `找不到节点 "${nodeId}"`);
   if (nodeId === sourceId || nodeId === sinkId) {

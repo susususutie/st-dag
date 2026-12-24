@@ -1,6 +1,6 @@
 import useStDagSnapshot from "./useStDagSnapshot.ts";
-import type { StDagEdge } from "../types/index.ts";
+import type { Edge } from "../types/index.ts";
 
-export default function useEdges(): StDagEdge[] {
+export default function useEdges(): Edge[] {
   return useStDagSnapshot().edges;
 }

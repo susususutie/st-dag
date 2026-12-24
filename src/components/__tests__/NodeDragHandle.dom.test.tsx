@@ -3,15 +3,15 @@ import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import NodeDragHandle from "../Nodes/NodeDragHandle.tsx";
 import useNodeDragHandle from "../../hooks/useNodeDragHandle.ts";
-import type { StDagMovePreview, StDagNodeProps, StDagProps } from "../../types/canvas.ts";
-import type { StDagLayoutInput, StDagLayoutResult } from "../../types/layout.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
+import type { MovePreview, NodeProps, StDagProps } from "../../types/canvas.ts";
+import type { LayoutInput, LayoutResult } from "../../types/layout.ts";
+import type { PlanarityChecker, Edge, Node } from "../../types/st.ts";
 import StDag from "../../container/StDag.tsx";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 
 function makeEngine() {
-  return vi.fn((input: StDagLayoutInput): StDagLayoutResult => {
+  return vi.fn((input: LayoutInput): LayoutResult => {
     const positions = new Map(
       input.nodes.map((node, index) => [node.id, { x: index * 200, y: 0 }]),
     );
@@ -28,19 +28,19 @@ function makeEngine() {
   });
 }
 
-const nodes: StDagNode[] = [
+const nodes: Node[] = [
   { id: "s", type: "card", data: {}, width: 100, height: 40 },
   { id: "a", type: "card", data: {}, width: 120, height: 48 },
   { id: "t", type: "card", data: {}, width: 100, height: 40 },
 ];
 
-const edges: StDagEdge[] = [
+const edges: Edge[] = [
   { source: "s", target: "a" },
   { source: "a", target: "t" },
 ];
 
-function makeDefaultCardNode(preview?: StDagMovePreview) {
-  return function CardNode(props: StDagNodeProps) {
+function makeDefaultCardNode(preview?: MovePreview) {
+  return function CardNode(props: NodeProps) {
     const { id, movable, moveSource } = props;
     return (
       <div>
@@ -55,7 +55,7 @@ function makeDefaultCardNode(preview?: StDagMovePreview) {
 
 function renderDag(
   options: {
-    CardNode?: (props: StDagNodeProps) => ReactNode;
+    CardNode?: (props: NodeProps) => ReactNode;
     moveSource?: StDagProps["moveSource"];
     movePreview?: StDagProps["movePreview"];
   } = {},
@@ -136,13 +136,7 @@ describe("NodeDragHandle", () => {
   it("preview 支持自定义节点或按节点信息渲染的函数，并覆盖画布 movePreview", async () => {
     const customPreview = <span data-testid="custom-preview">P</span>;
     const seen = vi.fn(
-      (info: {
-        node: StDagNode;
-        width: number;
-        height: number;
-        size: number;
-        overTarget: boolean;
-      }) => (
+      (info: { node: Node; width: number; height: number; size: number; overTarget: boolean }) => (
         <span data-testid="fn-preview">
           {info.node.id}:{info.width}x{info.height}:{info.size}:{String(info.overTarget)}
         </span>

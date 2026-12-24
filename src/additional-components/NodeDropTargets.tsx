@@ -6,7 +6,7 @@ import type {
   NodeDropTargetsMarkerProps,
   NodeDropTargetsMode,
   NodeDropTargetsRenderState,
-  StDagSite,
+  Site,
 } from "../types/canvas.ts";
 import { filterDropTargetSites } from "../utils/drop-targets.ts";
 import DropTargetsLayer from "./DropTargetsLayer.tsx";
@@ -21,7 +21,7 @@ export type {
 
 export interface NodeDropTargetsProps {
   /** 落点列表，来自 getInsertionSites / useInsertionTargets */
-  sites: StDagSite[];
+  sites: Site[];
   /** 落点用途；外部拖入新增固定为 insert（默认） */
   mode?: NodeDropTargetsMode;
   /** 受控高亮落点 key；未传入时由拖拽事件自动维护悬停高亮 */
@@ -30,10 +30,10 @@ export interface NodeDropTargetsProps {
   enabled?: NodeDropTargetEnabled;
   markerSize?: number;
   renderMarker?: DropTargetRenderMarker;
-  onSiteDragOver?: (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => void;
-  onSiteDragLeave?: (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => void;
-  onSiteDrop?: (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => void;
-  onActiveChange?: (target: StDagSite | null) => void;
+  onSiteDragOver?: (event: ReactDragEvent<HTMLDivElement>, site: Site) => void;
+  onSiteDragLeave?: (event: ReactDragEvent<HTMLDivElement>, site: Site) => void;
+  onSiteDrop?: (event: ReactDragEvent<HTMLDivElement>, site: Site) => void;
+  onActiveChange?: (target: Site | null) => void;
 }
 
 /**
@@ -79,7 +79,7 @@ export default function NodeDropTargets({
   );
 
   const handleDragOver = useCallback(
-    (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => {
+    (event: ReactDragEvent<HTMLDivElement>, site: Site) => {
       if (!onSiteDropRef.current) return;
       event.preventDefault();
       event.stopPropagation();
@@ -91,7 +91,7 @@ export default function NodeDropTargets({
   );
 
   const handleDragLeave = useCallback(
-    (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => {
+    (event: ReactDragEvent<HTMLDivElement>, site: Site) => {
       if (hoverKeyRef.current === site.key) updateHover(null);
       onSiteDragLeaveRef.current?.(event, site);
     },
@@ -99,7 +99,7 @@ export default function NodeDropTargets({
   );
 
   const handleDrop = useCallback(
-    (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => {
+    (event: ReactDragEvent<HTMLDivElement>, site: Site) => {
       if (!onSiteDropRef.current) return;
       event.preventDefault();
       event.stopPropagation();

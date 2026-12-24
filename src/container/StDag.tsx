@@ -19,26 +19,25 @@ import useLatestRef from "../hooks/useLatestRef.ts";
 import type {
   FitViewOptions,
   Padding,
-  StDagMovePreview,
-  StDagEditOutcome,
-  StDagEditResult,
+  MovePreview,
+  EditOutcome,
+  EditResult,
   StDagHandle,
-  StDagSite,
-  StDagLayoutSnapshot,
-  StDagPositionedNode,
+  Site,
+  LayoutSnapshot,
+  PositionedNode,
   StDagProps,
-  StDagStartNodeMoveOptions,
-  StDagViewport,
+  StartNodeMoveOptions,
 } from "../types/canvas.ts";
-import type { XYPosition } from "../types/general.ts";
+import type { Viewport, XYPosition } from "../types/general.ts";
 import type {
-  StDagBranchOrder,
-  StDagDimensions,
-  StDagLayoutEngine,
-  StDagLayoutResult,
-  StDagLayoutStatus,
+  BranchOrder,
+  Dimensions,
+  LayoutEngine,
+  LayoutResult,
+  LayoutStatus,
 } from "../types/layout.ts";
-import type { StDagDirection, StDagGraph, StDagNode, StDagValidation } from "../types/st.ts";
+import type { Direction, Graph, Node, Validation } from "../types/st.ts";
 import { stDagLayoutEngine } from "../utils/layout/default.ts";
 import {
   AUTO_PAN_EDGE_THRESHOLD,
@@ -83,11 +82,11 @@ const ZOOM_PRECISION = 1e4;
 const defaultPlanarityChecker = createPlanarityChecker();
 
 interface ActiveLayout {
-  graph: StDagGraph;
-  dimensions: Map<string, StDagDimensions>;
+  graph: Graph;
+  dimensions: Map<string, Dimensions>;
   optionsKey: string;
-  engine: StDagLayoutEngine;
-  result: StDagLayoutResult;
+  engine: LayoutEngine;
+  result: LayoutResult;
 }
 
 interface PanState {
@@ -106,11 +105,11 @@ interface NodeDragSession {
   lastClientX: number;
   lastClientY: number;
   active: boolean;
-  preview?: StDagMovePreview;
+  preview?: MovePreview;
   width: number;
   height: number;
   hitRadius: number;
-  sites: StDagSite[];
+  sites: Site[];
   bounds: AutoPanBounds | null;
   autoPanFrame: number | null;
   autoPanLastTime: number | null;
@@ -125,9 +124,9 @@ interface NodeDragSession {
 interface MoveDragState {
   nodeId: string;
   point: XYPosition;
-  sites: StDagSite[];
+  sites: Site[];
   activeKey: string | null;
-  preview?: StDagMovePreview;
+  preview?: MovePreview;
   width: number;
   height: number;
 }
@@ -171,7 +170,7 @@ function normalizePadding(padding: Padding | number | undefined): Padding | unde
 
 /** 把流向语义的四向留白映射为屏幕物理边距；start/end 不随 direction 翻转 */
 function resolveFitViewPadding(
-  direction: StDagDirection,
+  direction: Direction,
   defaults: Padding | number | undefined,
   options: Padding | number | undefined,
 ) {
@@ -194,8 +193,8 @@ function resolveFitViewPadding(
 }
 
 function sameDimensions(
-  first: ReadonlyMap<string, StDagDimensions>,
-  second: ReadonlyMap<string, StDagDimensions>,
+  first: ReadonlyMap<string, Dimensions>,
+  second: ReadonlyMap<string, Dimensions>,
 ): boolean {
   if (first.size !== second.size) return false;
   for (const [id, size] of first) {
@@ -209,13 +208,13 @@ function isFiniteDimension(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
-function readDimensions(width: unknown, height: unknown): StDagDimensions | undefined {
+function readDimensions(width: unknown, height: unknown): Dimensions | undefined {
   if (!isFiniteDimension(width) || !isFiniteDimension(height)) return undefined;
   return { width, height };
 }
 
 // 参考 xyflow：尺寸是否“已知”看定义而非 > 0；0 是合法尺寸，但 DOM 测量仍只采纳正数。
-function configuredDimensions(node: StDagNode): StDagDimensions | undefined {
+function configuredDimensions(node: Node): Dimensions | undefined {
   return (
     readDimensions(node.measured?.width, node.measured?.height) ??
     readDimensions(node.width, node.height) ??
@@ -224,10 +223,10 @@ function configuredDimensions(node: StDagNode): StDagDimensions | undefined {
 }
 
 function resolveDimensions(
-  nodes: StDagNode[],
-  measured: ReadonlyMap<string, StDagDimensions>,
-): Map<string, StDagDimensions> {
-  const next = new Map<string, StDagDimensions>();
+  nodes: Node[],
+  measured: ReadonlyMap<string, Dimensions>,
+): Map<string, Dimensions> {
+  const next = new Map<string, Dimensions>();
   for (const node of nodes) {
     const size = measured.get(node.id) ?? configuredDimensions(node);
     if (size) next.set(node.id, size);
@@ -287,7 +286,7 @@ function StDagInner({
   const nodes = controlled ? (nodesProp ?? []) : (defaultNodes ?? []);
   const edges = controlled ? (edgesProp ?? []) : (defaultEdges ?? []);
 
-  const [graph, setGraph] = useState<StDagGraph>(() => ({ nodes, edges }));
+  const [graph, setGraph] = useState<Graph>(() => ({ nodes, edges }));
   const graphRef = useRef(graph);
   graphRef.current = graph;
 
@@ -295,9 +294,9 @@ function StDagInner({
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
 
-  const [dimensions, setDimensions] = useState<Map<string, StDagDimensions>>(() => new Map());
+  const [dimensions, setDimensions] = useState<Map<string, Dimensions>>(() => new Map());
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
-  const [viewport, setViewport] = useState<StDagViewport>({ x: 0, y: 0, zoom: 1 });
+  const [viewport, setViewport] = useState<Viewport>({ x: 0, y: 0, zoom: 1 });
   const viewportRef = useRef(viewport);
   viewportRef.current = viewport;
   const fitViewDefaultsRef = useLatestRef<FitViewOptions | undefined>(
@@ -307,7 +306,7 @@ function StDagInner({
   const [layout, setLayout] = useState<ActiveLayout | null>(null);
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
-  const [layoutError, setLayoutError] = useState<StDagLayoutStatus | null>(null);
+  const [layoutError, setLayoutError] = useState<LayoutStatus | null>(null);
   const [pending, setPending] = useState(false);
   const layoutRequestRef = useRef(0);
 
@@ -319,7 +318,7 @@ function StDagInner({
   const [dragState, setDragState] = useState<MoveDragState | null>(null);
   const dragStateRef = useRef<MoveDragState | null>(null);
   const dragSessionRef = useRef<NodeDragSession | null>(null);
-  const activeSiteRef = useRef<StDagSite | null>(null);
+  const activeSiteRef = useRef<Site | null>(null);
 
   const canvasSize = useMemo(
     () => ({ width: width ?? containerSize.width, height: height ?? containerSize.height }),
@@ -372,7 +371,7 @@ function StDagInner({
     return () => observer.disconnect();
   }, []);
 
-  const validation = useMemo<StDagValidation>(
+  const validation = useMemo<Validation>(
     () => validateStDag(graph, { planarity: checker }),
     [checker, graph],
   );
@@ -438,7 +437,7 @@ function StDagInner({
       } catch (error) {
         if (cancelled || requestId !== layoutRequestRef.current) return;
         const reason = error instanceof Error ? error.message : String(error);
-        const status: StDagLayoutStatus = {
+        const status: LayoutStatus = {
           certified: false,
           reason: `布局引擎执行失败：${reason}`,
         };
@@ -471,7 +470,7 @@ function StDagInner({
   const certifiedLayout =
     layout && layout.graph === graph && layout.result.status.certified ? layout.result : null;
 
-  const handleMeasure = useCallback((id: string, size: StDagDimensions) => {
+  const handleMeasure = useCallback((id: string, size: Dimensions) => {
     if (!Number.isFinite(size.width) || !Number.isFinite(size.height)) return;
     if (size.width <= 0 || size.height <= 0) return;
     const measured = { width: Math.round(size.width), height: Math.round(size.height) };
@@ -503,7 +502,7 @@ function StDagInner({
     onSelectionChangeRef.current?.(null);
   }, [onSelectionChangeRef]);
 
-  const getPositionedNodes = useCallback((): StDagPositionedNode[] => {
+  const getPositionedNodes = useCallback((): PositionedNode[] => {
     const positions = layoutRef.current?.result.positions;
     return graphRef.current.nodes.map((node) => ({
       ...node,
@@ -598,7 +597,7 @@ function StDagInner({
   const getViewport = useCallback(() => viewportRef.current, []);
   const getGraph = useCallback(() => graphRef.current, []);
 
-  const getLayoutSnapshot = useCallback((): StDagLayoutSnapshot | null => {
+  const getLayoutSnapshot = useCallback((): LayoutSnapshot | null => {
     const active = layoutRef.current;
     if (!active || active.graph !== graphRef.current || !active.result.status.certified)
       return null;
@@ -644,7 +643,7 @@ function StDagInner({
     (
       nodeId: string,
       event: { clientX: number; clientY: number; pointerId: number; button: number },
-      options?: StDagStartNodeMoveOptions,
+      options?: StartNodeMoveOptions,
     ) => {
       if (event.button !== 0 || dragSessionRef.current || !movableRef.current) return;
       const node = graphRef.current.nodes.find((item) => item.id === nodeId);
@@ -721,7 +720,7 @@ function StDagInner({
       const applyPointer = (
         clientX: number,
         clientY: number,
-        currentViewport: StDagViewport = viewportRef.current,
+        currentViewport: Viewport = viewportRef.current,
       ) => {
         const root = rootRef.current;
         if (!root) return;
@@ -731,7 +730,7 @@ function StDagInner({
           x: (clientX - rect.left - currentViewport.x) / zoom,
           y: (clientY - rect.top - currentViewport.y) / zoom,
         };
-        let activeSite: StDagSite | null = null;
+        let activeSite: Site | null = null;
         let nearest = session.hitRadius * session.hitRadius;
         for (const site of session.sites) {
           const dx = site.point.x - point.x;
@@ -793,7 +792,7 @@ function StDagInner({
         session.autoPanLastTime = now;
         if (delta > 0) {
           const current = viewportRef.current;
-          const next: StDagViewport = session.bounds
+          const next: Viewport = session.bounds
             ? {
                 ...current,
                 ...clampAutoPanViewport(
@@ -954,13 +953,13 @@ function StDagInner({
   }, []);
 
   const performEdit = useCallback(
-    async (outcome: StDagEditOutcome, branchOrder?: StDagBranchOrder): Promise<StDagEditResult> => {
+    async (outcome: EditOutcome, branchOrder?: BranchOrder): Promise<EditResult> => {
       if (!outcome.ok) {
         return { ok: false, code: outcome.code, reason: outcome.message };
       }
 
       const startGraph = graphRef.current;
-      const candidate: StDagGraph = { nodes: outcome.nodes, edges: outcome.edges };
+      const candidate: Graph = { nodes: outcome.nodes, edges: outcome.edges };
       const candidateValidation = validateStDag(candidate, { planarity: checker });
       if (!candidateValidation.ok) {
         return {
@@ -1020,7 +1019,7 @@ function StDagInner({
         return { ok: true, graph: nextGraph };
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        const status: StDagLayoutStatus = {
+        const status: LayoutStatus = {
           certified: false,
           reason: `布局引擎执行失败：${reason}`,
         };

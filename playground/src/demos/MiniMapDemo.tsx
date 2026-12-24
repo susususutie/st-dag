@@ -1,18 +1,12 @@
 import { useState } from "react";
-import { MiniMap, StDag, type StDagPanelPosition } from "st-dag";
+import { MiniMap, StDag, type PanelPosition } from "st-dag";
 import { BASIC_GRAPH, DemoCheckbox, DemoRange, DemoScene, DemoSelect } from "./shared.tsx";
 
-const POSITIONS: StDagPanelPosition[] = [
-  "top-left",
-  "top-right",
-  "bottom-left",
-  "bottom-right",
-  "none",
-];
+const POSITIONS: PanelPosition[] = ["top-left", "top-right", "bottom-left", "bottom-right", "none"];
 
 /** MiniMap：缩略图视口导航 */
 export default function MiniMapDemo() {
-  const [position, setPosition] = useState<StDagPanelPosition>("bottom-right");
+  const [position, setPosition] = useState<PanelPosition>("bottom-right");
   const [width, setWidth] = useState(180);
   const [height, setHeight] = useState(120);
   const [padding, setPadding] = useState(8);
@@ -27,7 +21,7 @@ export default function MiniMapDemo() {
           key="position"
           label="position"
           value={position}
-          onChange={(v) => setPosition(v as StDagPanelPosition)}
+          onChange={(v) => setPosition(v as PanelPosition)}
         >
           {POSITIONS.map((p) => (
             <option key={p} value={p}>

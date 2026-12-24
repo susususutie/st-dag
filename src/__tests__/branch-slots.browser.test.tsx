@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { NodeDropTargets, StDag, useInsertionTargets } from "../index.ts";
-import type { NodeDropTargetEnabled, StDagGraph, StDagHandle } from "../types/index.ts";
+import type { NodeDropTargetEnabled, Graph, StDagHandle } from "../types/index.ts";
 import { waitFitView } from "./_helper.ts";
 
 /** 外部拖入落点：业务侧用 hook 取落点并渲染共用显示组件 */
@@ -16,7 +16,7 @@ function InsertTargets({
   return <NodeDropTargets sites={sites} mode="insert" enabled={enabled} markerSize={markerSize} />;
 }
 
-const GRAPH: StDagGraph = {
+const GRAPH: Graph = {
   nodes: [
     { id: "s", type: "source", data: { label: "s" } },
     { id: "a", data: { label: "a" } },
@@ -35,7 +35,7 @@ const GRAPH: StDagGraph = {
   ],
 };
 
-const COMPLEX: StDagGraph = {
+const COMPLEX: Graph = {
   nodes: [
     { id: "Start", type: "source", data: { label: "Start" } },
     { id: "A-1", data: { label: "A-1" } },
@@ -294,7 +294,7 @@ describe("串行节点分支槽位渲染", () => {
   });
 
   it("1入多出锚点的串行槽位坐标正确", async () => {
-    const fanOut: StDagGraph = {
+    const fanOut: Graph = {
       nodes: [
         { id: "s", type: "source", data: { label: "s" }, width: 120, height: 40 },
         { id: "a", data: { label: "a" }, width: 120, height: 40 },
@@ -351,7 +351,7 @@ describe("串行节点分支槽位渲染", () => {
   });
 
   it("TB 方向落点坐标正确", async () => {
-    const fanOut: StDagGraph = {
+    const fanOut: Graph = {
       nodes: [
         { id: "s", type: "source", data: { label: "s" }, width: 120, height: 40 },
         { id: "a", data: { label: "a" }, width: 120, height: 40 },
@@ -411,7 +411,7 @@ describe("串行节点分支槽位渲染", () => {
   });
 
   it("1入多出锚点并行化后 junction 不产生重复落点", async () => {
-    const fanOut: StDagGraph = {
+    const fanOut: Graph = {
       nodes: [
         { id: "s", type: "source", data: { label: "s" }, width: 120, height: 40 },
         { id: "a", data: { label: "a" }, width: 120, height: 40 },

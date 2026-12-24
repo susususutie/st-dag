@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { validateStDag } from "../validate.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
+import type { PlanarityChecker, Edge, Node } from "../../types/st.ts";
 
 const alwaysPlanar: PlanarityChecker = {
   test: () => ({ planar: true }),
@@ -10,8 +10,8 @@ function graph(
   nodes: string[],
   edges: Array<[string, string]>,
 ): {
-  nodes: StDagNode[];
-  edges: StDagEdge[];
+  nodes: Node[];
+  edges: Edge[];
 } {
   return {
     nodes: nodes.map((id) => ({ id })),

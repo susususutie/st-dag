@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { StDagLayoutSnapshot, StDagViewport } from "../../types/canvas.ts";
+import type { LayoutSnapshot } from "../../types/canvas.ts";
+import type { Viewport } from "../../types/general.ts";
 import MiniMap from "../MiniMap.tsx";
 import { makeContextValue, withContext } from "./context-fixture.tsx";
 
-const snapshot: StDagLayoutSnapshot = {
+const snapshot: LayoutSnapshot = {
   edgeRoutes: new Map(),
   graph: {
     nodes: [{ id: "a" }, { id: "b" }],
@@ -71,7 +72,7 @@ describe("MiniMap", () => {
     fireEvent.click(scene, { clientX: 82, clientY: 52 });
 
     expect(setViewport).toHaveBeenCalledTimes(1);
-    const next = setViewport.mock.calls[0][0] as StDagViewport;
+    const next = setViewport.mock.calls[0][0] as Viewport;
     expect(next.zoom).toBe(1);
     expect(Number.isFinite(next.x)).toBe(true);
     expect(Number.isFinite(next.y)).toBe(true);

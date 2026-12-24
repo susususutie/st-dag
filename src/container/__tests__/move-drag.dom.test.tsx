@@ -1,9 +1,9 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import StDag from "../StDag.tsx";
-import type { StDagMoveEvent, StDagNodeProps } from "../../types/canvas.ts";
-import type { StDagLayoutInput, StDagLayoutResult } from "../../types/layout.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
+import type { MoveEvent, NodeProps } from "../../types/canvas.ts";
+import type { LayoutInput, LayoutResult } from "../../types/layout.ts";
+import type { PlanarityChecker, Edge, Node } from "../../types/st.ts";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 
@@ -15,7 +15,7 @@ const POSITIONS: Record<string, { x: number; y: number }> = {
 };
 
 function makeEngine() {
-  return vi.fn((input: StDagLayoutInput): StDagLayoutResult => {
+  return vi.fn((input: LayoutInput): LayoutResult => {
     const positions = new Map(
       input.nodes.map((node) => [node.id, POSITIONS[node.id] ?? { x: 0, y: 0 }]),
     );
@@ -37,11 +37,11 @@ function makeEngine() {
   });
 }
 
-function CardNode({ id }: StDagNodeProps) {
+function CardNode({ id }: NodeProps) {
   return <span>{id}</span>;
 }
 
-const nodes: StDagNode[] = ["s", "a", "b", "t"].map((id) => ({
+const nodes: Node[] = ["s", "a", "b", "t"].map((id) => ({
   id,
   type: "card",
   data: {},
@@ -49,7 +49,7 @@ const nodes: StDagNode[] = ["s", "a", "b", "t"].map((id) => ({
   height: 40,
 }));
 
-const edges: StDagEdge[] = [
+const edges: Edge[] = [
   { source: "s", target: "a" },
   { source: "a", target: "b" },
   { source: "b", target: "t" },
@@ -75,7 +75,7 @@ function placePointerAtSite(key: string) {
 
 describe("画布内置节点移动", () => {
   it("拖拽节点时无需挂载附加组件即显示移动目标，落到目标后提交移动事务并回调", async () => {
-    const onMove = vi.fn<(event: StDagMoveEvent) => void>();
+    const onMove = vi.fn<(event: MoveEvent) => void>();
     const onGraphChange = vi.fn();
     const { container } = render(
       <StDag

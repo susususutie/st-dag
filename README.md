@@ -47,7 +47,7 @@ export default function App() {
 ## 数据模型
 
 ```ts
-interface StDagNode<T = Record<string, unknown>> {
+interface Node<T = Record<string, unknown>> {
   id: string;
   type?: string;
   data?: T;
@@ -56,7 +56,7 @@ interface StDagNode<T = Record<string, unknown>> {
   height?: number;
 }
 
-interface StDagEdge<T = Record<string, unknown>> {
+interface Edge<T = Record<string, unknown>> {
   /** 默认值为 `${source}->${target}` */
   id?: string;
   source: string;
@@ -74,7 +74,7 @@ interface StDagEdge<T = Record<string, unknown>> {
 5. 补上 `source -> sink` 后仍可平面（st-planar）；
 6. 可分解为串行链与一层并行组（无嵌套并行组/空并行路径）。
 
-非法图不会进入布局，画布显示错误卡片并通过 `console.error` 输出违规明细；可通过 `onInvalid` 获取完整 `StDagValidation`。
+非法图不会进入布局，画布显示错误卡片并通过 `console.error` 输出违规明细；可通过 `onInvalid` 获取完整 `Validation`。
 
 ```tsx
 <StDag
@@ -178,7 +178,7 @@ if (!result?.ok) {
 `deletable` 是内置删除交互的 opt-in 开关：`true` 使用默认规则（允许删除可交互的中间节点）；传入函数时按节点/结构单独判定。`source/target` 结构节点和不可交互节点由画布内置禁止删除，不受 `deletable` 放行。
 
 ```ts
-interface StDagNodeStructure {
+interface NodeStructure {
   /** 是否位于并行分支内 */
   parallel: boolean;
   /** 所在并行组的分支数；非并行节点为 0 */
@@ -231,7 +231,7 @@ if (!result?.ok) {
 需要内置删除按钮时开启 `deletable`；自定义节点从 props 读取 `deletable`、`structure` 与 `deleteNode()` 自行渲染入口（按钮需阻止事件冒泡，避免触发节点选中）：
 
 ```tsx
-function CardNode({ id, data, deletable, structure, deleteNode }: StDagNodeProps) {
+function CardNode({ id, data, deletable, structure, deleteNode }: NodeProps) {
   return (
     <div>
       {String(data.label ?? id)}
@@ -263,7 +263,7 @@ playground 的「节点删除」示例演示了非受控模式下的内置节点
 节点移动与外部拖入新增是两条路径，但共用同一套落点来源、落点映射与落点显示：
 
 - 落点来源：`getInsertionSites(snapshot, options)` / `getMoveSites(snapshot, nodeId, options)`；业务侧外部拖入可用 `useInsertionTargets(active, options)` 获取响应式候选落点。
-- 落点映射：`useStDag()` 与 `StDagHandle` 上的 `moveNodeToSite(nodeId, site)` / `insertNodeAtSite(site, node)` 把 `StDagSite` 统一映射到 `moveNode*` / `insertNode*` 编辑事务。
+- 落点映射：`useStDag()` 与 `StDagHandle` 上的 `moveNodeToSite(nodeId, site)` / `insertNodeAtSite(site, node)` 把 `Site` 统一映射到 `moveNode*` / `insertNode*` 编辑事务。
 - 落点显示：`NodeDropTargets` 受控显示组件；内置移动落点与业务外部拖入落点共用同一渲染层与 `--st-drop-target-*` 样式。
 
 **拖拽入口与预览（内置移动）**
@@ -292,7 +292,7 @@ playground 的「节点删除」示例演示了非受控模式下的内置节点
   }}
 />;
 
-function CardNode({ id, movable, moveSource }: StDagNodeProps) {
+function CardNode({ id, movable, moveSource }: NodeProps) {
   return (
     <div>
       {movable && moveSource === "handle" && (
@@ -506,9 +506,9 @@ function Inspector() {
 
 ```tsx
 import { useState } from "react";
-import { StDag, type StDagGraph } from "st-dag";
+import { StDag, type Graph } from "st-dag";
 
-const initialGraph: StDagGraph = { nodes: initialNodes, edges: initialEdges };
+const initialGraph: Graph = { nodes: initialNodes, edges: initialEdges };
 
 function App() {
   const [graph, setGraph] = useState(initialGraph);
@@ -519,17 +519,9 @@ function App() {
 ## 自定义节点
 
 ```tsx
-import { NodeDragHandle, type StDagNodeProps, type StDagNodeTypes } from "st-dag";
+import { NodeDragHandle, type NodeProps, type NodeTypes } from "st-dag";
 
-function CardNode({
-  id,
-  data,
-  deletable,
-  movable,
-  moveSource,
-  structure,
-  deleteNode,
-}: StDagNodeProps) {
+function CardNode({ id, data, deletable, movable, moveSource, structure, deleteNode }: NodeProps) {
   return (
     <div>
       {movable && moveSource === "handle" && <NodeDragHandle nodeId={id} />}
@@ -548,7 +540,7 @@ function CardNode({
   );
 }
 
-const nodeTypes: StDagNodeTypes = { card: CardNode };
+const nodeTypes: NodeTypes = { card: CardNode };
 
 <StDag defaultNodes={nodes} defaultEdges={edges} nodeTypes={nodeTypes} />;
 ```
@@ -632,11 +624,12 @@ const edges = [
 - 编辑：`insertNodeOnEdge`、`insertNodeAfterNode`、`insertNodeBeforeNode`、`moveNodeToEdge`、`moveNodeAfterNode`、`moveNodeBeforeNode`、`deleteNodes`、`getNodeStructure`、`getInsertionSites`、`getMoveSites`
 - 附加组件：`Controls`、`ControlButton`、`Background`、`MiniMap`、`NodeToolbar`、`NodeDropTargets`、`useStDagContext`
 - 画布层：`OverlayPortal`、`ViewportPortal`
-- 类型：`StDagProps`、`StDagHandle`、`StDagProviderProps`、`StDagNodeProps`、`NodeDragHandleProps`、`UseNodeDragHandleOptions`、`UseInsertionTargetsOptions`、`NodeDropTargetsProps`、`NodeDropTargetsMode`、`NodeDropTargetEnabled`、`StDagMoveSitesOptions`、`StDagMovePreview`、`StDagMovePreviewInfo`、`StDagMovePreviewOptions`、`StDagMoveEvent`、`StDagStartNodeMoveOptions`、`StDagSite`、`StDagSiteOptions`、`StDagNodeTypes`、`StDagEdgeStates`、`StDagNode`、`StDagMoveSource`、`StDagEdge`、`StDagGraph`、`StDagValidation`、`StDagLayoutStatus`、`StDagLayoutSnapshot` 等
+- 类型：保留 `StDag` 前缀的只有组件/实例绑定名称（`StDagProps`、`StDagHandle`、`StDagProviderProps`、`StDagContextValue`、`StDagSnapshot`）。领域类型不带前缀：`Node`、`Edge`、`Graph`、`Viewport`、`Direction`、`Dimensions`、`NodeProps`、`NodeTypes`、`PositionedNode`、`NodeStructure`、`NodeDragHandleProps`、`MoveSource`、`EdgeStates`、`Site`、`SiteOptions`、`SitesInput`、`DropEndpoint`、`MainDropSite`、`BranchDropSite`、`NodeDropTarget`、`NodeDropTargetsMode`、`NodeDropTargetEnabled`、`NodeDropTargetsProps`、`MoveEvent`、`MoveSitesOptions`、`MovePreview`、`MovePreviewInfo`、`MovePreviewOptions`、`StartNodeMoveOptions`、`Padding`、`FitViewOptions`、`PanelPosition`、`LayoutSnapshot`、`CrossAlign`、`MainAlign`、`BranchOrder`、`LayoutOptions`、`LayoutInput`、`LayoutResult`、`LayoutStatus`、`LayoutPorts`、`LayoutEngine`、`SyncLayoutEngine`、`Validation`、`ValidationOptions`、`EditResult`、`EditResultCode`、`EditOutcome`、`EditSuccess`、`EditFailure`、`EditFailureCode` 等
 
 ## 0.x 命名迁移
 
-本轮统一移动相关命名到 `movable` 的 `move*` 前缀，并把“点位”统一为 `Site`：`dragSource` → `moveSource`、`moveTargets` → `moveSites`、`dragPreview` / `dragPreviewSize` → `movePreview`（对象 `{ size?, render? }`，`false` 关闭）、`getMoveTargets` → `getMoveSites`、`StDagInsertionSite` → `StDagSite`、`StDag.onEdit` → `StDag.onMove`（事件体改为 `{ nodeId, site, result }`）。预览相关 DOM/CSS 钩子同步改为 `data-st-move-preview` / `--st-move-preview-*`，根节点状态改为 `data-moving`。
+- 移动与点位命名：统一到 `movable` 的 `move*` 前缀，并把“点位”统一为 `Site`：`dragSource` → `moveSource`、`moveTargets` → `moveSites`、`dragPreview` / `dragPreviewSize` → `movePreview`（对象 `{ size?, render? }`，`false` 关闭）、`getMoveTargets` → `getMoveSites`、`StDagInsertionSite` → `StDagSite`、`StDag.onEdit` → `StDag.onMove`（事件体改为 `{ nodeId, site, result }`）。预览相关 DOM/CSS 钩子同步改为 `data-st-move-preview` / `--st-move-preview-*`，根节点状态改为 `data-moving`。
+- 类型去前缀：领域类型统一去掉 `StDag` 前缀（如 `StDagViewport` → `Viewport`、`StDagCrossAlign` → `CrossAlign`、`StDagNode` → `Node`、`StDagLayoutResult` → `LayoutResult`），`StDag` 前缀只保留在组件与实例绑定名称上；同时合并了 `general.ts` 与 `canvas.ts` 中重复的 `Viewport` 定义，统一从 `general.ts` 导出。运行时导出名不变。
 
 ## 限制
 

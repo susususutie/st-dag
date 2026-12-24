@@ -1,10 +1,10 @@
 import { fireEvent, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import NodeWrapper from "../../components/NodeWrapper.tsx";
-import type { StDagNodeProps } from "../../types/canvas.ts";
-import type { StDagNode, StDagNodeStructure } from "../../types/st.ts";
+import type { NodeProps } from "../../types/canvas.ts";
+import type { Node, NodeStructure } from "../../types/st.ts";
 
-const structure: StDagNodeStructure = {
+const structure: NodeStructure = {
   parallel: false,
   branchCount: 0,
   branchIndex: null,
@@ -14,21 +14,21 @@ const structure: StDagNodeStructure = {
   interactive: true,
 };
 
-function makeNode(overrides: Partial<StDagNode> = {}): StDagNode {
+function makeNode(overrides: Partial<Node> = {}): Node {
   return { id: "a", type: "default", data: { label: "A" }, width: 100, height: 40, ...overrides };
 }
 
 function renderNode(opts: {
-  node?: Partial<StDagNode>;
+  node?: Partial<Node>;
   position?: { x: number; y: number } | undefined;
   selected?: boolean;
   deletable?: boolean;
   movable?: boolean;
-  moveSource?: StDagNodeProps["moveSource"];
+  moveSource?: NodeProps["moveSource"];
   onSelect?: (id: string) => void;
   onMeasure?: (id: string, size: { width: number; height: number }) => void;
   onDelete?: (id: string) => Promise<any>;
-  NodeComponent?: (props: StDagNodeProps) => any;
+  NodeComponent?: (props: NodeProps) => any;
 }) {
   const onSelect = opts.onSelect ?? vi.fn();
   const onMeasure = opts.onMeasure ?? vi.fn();
@@ -36,7 +36,7 @@ function renderNode(opts: {
     opts.onDelete ?? vi.fn(async () => ({ ok: true as const, graph: { nodes: [], edges: [] } }));
   const NodeComponent =
     opts.NodeComponent ??
-    ((props: StDagNodeProps) => (
+    ((props: NodeProps) => (
       <div>
         <span data-testid="label">
           {typeof props.data.label === "string" ? props.data.label : ""}

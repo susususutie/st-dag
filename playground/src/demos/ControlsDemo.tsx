@@ -1,18 +1,12 @@
 import { useState } from "react";
-import { Controls, StDag, type StDagPanelPosition } from "st-dag";
+import { Controls, StDag, type PanelPosition } from "st-dag";
 import { BASIC_GRAPH, DemoCheckbox, DemoRange, DemoScene, DemoSelect } from "./shared.tsx";
 
-const POSITIONS: StDagPanelPosition[] = [
-  "top-left",
-  "top-right",
-  "bottom-left",
-  "bottom-right",
-  "none",
-];
+const POSITIONS: PanelPosition[] = ["top-left", "top-right", "bottom-left", "bottom-right", "none"];
 
 /** Controls：缩放/适配按钮组 */
 export default function ControlsDemo() {
-  const [position, setPosition] = useState<StDagPanelPosition>("bottom-left");
+  const [position, setPosition] = useState<PanelPosition>("bottom-left");
   const [showZoom, setShowZoom] = useState(true);
   const [zoomStep, setZoomStep] = useState(10);
   const [showFitView, setShowFitView] = useState(true);
@@ -25,7 +19,7 @@ export default function ControlsDemo() {
           key="position"
           label="position"
           value={position}
-          onChange={(v) => setPosition(v as StDagPanelPosition)}
+          onChange={(v) => setPosition(v as PanelPosition)}
         >
           {POSITIONS.map((p) => (
             <option key={p} value={p}>

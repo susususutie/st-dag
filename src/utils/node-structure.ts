@@ -1,9 +1,9 @@
-import type { StDagBranchOrder } from "../types/layout.ts";
-import type { StDagGraph, StDagNode, StDagNodeStructure } from "../types/st.ts";
+import type { BranchOrder } from "../types/layout.ts";
+import type { Graph, Node, NodeStructure } from "../types/st.ts";
 import { buildLayoutStructure } from "./layout/structure.ts";
 
 /** 结构信息默认值：用于图不满足串并联布局结构时保持策略判定与节点 props 一致。 */
-export function createNodeStructureFallback(node: StDagNode): StDagNodeStructure {
+export function createNodeStructureFallback(node: Node): NodeStructure {
   return {
     parallel: false,
     branchCount: 0,
@@ -17,10 +17,10 @@ export function createNodeStructureFallback(node: StDagNode): StDagNodeStructure
 
 /** 收集全部节点的结构信息；图不满足串并联布局结构时返回空 Map。 */
 export function collectNodeStructures(
-  graph: StDagGraph,
-  branchOrder?: StDagBranchOrder,
-): Map<string, StDagNodeStructure> {
-  const result = new Map<string, StDagNodeStructure>();
+  graph: Graph,
+  branchOrder?: BranchOrder,
+): Map<string, NodeStructure> {
+  const result = new Map<string, NodeStructure>();
   const built = buildLayoutStructure(graph, branchOrder);
   if (!built.ok) return result;
 
@@ -55,9 +55,9 @@ export function collectNodeStructures(
 
 /** 读取节点在图结构中的位置信息；节点不存在或图不满足布局结构时返回 null。 */
 export function getNodeStructure(
-  graph: StDagGraph,
+  graph: Graph,
   nodeId: string,
-  branchOrder?: StDagBranchOrder,
-): StDagNodeStructure | null {
+  branchOrder?: BranchOrder,
+): NodeStructure | null {
   return collectNodeStructures(graph, branchOrder).get(nodeId) ?? null;
 }

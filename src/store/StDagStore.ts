@@ -1,17 +1,11 @@
-import type {
-  StDagEdge,
-  StDagHandle,
-  StDagLayoutStatus,
-  StDagPositionedNode,
-  StDagViewport,
-} from "../types/index.ts";
+import type { Edge, StDagHandle, LayoutStatus, PositionedNode, Viewport } from "../types/index.ts";
 
 export interface StDagSnapshot {
-  nodes: StDagPositionedNode[];
-  edges: StDagEdge[];
+  nodes: PositionedNode[];
+  edges: Edge[];
   selectedNodeId: string | null;
-  viewport: StDagViewport;
-  layoutStatus: StDagLayoutStatus | null;
+  viewport: Viewport;
+  layoutStatus: LayoutStatus | null;
   nodesInitialized: boolean;
 }
 

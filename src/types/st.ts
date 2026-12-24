@@ -1,16 +1,16 @@
 import type { XYPosition } from "./general.ts";
 
 /** 画布主方向：同时约束布局主轴、端口方向和方向单调性 */
-export type StDagDirection = "LR" | "RL" | "TB" | "BT";
+export type Direction = "LR" | "RL" | "TB" | "BT";
 
 /** 正交端口所在边 */
 export type OrthogonalSide = "left" | "right" | "top" | "bottom";
 
 /** 节点拖拽源：node 由 NodeWrapper 承载整节点拖拽；handle 仅 NodeDragHandle 可拖 */
-export type StDagMoveSource = "node" | "handle";
+export type MoveSource = "node" | "handle";
 
 /** stDAG 节点：尺寸可由布局输入提供，也可由渲染层测量 */
-export interface StDagNode<T = Record<string, unknown>> {
+export interface Node<T = Record<string, unknown>> {
   id: string;
   type?: string;
   data?: T;
@@ -26,20 +26,20 @@ export interface StDagNode<T = Record<string, unknown>> {
 }
 
 /** stDAG 边：默认 id 为 source->target */
-export interface StDagEdge<T = Record<string, unknown>> {
+export interface Edge<T = Record<string, unknown>> {
   id?: string;
   source: string;
   target: string;
   data?: T;
 }
 
-export interface StDagGraph {
-  nodes: StDagNode[];
-  edges: StDagEdge[];
+export interface Graph {
+  nodes: Node[];
+  edges: Edge[];
 }
 
 /** 节点在图结构中的判定信息；库只提供事实，是否允许删除等策略由业务决定 */
-export interface StDagNodeStructure {
+export interface NodeStructure {
   /** 是否位于并行分支内 */
   parallel: boolean;
   /** 所在并行组的分支总数；非并行节点为 0 */
@@ -90,14 +90,14 @@ export interface PlanarityChecker {
   test(vertices: string[], edges: Array<{ source: string; target: string }>): PlanarityResult;
 }
 
-export interface StDagValidationOptions {
+export interface ValidationOptions {
   /** 未提供时使用内置检查器；测试可注入 fake */
   planarity?: PlanarityChecker;
   /** 默认拒绝重复边 */
   allowParallelEdges?: boolean;
 }
 
-export interface StDagValidation {
+export interface Validation {
   ok: boolean;
   source?: string;
   sink?: string;
@@ -178,7 +178,7 @@ export interface OrthogonalMetrics {
 }
 
 export interface OrthogonalValidationOptions {
-  direction?: StDagDirection;
+  direction?: Direction;
   /** 节点框之间的最小间距 */
   nodeGap?: number;
   /** 非相邻边中心线之间的额外间距 */

@@ -6,11 +6,11 @@ import type {
 } from "react";
 import { useEffect, useRef } from "react";
 import { useStDagContext } from "../contexts/StDagContext.tsx";
-import type { StDagLayoutSnapshot, StDagPanelPosition } from "../types/canvas.ts";
+import type { LayoutSnapshot, PanelPosition } from "../types/canvas.ts";
 
 export interface MiniMapProps {
   /** 画布内停靠位置，默认 "bottom-right" */
-  position?: StDagPanelPosition;
+  position?: PanelPosition;
   /** 小地图宽度，默认 180 */
   width?: number;
   /** 小地图高度，默认 120 */
@@ -49,7 +49,7 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 function buildMiniMapModel(
-  snapshot: StDagLayoutSnapshot,
+  snapshot: LayoutSnapshot,
   innerWidth: number,
   innerHeight: number,
 ): MiniMapModel | null {

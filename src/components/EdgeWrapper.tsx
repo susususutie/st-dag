@@ -1,10 +1,10 @@
-import type { StDagEdge } from "../types/st.ts";
+import type { Edge } from "../types/st.ts";
 import type { XYPosition } from "../types/general.ts";
 import { getRoundedPath } from "../utils/paths.ts";
 
 export interface EdgeWrapperProps {
   id: string;
-  edge: StDagEdge;
+  edge: Edge;
   points: XYPosition[];
   state: string;
 }

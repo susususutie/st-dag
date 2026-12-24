@@ -5,11 +5,11 @@ import {
   MiniMap,
   NodeDragHandle,
   StDag,
-  type StDagEdge,
+  type Edge,
   type StDagHandle,
-  type StDagNode,
-  type StDagNodeProps,
-  type StDagNodeTypes,
+  type Node,
+  type NodeProps,
+  type NodeTypes,
 } from "st-dag";
 import { DemoScene } from "./shared.tsx";
 
@@ -33,7 +33,7 @@ import { DemoScene } from "./shared.tsx";
   —b-c-
  */
 
-function StartEndNode({ id, data }: StDagNodeProps) {
+function StartEndNode({ id, data }: NodeProps) {
   const label = typeof data.label === "string" ? data.label : id;
   return <div aria-label={label} title={label} />;
 }
@@ -42,14 +42,7 @@ type StepData = {
   action: string;
   desc?: string;
 };
-function StepNode({
-  id,
-  data,
-  deletable,
-  movable,
-  moveSource,
-  deleteNode,
-}: StDagNodeProps<StepData>) {
+function StepNode({ id, data, deletable, movable, moveSource, deleteNode }: NodeProps<StepData>) {
   return (
     <>
       <div className="nodes">
@@ -137,13 +130,13 @@ function DropTargetIcon({ active }: { active: boolean }) {
   );
 }
 
-const nodeTypes: StDagNodeTypes = {
+const nodeTypes: NodeTypes = {
   start: StartEndNode,
   step: StepNode,
   end: StartEndNode,
 };
 
-const nodes: StDagNode[] = [
+const nodes: Node[] = [
   { id: "start", type: "start" },
   {
     id: "ingest",
@@ -202,7 +195,7 @@ const nodes: StDagNode[] = [
   { id: "end", type: "end" },
 ];
 
-const edges: StDagEdge[] = [
+const edges: Edge[] = [
   { id: "e-start-ingest", source: "start", target: "ingest" },
   // 第一组并行（奇数）：3 路
   { id: "e-ingest-full", source: "ingest", target: "backup-full" },

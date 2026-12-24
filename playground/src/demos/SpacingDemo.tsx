@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   StDag,
-  type StDagCrossAlign,
+  type CrossAlign,
   type StDagHandle,
-  type StDagMainAlign,
-  type StDagLayoutStatus,
-  type StDagNode,
+  type MainAlign,
+  type LayoutStatus,
+  type Node,
 } from "st-dag";
 import {
   DemoChips,
@@ -40,7 +40,7 @@ const EDGES = [
 
 /** 1×1 连接点：满足 st-planar 拓扑，但不显示卡片 */
 /** 全部节点同尺寸，作为对齐基线：3 条奇数分支 + 2 条偶数分支 */
-const SAME_SIZE_NODES: StDagNode[] = [
+const SAME_SIZE_NODES: Node[] = [
   { id: "s", type: "source", data: { label: "开始" }, width: 120, height: 40 },
   defaultNode("a1", 120, 40),
   defaultNode("a2", 120, 40),
@@ -58,7 +58,7 @@ const SAME_SIZE_NODES: StDagNode[] = [
 ];
 
 /** 分支长度与节点宽高都不同，用于观察两种对齐的差异 */
-const MIXED_SIZE_NODES: StDagNode[] = [
+const MIXED_SIZE_NODES: Node[] = [
   { id: "s", type: "source", data: { label: "开始" }, width: 120, height: 40 },
   defaultNode("a1", 220, 66),
   defaultNode("a2", 220, 154),
@@ -75,13 +75,13 @@ const MIXED_SIZE_NODES: StDagNode[] = [
   { id: "t", type: "target", data: { label: "结束" }, width: 120, height: 40 },
 ];
 
-const CROSS_ALIGNS: Array<{ value: StDagCrossAlign; label: string }> = [
+const CROSS_ALIGNS: Array<{ value: CrossAlign; label: string }> = [
   { value: "start", label: "起始" },
   { value: "center", label: "居中" },
   { value: "end", label: "末尾" },
 ];
 
-const MAIN_ALIGNS: Array<{ value: StDagMainAlign; label: string }> = [
+const MAIN_ALIGNS: Array<{ value: MainAlign; label: string }> = [
   { value: "source", label: "起始" },
   { value: "center", label: "居中" },
   { value: "target", label: "末尾" },
@@ -94,9 +94,9 @@ export default function SpacingDemo() {
   const [sizeMode, setSizeMode] = useState<SizeMode>("same");
   const [rankGap, setRankGap] = useState(80);
   const [nodeGap, setNodeGap] = useState(24);
-  const [crossAlign, setCrossAlign] = useState<StDagCrossAlign>("center");
-  const [mainAlign, setMainAlign] = useState<StDagMainAlign>("source");
-  const [status, setStatus] = useState<StDagLayoutStatus | null>(null);
+  const [crossAlign, setCrossAlign] = useState<CrossAlign>("center");
+  const [mainAlign, setMainAlign] = useState<MainAlign>("source");
+  const [status, setStatus] = useState<LayoutStatus | null>(null);
   const fitPendingRef = useRef(true);
 
   useEffect(() => {

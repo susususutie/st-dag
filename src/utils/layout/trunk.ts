@@ -1,5 +1,5 @@
 import type { XYPosition } from "../../types/general.ts";
-import type { StDagMainAlign } from "../../types/layout.ts";
+import type { MainAlign } from "../../types/layout.ts";
 import type { LayoutPath, LayoutStep } from "./structure.ts";
 
 export interface TrunkLayoutOptions {
@@ -12,7 +12,7 @@ export interface TrunkLayoutOptions {
   /** 交叉轴（主干）对齐；默认 center */
   crossAlign?: "start" | "center" | "end";
   /** 主轴（并行分支落位）对齐；默认 source */
-  mainAlign?: StDagMainAlign;
+  mainAlign?: MainAlign;
   /** 未测量节点默认宽度 */
   defaultNodeWidth?: number;
   /** 未测量节点默认高度 */
