@@ -26,7 +26,7 @@ export default function DragMoveTargetsDemo() {
           <NodeDropTargets
             enabled
             renderMarker={(target, { markerProps, active }) => (
-              <div {...markerProps}>{active ? "↓" : target.kind === "branch-slot" ? "+" : "●"}</div>
+              <div {...markerProps}>{active ? "↓" : target.kind === "branch" ? "+" : "●"}</div>
             )}
           />
         </StDag>

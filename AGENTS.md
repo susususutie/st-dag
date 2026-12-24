@@ -41,7 +41,7 @@ release. Add a tool name to select part of the graph. For example, run
    - `*.browser.test.ts(x)`：Playwright 真实浏览器。用于画布真实布局/几何（`getBoundingClientRect`、尺寸、CSS 计算结果）、拖拽坐标、分支槽位等依赖真实盒模型的断言；也是画布能力的首选测试层。
    - `*.dom.test.ts(x)`：`happy-dom`。用于组件渲染、事件、ref/context/portal、文本/属性断言；不依赖真实盒模型尺寸。
    - `*.node.test.ts(x)`：node。仅在纯逻辑无法通过 UI 行为稳定观测且确有价值时少量使用。
-3. `__tests__/` 最多放在 `src/` 的一级目录下（如 `src/utils/__tests__`、`src/components/__tests__`）；嵌套子目录（如 `src/utils/layout/`）不再单独建 `__tests__/`，对应测试放到所属一级目录的 `__tests__/` 中。
+3. `__tests__/` 最多放在 `src/` 的一级目录下（如 `src/utils/__tests__`、`src/components/__tests__`）；嵌套子目录（如 `src/utils/layout/`）不再单独建 `__tests__/`，对应测试放到所属一级目录的 `__tests__/` 中。其中`*.browser.test.ts(x)`测试全部放在`src/__tests__`中。
 4. 覆盖要求（按能力针对性覆盖，不凑数、不简单重复；一种情况一个测试，多种情况按本质能力归类）：
    - UI 组件：每个组件有对应 dom 测试，覆盖所有 props 及其有意义的取值组合（不是笛卡尔积堆砌）。
    - 画布能力：对应 demo/实际能力补 browser 测试，覆盖功能及有意义的功能组合。

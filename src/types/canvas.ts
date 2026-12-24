@@ -79,34 +79,49 @@ export interface StDagInsertionSiteOptions {
   branchSlots?: boolean;
 }
 
-/** 可拖入新节点的位置：拆单条边、插在扇出/扇入点前后，或新增并行分支 */
-export type StDagInsertionSite =
-  | { kind: "edge"; edgeId: string; point: XYPosition }
-  | {
-      kind: "node-out" | "node-in";
-      nodeId: string;
-      point: XYPosition;
-      /** 该操作会影响的逻辑边 id */
-      edgeIds: string[];
-    }
-  | {
-      kind: "branch-slot";
-      /** 并行组 fork 节点 */
-      sourceId: string;
-      /** 并行组 join 节点 */
-      sinkId: string;
-      /** 以该节点为锚点并行化时使用 */
-      anchorNodeId?: string;
-      point: XYPosition;
-      /** 预览分支线（图坐标），仅用于展示 */
-      previewPath: XYPosition[];
-      /** 插入位置：分支序号（0 = 最上/最左） */
-      branchIndex: number;
-      /** group: 已有并行组新增分支；serial: 串行单节点并行化 */
-      variant: "group" | "serial";
-      /** edge: 上下/两侧边缘槽位；middle: 并行组分支之间 */
-      slotRole: "edge" | "middle";
-    };
+export type StDagDropEndpoint =
+  | string
+  | { type: "group"; index: number }
+  | { type: "port"; direction: "in" | "out" };
+
+/** 主轴落点：落在某条主轴关系前/后（节点/组/组内分支边界、或扇入扇出公共干线） */
+export interface StDagMainDropSite {
+  /** 内部唯一 key（结构序号生成），仅内部使用 */
+  key: string;
+  kind: "main";
+  endpoints: { from: StDagDropEndpoint; to: StDagDropEndpoint };
+  relation: {
+    edgeIds: string[];
+    scope: "edge" | "port";
+    /** 隐藏 junction 合并端口时记录节点 id，供事务映射 */
+    anchorNodeId?: string;
+  };
+  point: XYPosition;
+}
+
+/** 并行分支落点：在并行组/串行节点两侧或分支之间新增分支 */
+export interface StDagBranchDropSite {
+  /** 内部唯一 key（结构序号生成），仅内部使用 */
+  key: string;
+  kind: "branch";
+  endpoints: { from: string; to: string };
+  /** 所属主轴段序号 */
+  mainIndex: number;
+  /** 相邻分支序号；边界侧另一端为 null */
+  between: [number | null, number | null];
+  relation: {
+    scope: "cross-start" | "cross-middle" | "cross-end" | "branch-inner";
+    /** 串行节点并行化时的锚点节点 */
+    anchorNodeId?: string;
+    /** 分支内落点影响的逻辑边 */
+    edgeIds?: string[];
+  };
+  point: XYPosition;
+  previewPath: XYPosition[];
+}
+
+/** 可拖入/移动节点的位置（全量点位，移动场景只做过滤） */
+export type StDagInsertionSite = StDagMainDropSite | StDagBranchDropSite;
 
 export interface StDagInsertionSitesInput {
   graph: StDagGraph;

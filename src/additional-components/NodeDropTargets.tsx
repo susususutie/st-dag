@@ -12,12 +12,7 @@ import useLatestRef from "../hooks/useLatestRef.ts";
 import useStDag from "../hooks/useStDag.ts";
 import useStDagSnapshot from "../hooks/useStDagSnapshot.ts";
 import type { StDagEditResult, StDagInsertionSite } from "../types/canvas.ts";
-import type { StDagNode } from "../types/st.ts";
-import {
-  getInsertionSiteKey,
-  getInsertionSites,
-  getMoveTargets,
-} from "../utils/insertion-sites.ts";
+import { getInsertionSites, getMoveTargets } from "../utils/insertion-sites.ts";
 import { getNodeDragId, isNodeDrag } from "../utils/node-drag.ts";
 
 export type NodeDropTargetsMode = "move" | "insert";
@@ -26,7 +21,7 @@ export interface NodeDropTargetsMarkerProps {
   className: string;
   "data-testid": string;
   "data-st-drop-target": string;
-  "data-kind": StDagInsertionSite["kind"];
+  "data-kind": string;
   "data-mode": NodeDropTargetsMode;
   "data-active": "true" | "false";
   style: CSSProperties;
@@ -42,15 +37,12 @@ export interface NodeDropTargetsRenderState {
   mode: NodeDropTargetsMode;
   key: string;
   markerProps: NodeDropTargetsMarkerProps;
-  /** 便捷 wrapper：自动绑定 markerProps */
   Marker: (props: { children?: ReactNode }) => ReactNode;
 }
 
 export interface NodeDropTargetsEditEvent {
-  /** move：画布内移动节点；insert：画布外拖入新增节点 */
   type: NodeDropTargetsMode;
   target: StDagInsertionSite;
-  /** 被移动或新插入的节点 id */
   nodeId: string;
   result: StDagEditResult;
 }
@@ -62,29 +54,20 @@ export type NodeDropTargetEnabled =
   | ((target: StDagInsertionSite, mode: NodeDropTargetsMode) => boolean);
 
 export interface NodeDropTargetsProps {
-  /** 是否启用目标：支持布尔、预设 token（serial/branch）、token 数组或函数；默认 ["serial"] */
   enabled?: NodeDropTargetEnabled;
-  /**
-   * 外部拖拽（如从画布外拖入新节点）是否激活；
-   * 画布内节点拖拽会自动检测，不依赖该 prop。
-   */
   active?: boolean;
-  /** 外部拖入时根据 payload 创建待插入节点；返回 null 忽略本次 drop */
   createNode?: (
     target: StDagInsertionSite,
     dataTransfer: DataTransfer,
   ) => StDagNode | null | Promise<StDagNode | null>;
-  /** 目标标记直径（图坐标像素），默认 24 */
   markerSize?: number;
-  /** 强制按该节点显示移动落点（调试用）；真实拖拽进行中时以真实拖拽节点为准 */
   forceMovingNodeId?: string | null;
-  /** 自定义 marker 渲染；需将 state.markerProps 透传到根节点 */
   renderMarker?: (target: StDagInsertionSite, state: NodeDropTargetsRenderState) => ReactNode;
-  /** 悬停目标变化回调；离开所有目标时传 null */
   onActiveChange?: (target: StDagInsertionSite | null) => void;
-  /** 移动或插入事务完成后的回调（包含失败结果） */
   onEdit?: (event: NodeDropTargetsEditEvent) => void;
 }
+
+import type { StDagNode } from "../types/st.ts";
 
 const DEFAULT_PLUS = (
   <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
@@ -103,22 +86,15 @@ function resolveMarkerSize(value: number | undefined): number | undefined {
   return value;
 }
 
-/**
- * 内置节点拖拽目标：根据认证布局快照渲染边/节点端口目标并处理 drop。
- *
- * - 画布内拖拽节点时自动显示移动目标，drop 后调用 moveNode* 事务；
- * - 外部拖拽通过 active + createNode 显示插入目标，drop 后调用 insertNode* 事务；
- * - 目标过滤、偏移与 + 内容可少量定制，样式由 --st-drop-target-* 变量驱动。
- */
 function enabledTokens(value: NodeDropTargetsProps["enabled"]) {
-  if (value === undefined) return { serial: true, branch: false };
-  if (value === true) return { serial: true, branch: true };
-  if (value === false) return { serial: false, branch: false };
-  if (typeof value === "function") return { serial: true, branch: true };
+  if (value === undefined) return { serial: true, cross: false };
+  if (value === true) return { serial: true, cross: true };
+  if (value === false) return { serial: false, cross: false };
+  if (typeof value === "function") return { serial: true, cross: true };
   const list = Array.isArray(value) ? value : [value];
   return {
     serial: list.includes("serial"),
-    branch: list.includes("branch-edge") || list.includes("branch-middle"),
+    cross: list.includes("branch-edge") || list.includes("branch-middle"),
   };
 }
 
@@ -127,17 +103,16 @@ function matchesEnabled(
   target: StDagInsertionSite,
   mode: NodeDropTargetsMode,
 ): boolean {
-  if (value === undefined) return target.kind !== "branch-slot";
+  if (value === undefined) return target.kind !== "branch";
   if (value === true) return true;
   if (value === false) return false;
   if (typeof value === "function") return value(target, mode);
   const list = Array.isArray(value) ? value : [value];
-  if (target.kind === "branch-slot") {
-    return target.slotRole === "middle"
-      ? list.includes("branch-middle")
-      : list.includes("branch-edge");
+  if (target.kind === "main" || target.relation.scope === "branch-inner") {
+    return list.includes("serial");
   }
-  return list.includes("serial");
+  if (target.relation.scope === "cross-middle") return list.includes("branch-middle");
+  return list.includes("branch-edge");
 }
 
 export default function NodeDropTargets({
@@ -163,7 +138,7 @@ export default function NodeDropTargets({
 
   const setActiveSite = useCallback(
     (site: StDagInsertionSite | null) => {
-      const key = site ? getInsertionSiteKey(site) : null;
+      const key = site ? site.key : null;
       if (activeKeyRef.current === key) return;
       activeKeyRef.current = key;
       setActiveKey(key);
@@ -172,11 +147,9 @@ export default function NodeDropTargets({
     [onActiveChangeRef],
   );
 
-  // 拖拽事件冒泡到 document 时 React 已写入自定义 MIME；直接监听根节点会早于 React 处理器
   useEffect(() => {
     const root = document.getElementById(uid);
     if (!root) return;
-
     const handleDragStart = (event: DragEvent) => {
       const target = event.target;
       if (!(target instanceof Node) || !root.contains(target)) return;
@@ -190,7 +163,6 @@ export default function NodeDropTargets({
       setMovingNodeId(null);
       setActiveSite(null);
     };
-
     document.addEventListener("dragstart", handleDragStart);
     document.addEventListener("dragend", handleDragEnd);
     return () => {
@@ -212,7 +184,7 @@ export default function NodeDropTargets({
   const mode: NodeDropTargetsMode = effectiveMovingNodeId !== null ? "move" : "insert";
   const snapshot = storeSnapshot.layoutStatus?.certified ? getLayoutSnapshot() : null;
   const markerSizeValue = resolveMarkerSize(markerSize);
-  const options = { markerSize: markerSizeValue, branchSlots: enabledTokens(enabled).branch };
+  const options = { markerSize: markerSizeValue, branchSlots: enabledTokens(enabled).cross };
 
   let rawSites: StDagInsertionSite[] = [];
   if (snapshot && (effectiveMovingNodeId !== null || (active && createNode !== undefined))) {
@@ -221,35 +193,93 @@ export default function NodeDropTargets({
         ? getMoveTargets(snapshot, effectiveMovingNodeId, options)
         : getInsertionSites(snapshot, options);
   }
+  console.log(rawSites);
   const sites = rawSites.filter((site) => matchesEnabled(enabled, site, mode));
 
   const moveNode = (nodeId: string, target: StDagInsertionSite): Promise<StDagEditResult> => {
-    if (target.kind === "edge") return dag.moveNodeToEdge(nodeId, target.edgeId);
-    if (target.kind === "node-out") return dag.moveNodeAfterNode(nodeId, target.nodeId);
-    if (target.kind === "branch-slot") {
-      if (target.anchorNodeId) {
-        return dag.moveNodeToParallelAnchor(nodeId, target.anchorNodeId, target.branchIndex);
+    if (target.kind === "branch" && target.relation.scope === "branch-inner") {
+      const edgeId = target.relation.edgeIds?.[0];
+      if (!edgeId) {
+        return Promise.resolve({ ok: false, code: "invalid-graph", reason: "分支内落点缺少边" });
       }
-      return dag.moveNodeToParallelBranch(
+      return dag.moveNodeToEdge(nodeId, edgeId);
+    }
+    if (target.kind === "main") {
+      if (target.relation.scope === "edge") {
+        return dag.moveNodeToEdge(nodeId, target.relation.edgeIds[0]);
+      }
+      // port: anchorNodeId（隐藏 junction 合并端口）→ 插入其后；
+      // to 为节点 → 插入该节点前；否则 from 为节点 → 插入其后
+      if (target.relation.anchorNodeId) {
+        return dag.moveNodeAfterNode(nodeId, target.relation.anchorNodeId);
+      }
+      if (typeof target.endpoints.to === "string") {
+        return dag.moveNodeBeforeNode(nodeId, target.endpoints.to);
+      }
+      if (typeof target.endpoints.from === "string") {
+        return dag.moveNodeAfterNode(nodeId, target.endpoints.from);
+      }
+      return Promise.resolve({
+        ok: false,
+        code: "invalid-graph",
+        reason: "端口落点缺少可定位节点",
+      });
+    }
+    if (target.relation.anchorNodeId) {
+      return dag.moveNodeToParallelAnchor(
         nodeId,
-        target.sourceId,
-        target.sinkId,
-        target.branchIndex,
+        target.relation.anchorNodeId,
+        target.between[1] ?? 0,
       );
     }
-    return dag.moveNodeBeforeNode(nodeId, target.nodeId);
+    return dag.moveNodeToParallelBranch(
+      nodeId,
+      target.endpoints.from,
+      target.endpoints.to,
+      target.between[1] ?? 0,
+    );
   };
 
   const insertNode = (target: StDagInsertionSite, node: StDagNode): Promise<StDagEditResult> => {
-    if (target.kind === "edge") return dag.insertNodeOnEdge(target.edgeId, node);
-    if (target.kind === "node-out") return dag.insertNodeAfterNode(target.nodeId, node);
-    if (target.kind === "branch-slot") {
-      if (target.anchorNodeId) {
-        return dag.insertNodeParallelToNode(target.anchorNodeId, node, target.branchIndex);
+    if (target.kind === "branch" && target.relation.scope === "branch-inner") {
+      const edgeId = target.relation.edgeIds?.[0];
+      if (!edgeId) {
+        return Promise.resolve({ ok: false, code: "invalid-graph", reason: "分支内落点缺少边" });
       }
-      return dag.insertParallelBranch(target.sourceId, target.sinkId, node, target.branchIndex);
+      return dag.insertNodeOnEdge(edgeId, node);
     }
-    return dag.insertNodeBeforeNode(target.nodeId, node);
+    if (target.kind === "main") {
+      if (target.relation.scope === "edge") {
+        return dag.insertNodeOnEdge(target.relation.edgeIds[0], node);
+      }
+      if (target.relation.anchorNodeId) {
+        return dag.insertNodeAfterNode(target.relation.anchorNodeId, node);
+      }
+      if (typeof target.endpoints.to === "string") {
+        return dag.insertNodeBeforeNode(target.endpoints.to, node);
+      }
+      if (typeof target.endpoints.from === "string") {
+        return dag.insertNodeAfterNode(target.endpoints.from, node);
+      }
+      return Promise.resolve({
+        ok: false,
+        code: "invalid-graph",
+        reason: "端口落点缺少可定位节点",
+      });
+    }
+    if (target.relation.anchorNodeId) {
+      return dag.insertNodeParallelToNode(
+        target.relation.anchorNodeId,
+        node,
+        target.between[1] ?? 0,
+      );
+    }
+    return dag.insertParallelBranch(
+      target.endpoints.from,
+      target.endpoints.to,
+      node,
+      target.between[1] ?? 0,
+    );
   };
 
   const handleDragOver = (
@@ -293,7 +323,6 @@ export default function NodeDropTargets({
     event.preventDefault();
     event.stopPropagation();
     setActiveSite(null);
-    // 同步调用 createNode，确保浏览器 DataTransfer 在事件周期内仍可读取
     const pending = create(site, event.dataTransfer);
     void Promise.resolve(pending).then(async (node) => {
       if (!node) return;
@@ -305,7 +334,7 @@ export default function NodeDropTargets({
   return (
     <ViewportPortal>
       {sites.map((site) => {
-        const key = getInsertionSiteKey(site);
+        const key = site.key;
         const isActive = activeKey === key;
         const style: CSSProperties = { left: site.point.x, top: site.point.y };
         if (markerSizeValue !== undefined) {
@@ -335,7 +364,7 @@ export default function NodeDropTargets({
         };
         return (
           <div key={key}>
-            {site.kind === "branch-slot" && (
+            {site.kind === "branch" && (
               <svg
                 className="st__branch-preview"
                 data-active={isActive ? "true" : "false"}

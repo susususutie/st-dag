@@ -1,19 +1,12 @@
 import type {
-  StDagEditOutcome,
+  StDagDropEndpoint,
   StDagInsertionSite,
   StDagInsertionSiteOptions,
   StDagInsertionSitesInput,
 } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
 import type { StDagEdge, StDagGraph } from "../types/st.ts";
-import {
-  getEdgeId,
-  moveNodeAfterNode,
-  moveNodeBeforeNode,
-  moveNodeToEdge,
-  moveNodeToParallelAnchor,
-  moveNodeToParallelBranch,
-} from "./editing.ts";
+import { getEdgeId } from "./editing.ts";
 import { buildLayoutStructure } from "./layout/structure.ts";
 
 const EPSILON = 1e-6;
@@ -177,6 +170,17 @@ function commonPrefixAnchor(routes: XYPosition[][]): PolylineAnchor | null {
   return { points: prefix, length, point: polylinePointAt(prefix, length / 2) };
 }
 
+function routeForPair(
+  graph: StDagGraph,
+  routes: ReadonlyMap<string, XYPosition[]>,
+  source: string,
+  target: string,
+): XYPosition[] | undefined {
+  const edge = graph.edges.find((e) => e.source === source && e.target === target);
+  if (!edge) return undefined;
+  return routes.get(getEdgeId(edge));
+}
+
 function routeEntries(graph: StDagGraph, routes: ReadonlyMap<string, XYPosition[]>): RouteEntry[] {
   return graph.edges.flatMap((edge): RouteEntry[] => {
     const edgeId = getEdgeId(edge);
@@ -186,44 +190,262 @@ function routeEntries(graph: StDagGraph, routes: ReadonlyMap<string, XYPosition[
   });
 }
 
-function edgeSiteCandidates(
+function groupEndpoint(index: number): StDagDropEndpoint {
+  return { type: "group", index };
+}
+
+function portEndpoint(direction: "in" | "out"): StDagDropEndpoint {
+  return { type: "port", direction };
+}
+
+interface AxisInfo {
+  nodeIndex: Map<string, number>;
+  groupIndex: Map<number, number>;
+  sourceId?: string;
+  sinkId?: string;
+}
+
+function endpointKey(endpoint: StDagDropEndpoint, axis: AxisInfo): string {
+  if (typeof endpoint === "string") {
+    if (endpoint === axis.sourceId) return "Source";
+    if (endpoint === axis.sinkId) return "Target";
+    const index = axis.nodeIndex.get(endpoint);
+    return index === undefined ? "[?]" : `[${index}]`;
+  }
+  if (endpoint.type === "group") {
+    const index = axis.groupIndex.get(endpoint.index) ?? endpoint.index;
+    return `[${index}]`;
+  }
+  return endpoint.direction === "out" ? "fork" : "join";
+}
+
+function mainSiteKey(from: StDagDropEndpoint, to: StDagDropEndpoint, axis: AxisInfo): string {
+  return `main:${endpointKey(from, axis)}->${endpointKey(to, axis)}`;
+}
+
+interface GroupInfo {
+  sourceId: string;
+  sinkId: string;
+  groupIndex: number;
+  stepIndex: number;
+  axisIndex: number;
+  branchIds: string[][];
+}
+
+function collectGroups(
+  graph: StDagGraph,
+  built?: ReturnType<typeof buildLayoutStructure>,
+): GroupInfo[] {
+  const structure = built ?? buildLayoutStructure(graph);
+  if (!structure.ok) return [];
+  const groups: GroupInfo[] = [];
+  const steps = structure.structure.steps;
+  let prevTails: string[] = [];
+  let groupIndex = 0;
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    if (typeof step === "string") {
+      prevTails = [step];
+      continue;
+    }
+    const sourceId = prevTails[0];
+    let sinkId: string | undefined;
+    for (let j = i + 1; j < steps.length; j++) {
+      const next = steps[j];
+      if (typeof next === "string") {
+        sinkId = next;
+        break;
+      }
+    }
+    if (sourceId && sinkId) {
+      groupIndex += 1;
+      groups.push({ sourceId, sinkId, groupIndex, stepIndex: i, axisIndex: 0, branchIds: step });
+    }
+    const tails: string[] = [];
+    for (const path of step) if (path.length > 0) tails.push(path[path.length - 1]);
+    prevTails = tails.length > 0 ? tails : prevTails;
+  }
+  return groups;
+}
+
+function buildAxisInfo(
+  graph: StDagGraph,
+  built: ReturnType<typeof buildLayoutStructure>,
+  groups: GroupInfo[],
+): AxisInfo {
+  const nodeIndex = new Map<string, number>();
+  const groupIndex = new Map<number, number>();
+  if (!built.ok) return { nodeIndex, groupIndex };
+  let axis = 0;
+  let groupPos = 0;
+  for (const step of built.structure.steps) {
+    if (typeof step === "string") {
+      const node = graph.nodes.find((item) => item.id === step);
+      if (node && node.type === "junction" && node.interactive === false) continue;
+      nodeIndex.set(step, axis);
+      axis += 1;
+      continue;
+    }
+    groupPos += 1;
+    groupIndex.set(groupPos, axis);
+    axis += 1;
+  }
+  for (const group of groups) {
+    group.axisIndex = groupIndex.get(group.groupIndex) ?? group.groupIndex;
+  }
+  return {
+    nodeIndex,
+    groupIndex,
+    sourceId: built.structure.source,
+    sinkId: built.structure.sink,
+  };
+}
+
+function edgeIdBetween(graph: StDagGraph, source: string, target: string): string | undefined {
+  const edge = graph.edges.find((item) => item.source === source && item.target === target);
+  return edge ? getEdgeId(edge) : undefined;
+}
+
+interface BranchEdgeInfo {
+  group: GroupInfo;
+  branchIndex: number;
+  segmentIndex: number;
+  fromLabel: string;
+  toLabel: string;
+}
+
+function buildBranchEdgeInfos(graph: StDagGraph, groups: GroupInfo[]): Map<string, BranchEdgeInfo> {
+  const map = new Map<string, BranchEdgeInfo>();
+  for (const group of groups) {
+    for (let branchIndex = 0; branchIndex < group.branchIds.length; branchIndex++) {
+      const path = group.branchIds[branchIndex];
+      if (!path || path.length === 0) continue;
+      const firstEdge = edgeIdBetween(graph, group.sourceId, path[0]);
+      if (firstEdge) {
+        map.set(firstEdge, {
+          group,
+          branchIndex,
+          segmentIndex: 0,
+          fromLabel: "fork",
+          toLabel: "[n0]",
+        });
+      }
+      for (let index = 0; index + 1 < path.length; index++) {
+        const edgeId = edgeIdBetween(graph, path[index], path[index + 1]);
+        if (edgeId) {
+          map.set(edgeId, {
+            group,
+            branchIndex,
+            segmentIndex: index + 1,
+            fromLabel: `[n${index}]`,
+            toLabel: `[n${index + 1}]`,
+          });
+        }
+      }
+      const last = path[path.length - 1];
+      const endEdge = edgeIdBetween(graph, last, group.sinkId);
+      if (endEdge) {
+        map.set(endEdge, {
+          group,
+          branchIndex,
+          segmentIndex: path.length,
+          fromLabel: `[n${path.length - 1}]`,
+          toLabel: "join",
+        });
+      }
+    }
+  }
+  return map;
+}
+
+function computeEdgePoint(
+  entry: RouteEntry,
+  markerSize: number,
+  allSegments: Array<{ edgeId: string; segments: Segment[] }>,
+): XYPosition | null {
+  const blockers = allSegments
+    .filter((item) => item.edgeId !== entry.edgeId)
+    .flatMap((item) => item.segments);
+  const approach = entry.segments[entry.segments.length - 1];
+  const pick = (preferredHorizontal?: boolean) => {
+    const candidate = longestExclusivePiece(entry.segments, blockers, preferredHorizontal);
+    return candidate && candidate.end - candidate.start + EPSILON >= markerSize ? candidate : null;
+  };
+  const piece = pick(approach?.horizontal) ?? pick();
+  if (!piece) return null;
+  const middle = (piece.start + piece.end) / 2;
+  return piece.segment.horizontal
+    ? { x: middle, y: piece.segment.fixed }
+    : { x: piece.segment.fixed, y: middle };
+}
+
+interface OrderedSite {
+  site: StDagInsertionSite;
+  order: number[];
+}
+
+function compareOrder(first: number[], second: number[]): number {
+  const length = Math.max(first.length, second.length);
+  for (let index = 0; index < length; index++) {
+    const diff = (first[index] ?? 0) - (second[index] ?? 0);
+    if (Math.abs(diff) > EPSILON) return diff;
+  }
+  return 0;
+}
+
+function edgeCandidates(
   entries: RouteEntry[],
   markerSize: number,
   allRoutes: ReadonlyMap<string, XYPosition[]>,
-): StDagInsertionSite[] {
+  edgeById: ReadonlyMap<string, StDagEdge>,
+  branchEdgeInfos: ReadonlyMap<string, BranchEdgeInfo>,
+  axis: AxisInfo,
+): { main: StDagInsertionSite[]; inner: OrderedSite[] } {
   const allSegments = Array.from(allRoutes, ([edgeId, points]) => ({
     edgeId,
     segments: toSegments(points),
   }));
-  const sites: StDagInsertionSite[] = [];
+  const main: StDagInsertionSite[] = [];
+  const inner: OrderedSite[] = [];
   for (const entry of entries) {
-    const blockers = allSegments
-      .filter((item) => item.edgeId !== entry.edgeId)
-      .flatMap((item) => item.segments);
-    // 进入目标节点的末段沿布局主轴；优先在此落点，短于标记直径时才退到最长独占子段
-    const approach = entry.segments[entry.segments.length - 1];
-    const pick = (preferredHorizontal?: boolean) => {
-      const candidate = longestExclusivePiece(entry.segments, blockers, preferredHorizontal);
-      return candidate && candidate.end - candidate.start + EPSILON >= markerSize
-        ? candidate
-        : null;
-    };
-    const piece = pick(approach?.horizontal) ?? pick();
-    if (!piece) continue;
-    const middle = (piece.start + piece.end) / 2;
-    const coordinate = middle;
-    const point = piece.segment.horizontal
-      ? { x: coordinate, y: piece.segment.fixed }
-      : { x: piece.segment.fixed, y: coordinate };
-    sites.push({ kind: "edge", edgeId: entry.edgeId, point });
+    const edge = edgeById.get(entry.edgeId);
+    if (!edge) continue;
+    const point = computeEdgePoint(entry, markerSize, allSegments);
+    if (!point) continue;
+    const info = branchEdgeInfos.get(entry.edgeId);
+    if (info) {
+      inner.push({
+        site: {
+          key: `inner:[${info.group.axisIndex}]:[b${info.branchIndex}]:${info.fromLabel}->${info.toLabel}`,
+          kind: "branch",
+          endpoints: { from: edge.source, to: edge.target },
+          mainIndex: info.group.axisIndex,
+          between: [info.branchIndex, info.branchIndex],
+          relation: { scope: "branch-inner", edgeIds: [entry.edgeId] },
+          point,
+          previewPath: [],
+        },
+        order: [info.group.stepIndex, info.branchIndex, info.segmentIndex],
+      });
+      continue;
+    }
+    main.push({
+      key: mainSiteKey(edge.source, edge.target, axis),
+      kind: "main",
+      endpoints: { from: edge.source, to: edge.target },
+      relation: { edgeIds: [entry.edgeId], scope: "edge" },
+      point,
+    });
   }
-  return sites;
+  return { main, inner };
 }
 
 function nodePortCandidates(
   graph: StDagGraph,
   entries: RouteEntry[],
   markerSize: number,
+  groups: GroupInfo[],
+  axis: AxisInfo,
 ): StDagInsertionSite[] {
   const edgeById = new Map(graph.edges.map((edge) => [getEdgeId(edge), edge]));
   const outgoing = new Map<string, RouteEntry[]>();
@@ -238,6 +460,12 @@ function nodePortCandidates(
     if (inList) inList.push(entry);
     else incoming.set(edge.target, [entry]);
   }
+  const forkGroupBySource = new Map<string, GroupInfo>();
+  const joinGroupBySink = new Map<string, GroupInfo>();
+  for (const group of groups) {
+    if (!forkGroupBySource.has(group.sourceId)) forkGroupBySource.set(group.sourceId, group);
+    if (!joinGroupBySink.has(group.sinkId)) joinGroupBySink.set(group.sinkId, group);
+  }
 
   const sites: StDagInsertionSite[] = [];
   for (const node of graph.nodes) {
@@ -250,87 +478,89 @@ function nodePortCandidates(
         ? commonPrefixAnchor(inEntries.map((entry) => [...entry.points].reverse()))
         : null;
     const junctionHelper = node.type === "junction" && node.interactive === false;
+    const outGroup = forkGroupBySource.get(node.id);
+    const inGroup = joinGroupBySink.get(node.id);
 
     if (junctionHelper && outAnchor && inAnchor) {
-      // 隐藏 junction 同时扇入/扇出时只保留一个间隙目标，避免左右两侧 + 重复
       const outOk = outAnchor.length + EPSILON >= markerSize;
       const inOk = inAnchor.length + EPSILON >= markerSize;
       if (outOk && inOk) {
+        const from = inGroup ? groupEndpoint(inGroup.groupIndex) : portEndpoint("in");
+        const to = outGroup ? groupEndpoint(outGroup.groupIndex) : portEndpoint("out");
         sites.push({
-          kind: "node-out",
-          nodeId: node.id,
+          key: mainSiteKey(from, to, axis),
+          kind: "main",
+          endpoints: { from, to },
+          relation: {
+            edgeIds: outEntries.map((entry) => entry.edgeId),
+            scope: "port",
+            anchorNodeId: node.id,
+          },
           point: {
             x: (outAnchor.point.x + inAnchor.point.x) / 2,
             y: (outAnchor.point.y + inAnchor.point.y) / 2,
           },
-          edgeIds: outEntries.map((entry) => entry.edgeId),
         });
-        continue;
-      }
-      if (outOk || inOk) {
-        // 只有一侧可用时走常规逻辑，保留可用侧
-      } else {
         continue;
       }
     }
 
     if (outAnchor && outAnchor.length + EPSILON >= markerSize) {
-      const distance = outAnchor.length / 2;
+      const from: StDagDropEndpoint = node.id;
+      const to: StDagDropEndpoint = outGroup
+        ? groupEndpoint(outGroup.groupIndex)
+        : portEndpoint("out");
       sites.push({
-        kind: "node-out",
-        nodeId: node.id,
-        point: polylinePointAt(outAnchor.points, distance),
-        edgeIds: outEntries.map((entry) => entry.edgeId),
+        key: mainSiteKey(from, to, axis),
+        kind: "main",
+        endpoints: { from, to },
+        relation: {
+          edgeIds: outEntries.map((entry) => entry.edgeId),
+          scope: "port",
+        },
+        point: polylinePointAt(outAnchor.points, outAnchor.length / 2),
       });
     }
     if (inAnchor && inAnchor.length + EPSILON >= markerSize) {
-      // 反向折线从节点指向前驱，与边流向相反
-      const distance = inAnchor.length / 2;
+      const from: StDagDropEndpoint = inGroup
+        ? groupEndpoint(inGroup.groupIndex)
+        : portEndpoint("in");
+      const to: StDagDropEndpoint = node.id;
       sites.push({
-        kind: "node-in",
-        nodeId: node.id,
-        point: polylinePointAt(inAnchor.points, distance),
-        edgeIds: inEntries.map((entry) => entry.edgeId),
+        key: mainSiteKey(from, to, axis),
+        kind: "main",
+        endpoints: { from, to },
+        relation: {
+          edgeIds: inEntries.map((entry) => entry.edgeId),
+          scope: "port",
+        },
+        point: polylinePointAt(inAnchor.points, inAnchor.length / 2),
       });
     }
   }
   return sites;
 }
 
-function routeForPair(
+function groupSlotCandidates(
   graph: StDagGraph,
   routes: ReadonlyMap<string, XYPosition[]>,
-  source: string,
-  target: string,
-): XYPosition[] | undefined {
-  const edge = graph.edges.find((e) => e.source === source && e.target === target);
-  if (!edge) return undefined;
-  return routes.get(getEdgeId(edge));
-}
-
-function groupSlots(
-  graph: StDagGraph,
-  routes: ReadonlyMap<string, XYPosition[]>,
-  sourceId: string,
-  group: string[][],
-  sinkId: string,
-  variant: "group" | "serial",
-): StDagInsertionSite[] {
+  group: GroupInfo,
+): { sides: OrderedSite[]; middles: OrderedSite[] } {
+  const { sourceId, sinkId, axisIndex, stepIndex, branchIds } = group;
   const lanes: number[] = [];
   let horizontal = true;
-  let trunk = 0;
   let split = 0;
   let merge = 0;
 
-  for (const path of group) {
-    if (path.length === 0) return [];
+  for (const path of branchIds) {
+    if (path.length === 0) return { sides: [], middles: [] };
     const inRoute = routeForPair(graph, routes, sourceId, path[0]);
     const outRoute = routeForPair(graph, routes, path[path.length - 1], sinkId);
-    if (!inRoute || inRoute.length < 2 || !outRoute || outRoute.length < 2) return [];
+    if (!inRoute || inRoute.length < 2 || !outRoute || outRoute.length < 2) {
+      return { sides: [], middles: [] };
+    }
     horizontal = Math.abs(inRoute[0].y - inRoute[1].y) < EPSILON;
-    trunk = horizontal ? inRoute[0].y : inRoute[0].x;
-    if (group.length === 1) {
-      // 串行单节点：在边中点分叉/汇合，预览成围绕节点的并行分支
+    if (branchIds.length === 1) {
       split = horizontal
         ? (inRoute[0].x + inRoute[inRoute.length - 1].x) / 2
         : (inRoute[0].y + inRoute[inRoute.length - 1].y) / 2;
@@ -341,10 +571,17 @@ function groupSlots(
       split = horizontal ? inRoute[1].x : inRoute[1].y;
       merge = horizontal ? outRoute[outRoute.length - 2].x : outRoute[outRoute.length - 2].y;
     }
-    const lane = inRoute.length >= 4 ? (horizontal ? inRoute[2].y : inRoute[2].x) : trunk;
+    const lane =
+      inRoute.length >= 4
+        ? horizontal
+          ? inRoute[2].y
+          : inRoute[2].x
+        : horizontal
+          ? inRoute[0].y
+          : inRoute[0].x;
     lanes.push(lane);
   }
-  if (lanes.length === 0) return [];
+  if (lanes.length === 0) return { sides: [], middles: [] };
 
   const sorted = [...lanes].sort((a, b) => a - b);
   const gap = sorted.length >= 2 ? Math.abs(sorted[1] - sorted[0]) : 64;
@@ -352,18 +589,26 @@ function groupSlots(
   for (let i = 0; i < sorted.length - 1; i++) slotLanes.push((sorted[i] + sorted[i + 1]) / 2);
   slotLanes.push(sorted[sorted.length - 1] + gap);
 
-  if (Math.abs(merge - split) < EPSILON) return [];
+  if (Math.abs(merge - split) < EPSILON) return { sides: [], middles: [] };
 
-  return slotLanes.map((slotLane, slotIndex) => {
+  const sides: OrderedSite[] = [];
+  const middles: OrderedSite[] = [];
+  for (let slotIndex = 0; slotIndex < slotLanes.length; slotIndex++) {
+    const slotLane = slotLanes[slotIndex];
     const point = horizontal
       ? { x: (split + merge) / 2, y: slotLane }
       : { x: slotLane, y: (split + merge) / 2 };
-    const slotRole = (slotIndex === 0 || slotIndex === slotLanes.length - 1 ? "edge" : "middle") as
-      | "edge"
-      | "middle";
-    const baseLane = slotIndex === 0 ? sorted[0] : sorted[sorted.length - 1];
+    const left = slotIndex - 1;
+    const right = slotIndex;
+    const between: [number | null, number | null] = [
+      left >= 0 ? left : null,
+      right < sorted.length ? right : null,
+    ];
+    const side =
+      between[0] === null ? "cross-start" : between[1] === null ? "cross-end" : "cross-middle";
+    const baseLane = between[0] === null ? sorted[0] : sorted[sorted.length - 1];
     const previewPath =
-      slotRole === "middle"
+      side === "cross-middle"
         ? horizontal
           ? [
               { x: split, y: slotLane },
@@ -386,31 +631,44 @@ function groupSlots(
               { x: slotLane, y: merge },
               { x: baseLane, y: merge },
             ];
-    return {
-      kind: "branch-slot" as const,
-      sourceId,
-      sinkId,
+    const key =
+      between[0] === null
+        ? `side:[${axisIndex}]:start`
+        : between[1] === null
+          ? `side:[${axisIndex}]:end`
+          : `between:[${axisIndex}]:[b${between[0]}]->[b${between[1]}]`;
+    const site: StDagInsertionSite = {
+      key,
+      kind: "branch",
+      endpoints: { from: sourceId, to: sinkId },
+      mainIndex: axisIndex,
+      between,
+      relation: { scope: side },
       point,
       previewPath,
-      branchIndex: slotIndex,
-      variant,
-      slotRole,
     };
-  });
+    if (side === "cross-middle") {
+      middles.push({ site, order: [stepIndex, between[0] ?? 0, between[1] ?? 0] });
+    } else {
+      sides.push({ site, order: [stepIndex, side === "cross-start" ? 0 : 1] });
+    }
+  }
+  return { sides, middles };
 }
 
-function serialNodeSlots(
+function serialNodeSlotCandidates(
   graph: StDagGraph,
   routes: ReadonlyMap<string, XYPosition[]>,
   anchorId: string,
   inEdges: StDagEdge[],
   outEdges: StDagEdge[],
-): StDagInsertionSite[] {
+  stepIndex: number,
+  axisIndex: number,
+): OrderedSite[] {
   const inRoute = routeForPair(graph, routes, inEdges[0].source, anchorId);
   const outRoute = routeForPair(graph, routes, anchorId, outEdges[0].target);
   if (!inRoute || inRoute.length < 2 || !outRoute || outRoute.length < 2) return [];
   const horizontal = Math.abs(inRoute[0].y - inRoute[1].y) < EPSILON;
-  // 干线 y/x 取锚点端口侧，避免多入时误用某条分支的 lane
   const trunk = horizontal ? inRoute[inRoute.length - 1].y : inRoute[inRoute.length - 1].x;
   const inAxis = (p: XYPosition) => (horizontal ? p.x : p.y);
   const inSpan = Math.abs(inAxis(inRoute[inRoute.length - 1]) - inAxis(inRoute[0]));
@@ -424,10 +682,12 @@ function serialNodeSlots(
   const slotLanes = [trunk - gap, trunk + gap];
   if (Math.abs(merge - split) < EPSILON) return [];
 
-  return slotLanes.map((slotLane, slotIndex) => {
+  return slotLanes.map((slotLane, slotIndex): OrderedSite => {
     const point = horizontal
       ? { x: (split + merge) / 2, y: slotLane }
       : { x: slotLane, y: (split + merge) / 2 };
+    const side = slotIndex === 0 ? "cross-start" : "cross-end";
+    const between: [number | null, number | null] = slotIndex === 0 ? [null, 0] : [0, null];
     const previewPath = horizontal
       ? [
           { x: split, y: trunk },
@@ -442,65 +702,33 @@ function serialNodeSlots(
           { x: trunk, y: merge },
         ];
     return {
-      kind: "branch-slot" as const,
-      sourceId: inEdges[0].source,
-      sinkId: outEdges[0].target,
-      anchorNodeId: anchorId,
-      point,
-      previewPath,
-      branchIndex: slotIndex,
-      variant: "serial" as const,
-      slotRole: "edge" as const,
+      site: {
+        key: `side:[${axisIndex}]:${slotIndex === 0 ? "start" : "end"}`,
+        kind: "branch",
+        endpoints: { from: inEdges[0].source, to: outEdges[0].target },
+        mainIndex: axisIndex,
+        between,
+        relation: { scope: side, anchorNodeId: anchorId },
+        point,
+        previewPath,
+      },
+      order: [stepIndex, slotIndex],
     };
   });
 }
 
-function branchSlotCandidates(
-  graph: StDagGraph,
-  routes: ReadonlyMap<string, XYPosition[]>,
-): StDagInsertionSite[] {
-  const built = buildLayoutStructure(graph);
-  if (!built.ok) return [];
-  const sites: StDagInsertionSite[] = [];
-  const steps = built.structure.steps;
-
-  let prevTails: string[] = [];
-  for (let i = 0; i < steps.length; i++) {
-    const step = steps[i];
-    if (typeof step === "string") {
-      prevTails = [step];
-      continue;
-    }
-    const sourceId = prevTails[0];
-    let sinkId: string | undefined;
-    for (let j = i + 1; j < steps.length; j++) {
-      const next = steps[j];
-      if (typeof next === "string") {
-        sinkId = next;
-        break;
-      }
-    }
-    if (sourceId && sinkId) {
-      sites.push(...groupSlots(graph, routes, sourceId, step, sinkId, "group"));
-    }
-    const tails: string[] = [];
-    for (const path of step) if (path.length > 0) tails.push(path[path.length - 1]);
-    prevTails = tails.length > 0 ? tails : prevTails;
-  }
-
-  for (let i = 1; i < steps.length - 1; i++) {
-    const step = steps[i];
-    if (typeof step !== "string") continue;
-    const node = graph.nodes.find((n) => n.id === step);
-    if (!node || node.interactive === false || node.type === "junction") continue;
-    const inEdges = graph.edges.filter((e) => e.target === step);
-    const outEdges = graph.edges.filter((e) => e.source === step);
-    if (inEdges.length === 0 || outEdges.length === 0) continue;
-    if (inEdges.length > 1 && outEdges.length > 1) continue;
-    sites.push(...serialNodeSlots(graph, routes, step, inEdges, outEdges));
-  }
-
-  return sites;
+function mainSortKey(
+  site: StDagInsertionSite,
+  stepByNode: ReadonlyMap<string, number>,
+  stepByGroup: ReadonlyMap<number, number>,
+): number {
+  if (site.kind !== "main") return Number.MAX_SAFE_INTEGER;
+  const endpointOrder = (endpoint: StDagDropEndpoint): number => {
+    if (typeof endpoint === "string") return stepByNode.get(endpoint) ?? -1;
+    if (endpoint.type === "group") return stepByGroup.get(endpoint.index) ?? -1;
+    return -1;
+  };
+  return Math.max(endpointOrder(site.endpoints.from), endpointOrder(site.endpoints.to));
 }
 
 function resolveMarkerSize(value: number | undefined): number {
@@ -511,26 +739,88 @@ function resolveMarkerSize(value: number | undefined): number {
 }
 
 /**
- * 从认证布局快照计算可拖入新节点的目标位置。
- *
- * - 边目标位于该边独占子段（不与其他逻辑边共线重叠）的中点；
- * - 扇出/扇入端口位于该节点所有出道/入道公共干线的中点；
- * - 不满足独占/公共段或可用长度不足的目标不返回；
- * - 目标中心间距小于 markerSize 时，按稳定顺序保留先出现的，省略其余。
+ * 全量落点（唯一模型）。输出按分组顺序排列：
+ * 1. main 主轴点位（沿主轴结构顺序）
+ * 2. branch 节点/并行组两侧槽位（start/end）
+ * 3. branch 并行分支之间槽位（i>j）
+ * 4. branch 分支内点位（fork->节点 / 节点->join / 节点->节点）
  */
 export function getInsertionSites(
   input: StDagInsertionSitesInput,
   options: StDagInsertionSiteOptions = {},
 ): StDagInsertionSite[] {
   const markerSize = resolveMarkerSize(options.markerSize);
-  const entries = routeEntries(input.graph, input.edgeRoutes);
-  const candidates = [
-    ...edgeSiteCandidates(entries, markerSize, input.edgeRoutes),
-    ...nodePortCandidates(input.graph, entries, markerSize),
-  ];
-  if (options.branchSlots) {
-    candidates.push(...branchSlotCandidates(input.graph, input.edgeRoutes));
+  const built = buildLayoutStructure(input.graph);
+  const groups = collectGroups(input.graph, built);
+  const axis = buildAxisInfo(input.graph, built, groups);
+  const stepByNode = new Map<string, number>();
+  const stepByGroup = new Map<number, number>();
+  if (built.ok) {
+    built.structure.steps.forEach((step, index) => {
+      if (typeof step === "string") stepByNode.set(step, index);
+    });
   }
+  for (const group of groups) stepByGroup.set(group.groupIndex, group.stepIndex);
+
+  const edgeById = new Map(input.graph.edges.map((edge) => [getEdgeId(edge), edge]));
+  const branchEdgeInfos = buildBranchEdgeInfos(input.graph, groups);
+  const entries = routeEntries(input.graph, input.edgeRoutes);
+  const { main: mainEdges, inner } = edgeCandidates(
+    entries,
+    markerSize,
+    input.edgeRoutes,
+    edgeById,
+    branchEdgeInfos,
+    axis,
+  );
+  const mainPorts = nodePortCandidates(input.graph, entries, markerSize, groups, axis);
+  const mainSites = [...mainEdges, ...mainPorts].sort(
+    (first, second) =>
+      mainSortKey(first, stepByNode, stepByGroup) - mainSortKey(second, stepByNode, stepByGroup),
+  );
+
+  const sides: OrderedSite[] = [];
+  const middles: OrderedSite[] = [];
+  if (options.branchSlots) {
+    for (const group of groups) {
+      const slots = groupSlotCandidates(input.graph, input.edgeRoutes, group);
+      sides.push(...slots.sides);
+      middles.push(...slots.middles);
+    }
+    if (built.ok) {
+      for (let i = 1; i < built.structure.steps.length - 1; i++) {
+        const step = built.structure.steps[i];
+        if (typeof step !== "string") continue;
+        const node = input.graph.nodes.find((item) => item.id === step);
+        if (!node || node.interactive === false || node.type === "junction") continue;
+        const inEdges = input.graph.edges.filter((edge) => edge.target === step);
+        const outEdges = input.graph.edges.filter((edge) => edge.source === step);
+        if (inEdges.length === 0 || outEdges.length === 0) continue;
+        if (inEdges.length > 1 && outEdges.length > 1) continue;
+        sides.push(
+          ...serialNodeSlotCandidates(
+            input.graph,
+            input.edgeRoutes,
+            step,
+            inEdges,
+            outEdges,
+            i,
+            axis.nodeIndex.get(step) ?? 0,
+          ),
+        );
+      }
+    }
+  }
+  sides.sort((first, second) => compareOrder(first.order, second.order));
+  middles.sort((first, second) => compareOrder(first.order, second.order));
+  inner.sort((first, second) => compareOrder(first.order, second.order));
+
+  const candidates = [
+    ...mainSites,
+    ...sides.map((item) => item.site),
+    ...middles.map((item) => item.site),
+    ...inner.map((item) => item.site),
+  ];
 
   const accepted: StDagInsertionSite[] = [];
   for (const site of candidates) {
@@ -544,59 +834,11 @@ export function getInsertionSites(
   return accepted;
 }
 
-/** 目标稳定 key：边目标按 edgeId，端口目标按 kind + nodeId，分支槽按组与序号。 */
+/** 目标稳定 key：直接使用 site.key */
 export function getInsertionSiteKey(site: StDagInsertionSite): string {
-  if (site.kind === "edge") return `edge:${site.edgeId}`;
-  if (site.kind === "branch-slot")
-    return `branch:${site.sourceId}:${site.sinkId}:${site.branchIndex}`;
-  return `${site.kind}:${site.nodeId}`;
+  return site.key;
 }
 
-function sameGraph(first: StDagGraph, second: StDagGraph): boolean {
-  if (first.nodes.length !== second.nodes.length || first.edges.length !== second.edges.length) {
-    return false;
-  }
-  const nodeSignature = (graph: StDagGraph) =>
-    graph.nodes
-      .map((node) => node.id)
-      .sort()
-      .join("|");
-  if (nodeSignature(first) !== nodeSignature(second)) return false;
-  const edgeSignature = (graph: StDagGraph) =>
-    graph.edges
-      .map((edge) => `${edge.source}->${edge.target}`)
-      .sort()
-      .join("|");
-  return edgeSignature(first) === edgeSignature(second);
-}
-
-function moveOutcomeForTarget(
-  graph: StDagGraph,
-  nodeId: string,
-  site: StDagInsertionSite,
-): StDagEditOutcome {
-  if (site.kind === "edge") return moveNodeToEdge(graph.nodes, graph.edges, nodeId, site.edgeId);
-  if (site.kind === "node-out") {
-    return moveNodeAfterNode(graph.nodes, graph.edges, nodeId, site.nodeId);
-  }
-  if (site.kind === "branch-slot") {
-    if (site.anchorNodeId) {
-      return moveNodeToParallelAnchor(graph.nodes, graph.edges, nodeId, site.anchorNodeId);
-    }
-    return moveNodeToParallelBranch(graph.nodes, graph.edges, nodeId, site.sourceId, site.sinkId);
-  }
-  return moveNodeBeforeNode(graph.nodes, graph.edges, nodeId, site.nodeId);
-}
-
-/**
- * 从认证布局快照计算节点移动的可用目标。
- *
- * - 排除被拖节点自身端口；
- * - 入边映射到源节点出端口（无端口时按“插到源节点后”处理），再做同图/可行性过滤；
- * - 并行组内节点：排除其分支边界边（前后边）与相邻槽位（放回原位的槽位）；
- * - 串行节点：保留出边，排除自身串行锚点槽位；
- * - 其余目标按编辑事务预检过滤（失败或同图则排除）。
- */
 export function getMoveTargets(
   input: StDagInsertionSitesInput,
   nodeId: string,
@@ -605,114 +847,50 @@ export function getMoveTargets(
   const { graph } = input;
   if (!graph.nodes.some((node) => node.id === nodeId)) return [];
   const sites = getInsertionSites(input, options);
-  const edgeById = new Map(graph.edges.map((edge) => [getEdgeId(edge), edge]));
-
-  const built = buildLayoutStructure(graph);
+  const groups = collectGroups(graph);
   let movedGroup: {
     sourceId: string;
     sinkId: string;
     branchIndex: number;
     branchSize: number;
   } | null = null;
-  if (built.ok) {
-    let prevTails: string[] = [];
-    for (let i = 0; i < built.structure.steps.length; i++) {
-      const step = built.structure.steps[i];
-      if (typeof step === "string") {
-        prevTails = [step];
-        continue;
+  for (const group of groups) {
+    for (let branchIndex = 0; branchIndex < group.branchIds.length; branchIndex++) {
+      if (group.branchIds[branchIndex].includes(nodeId)) {
+        movedGroup = {
+          sourceId: group.sourceId,
+          sinkId: group.sinkId,
+          branchIndex,
+          branchSize: group.branchIds[branchIndex].length,
+        };
+        break;
       }
-      const sourceId = prevTails[0];
-      let sinkId: string | undefined;
-      for (let j = i + 1; j < built.structure.steps.length; j++) {
-        const next = built.structure.steps[j];
-        if (typeof next === "string") {
-          sinkId = next;
-          break;
-        }
-      }
-      if (sourceId && sinkId) {
-        for (let bi = 0; bi < step.length; bi++) {
-          if (step[bi].includes(nodeId)) {
-            movedGroup = { sourceId, sinkId, branchIndex: bi, branchSize: step[bi].length };
-            break;
-          }
-        }
-      }
-      const tails: string[] = [];
-      for (const path of step) if (path.length > 0) tails.push(path[path.length - 1]);
-      prevTails = tails.length > 0 ? tails : prevTails;
-      if (movedGroup) break;
     }
+    if (movedGroup) break;
   }
 
-  const outEdgeCount = graph.edges.filter((edge) => edge.source === nodeId).length;
-  const hasPort = (kind: "node-out" | "node-in", targetId: string) =>
-    sites.some((site) => site.kind === kind && site.nodeId === targetId);
-
-  const mapped = sites.flatMap((site): StDagInsertionSite[] => {
-    if (site.kind === "edge") {
-      const edge = edgeById.get(site.edgeId);
-      if (!edge) return [];
-      // 入边：映射到源节点出端口（无端口时按“插到源节点后”处理）
-      if (edge.target === nodeId) {
-        if (hasPort("node-out", edge.source)) return [];
-        return [
-          { kind: "node-out", nodeId: edge.source, edgeIds: [site.edgeId], point: site.point },
-        ];
-      }
-      // 出边：并行组内节点的出边属于分支边界，不作为落点；串行扇出节点保留
-      if (edge.source === nodeId) {
-        if (movedGroup) return [];
-        if (outEdgeCount > 1) return [site];
-        return [];
-      }
-      return [site];
+  return sites.filter((site) => {
+    if (site.kind === "main") {
+      const { from, to } = site.endpoints;
+      if (typeof from === "string" && from === nodeId) return false;
+      if (typeof to === "string" && to === nodeId) return false;
+      if (site.relation.scope === "port" && site.relation.anchorNodeId === nodeId) return false;
+      return true;
     }
-    if (site.kind === "branch-slot") {
-      // 自身串行锚点槽位
-      if (site.anchorNodeId === nodeId) return [];
-      // 单节点分支：相邻槽位（放回原位）无意义；多节点分支可移到相邻槽位
-      if (
-        movedGroup &&
-        movedGroup.branchSize === 1 &&
-        site.sourceId === movedGroup.sourceId &&
-        site.sinkId === movedGroup.sinkId &&
-        (site.branchIndex === movedGroup.branchIndex ||
-          site.branchIndex === movedGroup.branchIndex + 1)
-      ) {
-        return [];
-      }
-      return [site];
+    if (site.relation.scope === "branch-inner") {
+      if (!movedGroup) return true;
+      return site.endpoints.from !== nodeId && site.endpoints.to !== nodeId;
     }
-    if (site.nodeId === nodeId) return [];
-    return [site];
-  });
-
-  return mapped.filter((site) => {
-    if (site.kind === "edge") {
-      const edge = edgeById.get(site.edgeId);
-      // 串行扇出节点的出边保留显示
-      if (edge && edge.source === nodeId && outEdgeCount > 1) return true;
+    if (site.relation.anchorNodeId === nodeId) return false;
+    if (
+      movedGroup &&
+      site.endpoints.from === movedGroup.sourceId &&
+      site.endpoints.to === movedGroup.sinkId &&
+      movedGroup.branchSize === 1 &&
+      (site.between[0] === movedGroup.branchIndex || site.between[1] === movedGroup.branchIndex)
+    ) {
+      return false;
     }
-    if (site.kind === "branch-slot") {
-      // 被拖节点所在组的非相邻槽位：保留显示
-      if (
-        movedGroup &&
-        site.sourceId === movedGroup.sourceId &&
-        site.sinkId === movedGroup.sinkId
-      ) {
-        const adjacent =
-          movedGroup.branchSize === 1 &&
-          (site.branchIndex === movedGroup.branchIndex ||
-            site.branchIndex === movedGroup.branchIndex + 1);
-        return !adjacent;
-      }
-      // 被拖节点作为组源/汇的组槽位：保留显示
-      if (site.sourceId === nodeId || site.sinkId === nodeId) return true;
-      // 其他槽位按预检过滤
-    }
-    const outcome = moveOutcomeForTarget(graph, nodeId, site);
-    return outcome.ok && !sameGraph(graph, { nodes: outcome.nodes, edges: outcome.edges });
+    return true;
   });
 }

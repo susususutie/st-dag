@@ -1,8 +1,8 @@
 import { render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import StDag from "../StDag.tsx";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
-import "../../styles/style.css";
+import StDag from "../container/StDag.tsx";
+import type { PlanarityChecker, StDagEdge, StDagNode } from "../types/st.ts";
+import "../styles/style.css";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 const size = { width: 80, height: 40 };

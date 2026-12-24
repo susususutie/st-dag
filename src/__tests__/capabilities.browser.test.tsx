@@ -1,10 +1,10 @@
 import { createRef } from "react";
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import StDag from "../StDag.tsx";
-import type { StDagHandle } from "../../types/canvas.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
-import "../../styles/style.css";
+import StDag from "../container/StDag.tsx";
+import type { StDagHandle } from "../types/canvas.ts";
+import type { PlanarityChecker, StDagEdge, StDagNode } from "../types/st.ts";
+import "../styles/style.css";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 const nodes: StDagNode[] = ["s", "a", "b", "t"].map((id) => ({ id, width: 80, height: 40 }));

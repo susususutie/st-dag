@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { OverlayPortal, StDag, useStDagContext, useViewport } from "st-dag";
-import { PORTAL_GRAPH, DemoCheckbox, DemoScene } from "./shared.tsx";
+import { BASIC_GRAPH, DemoCheckbox, DemoScene } from "./shared.tsx";
 
 interface HoverInfo {
   x: number;
@@ -99,8 +99,8 @@ export default function OverlayPortalDemo() {
       ]}
     >
       <StDag
-        defaultNodes={PORTAL_GRAPH.nodes}
-        defaultEdges={PORTAL_GRAPH.edges}
+        defaultNodes={BASIC_GRAPH.nodes}
+        defaultEdges={BASIC_GRAPH.edges}
         fitView
         style={{ height: "100%" }}
       >

@@ -192,7 +192,13 @@ export function DemoChips<T extends string>({
   );
 }
 
-/** 基础 DAG：单源单汇 + 二路分叉/汇合 */
+/**
+ *```text
+ *     ┌─ a ─┐
+ * s ──┤     ├─ c ─ d ─ t
+ *     └─ b ─┘
+ * ```
+ */
 export const BASIC_GRAPH = graph(
   [
     sourceNode("s"),
@@ -203,12 +209,6 @@ export const BASIC_GRAPH = graph(
     targetNode("t"),
   ],
   [edge("s", "a"), edge("s", "b"), edge("a", "c"), edge("b", "c"), edge("c", "d"), edge("d", "t")],
-);
-
-/** 画布层示例用的 DAG：节点尺寸由内容/测量决定 */
-export const PORTAL_GRAPH = graph(
-  [sourceNode("s"), defaultNode("a"), defaultNode("b"), defaultNode("c"), targetNode("t")],
-  [edge("s", "a"), edge("s", "b"), edge("a", "c"), edge("b", "c"), edge("c", "t")],
 );
 
 /** 复杂串并联结构：三路并行，其中一路组内串行 */
@@ -227,6 +227,13 @@ export const COMPLEX_NODES: StDagNode[] = [
   targetNode("End"),
 ];
 
+/**
+ *```text
+ *               ┌─ B-1 ─┐       ┌─ C1 ──────────┐
+ * Start ── A ───┤       ├── j ──┼─ C2-1 ─ C2-2 ─┼─ D ─ E ─ End
+ *               └─ B-2 ─┘       └─ C3 ──────────┘
+ * ```
+ */
 export const COMPLEX_GRAPH = graph(COMPLEX_NODES, [
   edge("Start", "A"),
   edge("A", "B-1"),

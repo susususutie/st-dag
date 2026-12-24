@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StDag, ViewportPortal, getNodesBounds, useLayoutStatus, useNode, useNodes } from "st-dag";
-import { PORTAL_GRAPH, DemoCheckbox, DemoScene } from "./shared.tsx";
+import { BASIC_GRAPH, DemoCheckbox, DemoScene } from "./shared.tsx";
 
 function BranchRegion() {
   const status = useLayoutStatus();
@@ -52,8 +52,8 @@ export default function ViewportPortalDemo() {
       ]}
     >
       <StDag
-        defaultNodes={PORTAL_GRAPH.nodes}
-        defaultEdges={PORTAL_GRAPH.edges}
+        defaultNodes={BASIC_GRAPH.nodes}
+        defaultEdges={BASIC_GRAPH.edges}
         fitView
         style={{ height: "100%" }}
       >

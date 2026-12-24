@@ -96,8 +96,8 @@ describe("NodeDropTargets", () => {
     const targets = container.querySelectorAll<HTMLElement>('[data-testid="st-drop-target"]');
     expect(targets).toHaveLength(1);
     const target = targets[0];
-    expect(target.getAttribute("data-st-drop-target")).toBe("edge:b->t");
-    expect(target.getAttribute("data-kind")).toBe("edge");
+    expect(target.getAttribute("data-st-drop-target")).toBe("main:[2]->Target");
+    expect(target.getAttribute("data-kind")).toBe("main");
     expect(target.getAttribute("data-mode")).toBe("move");
     expect(target.querySelector("svg")).toBeTruthy();
 
@@ -113,7 +113,7 @@ describe("NodeDropTargets", () => {
     expect(editEvent).toMatchObject({
       type: "move",
       nodeId: "a",
-      target: { kind: "edge", edgeId: "b->t" },
+      target: { kind: "main", relation: { edgeIds: ["b->t"] } },
     });
     expect(editEvent.result.ok).toBe(true);
     if (editEvent.result.ok) {
@@ -151,7 +151,7 @@ describe("NodeDropTargets", () => {
           active
           createNode={createNode}
           enabled={(target, mode) =>
-            mode === "insert" && target.kind === "edge" && target.edgeId === "s->a"
+            mode === "insert" && target.kind === "main" && target.relation.edgeIds.includes("s->a")
           }
           renderMarker={(target, state) => (
             <div {...state.markerProps}>
@@ -171,9 +171,9 @@ describe("NodeDropTargets", () => {
     const targets = container.querySelectorAll<HTMLElement>('[data-testid="st-drop-target"]');
     expect(targets).toHaveLength(1);
     const target = targets[0];
-    expect(target.getAttribute("data-st-drop-target")).toBe("edge:s->a");
+    expect(target.getAttribute("data-st-drop-target")).toBe("main:Source->[1]");
     expect(target.getAttribute("data-mode")).toBe("insert");
-    expect(target.querySelector('[data-testid="custom-plus"]')?.textContent).toBe("edge:insert");
+    expect(target.querySelector('[data-testid="custom-plus"]')?.textContent).toBe("main:insert");
 
     const dataTransfer = new FakeDataTransfer();
     dataTransfer.setData("text/plain", "new-node");
@@ -192,7 +192,12 @@ describe("NodeDropTargets", () => {
     expect(editEvent).toMatchObject({
       type: "insert",
       nodeId: "x",
-      target: { kind: "edge", edgeId: "s->a" },
+      target: {
+        kind: "main",
+
+        endpoints: { from: "s", to: "a" },
+        relation: { edgeIds: ["s->a"], scope: "edge" },
+      },
     });
     expect(editEvent.result.ok).toBe(true);
     if (editEvent.result.ok) {

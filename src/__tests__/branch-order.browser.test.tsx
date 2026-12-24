@@ -1,13 +1,13 @@
 import { createRef } from "react";
 import { act, render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import StDag from "../StDag.tsx";
-import type { StDagEditResult, StDagHandle } from "../../types/canvas.ts";
-import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
-import { moveNodeAfterNode, moveNodeBeforeNode } from "../../utils/editing.ts";
-import { buildLayoutStructure } from "../../utils/layout/structure.ts";
+import StDag from "../container/StDag.tsx";
+import type { StDagEditResult, StDagHandle } from "../types/canvas.ts";
+import type { PlanarityChecker, StDagEdge, StDagNode } from "../types/st.ts";
+import { moveNodeAfterNode, moveNodeBeforeNode } from "../utils/editing.ts";
+import { buildLayoutStructure } from "../utils/layout/structure.ts";
 // 浏览器测试必须加载库样式，否则节点走普通文档流，getBoundingClientRect 不可信
-import "../../styles/style.css";
+import "../styles/style.css";
 
 const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
 const size = { width: 80, height: 40 };
