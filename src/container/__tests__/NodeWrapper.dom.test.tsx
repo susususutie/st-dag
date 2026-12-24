@@ -24,7 +24,7 @@ function renderNode(opts: {
   selected?: boolean;
   deletable?: boolean;
   movable?: boolean;
-  dragSource?: StDagNodeProps["dragSource"];
+  moveSource?: StDagNodeProps["moveSource"];
   onSelect?: (id: string) => void;
   onMeasure?: (id: string, size: { width: number; height: number }) => void;
   onDelete?: (id: string) => Promise<any>;
@@ -47,7 +47,7 @@ function renderNode(opts: {
         <button data-testid="delete-btn" type="button" onClick={() => void props.deleteNode()}>
           x
         </button>
-        <span data-testid="flags">{`${props.selected}|${props.deletable}|${props.movable}|${props.dragSource}`}</span>
+        <span data-testid="flags">{`${props.selected}|${props.deletable}|${props.movable}|${props.moveSource}`}</span>
       </div>
     ));
   const result = render(
@@ -58,7 +58,7 @@ function renderNode(opts: {
       selected={opts.selected ?? false}
       deletable={opts.deletable ?? false}
       movable={opts.movable ?? false}
-      dragSource={opts.dragSource ?? "node"}
+      moveSource={opts.moveSource ?? "node"}
       structure={structure}
       onSelect={onSelect}
       onMeasure={onMeasure}
@@ -127,22 +127,22 @@ describe("NodeWrapper", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it("dragSource=node 且 movable+interactive 时整节点可拖拽", () => {
+  it("moveSource=node 且 movable+interactive 时整节点可拖拽", () => {
     const { el } = renderNode({
-      dragSource: "node",
+      moveSource: "node",
       movable: true,
       deletable: false,
       selected: true,
     });
     expect(el.getAttribute("data-draggable")).toBe("true");
-    expect(el.getAttribute("draggable")).toBe("true");
+    expect(el.getAttribute("draggable")).toBeNull();
     expect(el.getAttribute("data-selected")).toBe("true");
   });
 
-  it("dragSource=handle 或不可移动时不作为整节点拖拽源", () => {
-    const a = renderNode({ dragSource: "handle", movable: true });
+  it("moveSource=handle 或不可移动时不作为整节点拖拽源", () => {
+    const a = renderNode({ moveSource: "handle", movable: true });
     expect(a.el.getAttribute("data-draggable")).toBe("false");
-    const b = renderNode({ dragSource: "node", movable: false });
+    const b = renderNode({ moveSource: "node", movable: false });
     expect(b.el.getAttribute("data-draggable")).toBe("false");
   });
 

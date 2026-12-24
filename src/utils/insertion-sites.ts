@@ -1,8 +1,8 @@
 import type {
   StDagDropEndpoint,
-  StDagInsertionSite,
-  StDagInsertionSiteOptions,
-  StDagInsertionSitesInput,
+  StDagSite,
+  StDagSiteOptions,
+  StDagSitesInput,
 } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
 import type { StDagEdge, StDagGraph } from "../types/st.ts";
@@ -380,7 +380,7 @@ function computeEdgePoint(
 }
 
 interface OrderedSite {
-  site: StDagInsertionSite;
+  site: StDagSite;
   order: number[];
 }
 
@@ -400,12 +400,12 @@ function edgeCandidates(
   edgeById: ReadonlyMap<string, StDagEdge>,
   branchEdgeInfos: ReadonlyMap<string, BranchEdgeInfo>,
   axis: AxisInfo,
-): { main: StDagInsertionSite[]; inner: OrderedSite[] } {
+): { main: StDagSite[]; inner: OrderedSite[] } {
   const allSegments = Array.from(allRoutes, ([edgeId, points]) => ({
     edgeId,
     segments: toSegments(points),
   }));
-  const main: StDagInsertionSite[] = [];
+  const main: StDagSite[] = [];
   const inner: OrderedSite[] = [];
   for (const entry of entries) {
     const edge = edgeById.get(entry.edgeId);
@@ -446,7 +446,7 @@ function nodePortCandidates(
   markerSize: number,
   groups: GroupInfo[],
   axis: AxisInfo,
-): StDagInsertionSite[] {
+): StDagSite[] {
   const edgeById = new Map(graph.edges.map((edge) => [getEdgeId(edge), edge]));
   const outgoing = new Map<string, RouteEntry[]>();
   const incoming = new Map<string, RouteEntry[]>();
@@ -467,7 +467,7 @@ function nodePortCandidates(
     if (!joinGroupBySink.has(group.sinkId)) joinGroupBySink.set(group.sinkId, group);
   }
 
-  const sites: StDagInsertionSite[] = [];
+  const sites: StDagSite[] = [];
   for (const node of graph.nodes) {
     const outEntries = outgoing.get(node.id) ?? [];
     const inEntries = incoming.get(node.id) ?? [];
@@ -637,7 +637,7 @@ function groupSlotCandidates(
         : between[1] === null
           ? `side:[${axisIndex}]:end`
           : `between:[${axisIndex}]:[b${between[0]}]->[b${between[1]}]`;
-    const site: StDagInsertionSite = {
+    const site: StDagSite = {
       key,
       kind: "branch",
       endpoints: { from: sourceId, to: sinkId },
@@ -718,7 +718,7 @@ function serialNodeSlotCandidates(
 }
 
 function mainSortKey(
-  site: StDagInsertionSite,
+  site: StDagSite,
   stepByNode: ReadonlyMap<string, number>,
   stepByGroup: ReadonlyMap<number, number>,
 ): number {
@@ -746,9 +746,9 @@ function resolveMarkerSize(value: number | undefined): number {
  * 4. branch 分支内点位（fork->节点 / 节点->join / 节点->节点）
  */
 export function getInsertionSites(
-  input: StDagInsertionSitesInput,
-  options: StDagInsertionSiteOptions = {},
-): StDagInsertionSite[] {
+  input: StDagSitesInput,
+  options: StDagSiteOptions = {},
+): StDagSite[] {
   const markerSize = resolveMarkerSize(options.markerSize);
   const built = buildLayoutStructure(input.graph);
   const groups = collectGroups(input.graph, built);
@@ -822,7 +822,7 @@ export function getInsertionSites(
     ...inner.map((item) => item.site),
   ];
 
-  const accepted: StDagInsertionSite[] = [];
+  const accepted: StDagSite[] = [];
   for (const site of candidates) {
     const collides = accepted.some(
       (existing) =>
@@ -835,15 +835,15 @@ export function getInsertionSites(
 }
 
 /** 目标稳定 key：直接使用 site.key */
-export function getInsertionSiteKey(site: StDagInsertionSite): string {
+export function getInsertionSiteKey(site: StDagSite): string {
   return site.key;
 }
 
-export function getMoveTargets(
-  input: StDagInsertionSitesInput,
+export function getMoveSites(
+  input: StDagSitesInput,
   nodeId: string,
-  options: StDagInsertionSiteOptions = {},
-): StDagInsertionSite[] {
+  options: StDagSiteOptions = {},
+): StDagSite[] {
   const { graph } = input;
   if (!graph.nodes.some((node) => node.id === nodeId)) return [];
   const sites = getInsertionSites(input, options);

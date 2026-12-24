@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { XYPosition } from "../../types/general.ts";
 import type { StDagDirection, StDagEdge, StDagGraph, StDagNode } from "../../types/st.ts";
-import { getInsertionSites, getMoveTargets } from "../insertion-sites.ts";
+import { getInsertionSites, getMoveSites } from "../insertion-sites.ts";
 import { stDagLayoutEngine } from "../layout/default.ts";
 
 function makeGraph(ids: string[], pairs: Array<[string, string]>): StDagGraph {
@@ -427,7 +427,7 @@ describe("getInsertionSites", () => {
   });
 });
 
-describe("getMoveTargets", () => {
+describe("getMoveSites", () => {
   const CHAIN = makeGraph(
     ["s", "a", "b", "t"],
     [
@@ -461,7 +461,7 @@ describe("getMoveTargets", () => {
   ]);
 
   it("排除相邻边原位目标与无效移动，只保留可改变图结构的目标", () => {
-    expect(getMoveTargets({ graph: CHAIN, edgeRoutes: CHAIN_ROUTES }, "a")).toEqual([
+    expect(getMoveSites({ graph: CHAIN, edgeRoutes: CHAIN_ROUTES }, "a")).toEqual([
       {
         key: "main:[2]->Target",
         kind: "main",
@@ -470,7 +470,7 @@ describe("getMoveTargets", () => {
         point: { x: 550, y: 20 },
       },
     ]);
-    expect(getMoveTargets({ graph: CHAIN, edgeRoutes: CHAIN_ROUTES }, "missing")).toEqual([]);
+    expect(getMoveSites({ graph: CHAIN, edgeRoutes: CHAIN_ROUTES }, "missing")).toEqual([]);
   });
 
   it("纯过滤：不产生新端口点位，仅过滤被拖节点相邻点位", () => {
@@ -524,7 +524,7 @@ describe("getMoveTargets", () => {
         ],
       ],
     ]);
-    const sites = getMoveTargets({ graph, edgeRoutes: routes }, "a");
+    const sites = getMoveSites({ graph, edgeRoutes: routes }, "a");
     expect(
       sites.some(
         (site) =>
@@ -560,7 +560,7 @@ describe("getMoveTargets", () => {
       ],
     );
     const result = layoutGraph(graph, { rankGap: 120 });
-    const sites = getMoveTargets({ graph, edgeRoutes: result.routes }, "x", {
+    const sites = getMoveSites({ graph, edgeRoutes: result.routes }, "x", {
       markerSize: 30,
       branchSlots: true,
     });

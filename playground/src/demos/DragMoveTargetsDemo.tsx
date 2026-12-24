@@ -1,4 +1,4 @@
-import { NodeDropTargets, StDag } from "st-dag";
+import { StDag } from "st-dag";
 import { BASIC_GRAPH, DemoScene } from "./shared.tsx";
 
 /** NodeDropTargets：自定义 marker 与辅助线样式 */
@@ -22,14 +22,18 @@ export default function DragMoveTargetsDemo() {
           ["--st-branch-preview-dasharray" as string]: "6 4",
         }}
       >
-        <StDag defaultNodes={BASIC_GRAPH.nodes} defaultEdges={BASIC_GRAPH.edges} movable fitView>
-          <NodeDropTargets
-            enabled
-            renderMarker={(target, { markerProps, active }) => (
+        <StDag
+          defaultNodes={BASIC_GRAPH.nodes}
+          defaultEdges={BASIC_GRAPH.edges}
+          movable
+          fitView
+          moveSites={{
+            enabled: true,
+            renderMarker: (target, { markerProps, active }) => (
               <div {...markerProps}>{active ? "↓" : target.kind === "branch" ? "+" : "●"}</div>
-            )}
-          />
-        </StDag>
+            ),
+          }}
+        />
       </div>
     </DemoScene>
   );

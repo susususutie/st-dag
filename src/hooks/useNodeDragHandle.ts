@@ -1,35 +1,42 @@
-import type { DragEvent } from "react";
-import useNodeDragSource from "./useNodeDragSource.ts";
+import type { PointerEvent as ReactPointerEvent } from "react";
+import { useCallback } from "react";
+import { useStDagContext } from "../contexts/StDagContext.tsx";
+import type { StDagMovePreview } from "../types/canvas.ts";
 
 export interface UseNodeDragHandleOptions {
-  /** 被拖拽节点的 id，写入拖拽 payload */
+  /** 被拖拽节点的 id */
   nodeId: string;
   /** 为 true 时不启动拖拽 */
   disabled?: boolean;
-  /** 拖拽预览：默认 "node" 使用整个节点盒，"self" 使用当前元素 */
-  dragImage?: "node" | "self";
+  /** 自定义拖拽预览；缺省使用 StDag 的 movePreview 或默认圆形动画 */
+  preview?: StDagMovePreview;
 }
 
 /** 可直接展开到任意元素上的拖拽抓手属性 */
 export interface NodeDragHandleAttributes<T extends HTMLElement = HTMLElement> {
-  draggable: boolean;
-  onDragStart: (event: DragEvent<T>) => void;
+  onPointerDown: (event: ReactPointerEvent<T>) => void;
   "data-st-drag-handle": "";
 }
 
 /**
- * 节点拖拽抓手行为：只提供拖拽事件与交互保护标记，不约束渲染元素。
- * 需要圆点、箭头或图片等自定义外观时，在自定义节点里展开到自己的元素上。
+ * 节点拖拽抓手行为：只提供指针按下启动拖拽与交互保护标记，不约束渲染元素。
+ * 拖拽预览由画布统一渲染，尺寸随画布缩放。
  */
 export default function useNodeDragHandle<T extends HTMLElement = HTMLElement>({
   nodeId,
   disabled = false,
-  dragImage = "node",
+  preview,
 }: UseNodeDragHandleOptions): NodeDragHandleAttributes<T> {
-  const source = useNodeDragSource({ nodeId, disabled, dragImage });
+  const { startNodeMove } = useStDagContext();
+  const onPointerDown = useCallback(
+    (event: ReactPointerEvent<T>) => {
+      if (disabled || event.button !== 0) return;
+      startNodeMove(nodeId, event, { preview });
+    },
+    [disabled, nodeId, preview, startNodeMove],
+  );
   return {
-    draggable: source.draggable,
-    onDragStart: source.onDragStart as NodeDragHandleAttributes<T>["onDragStart"],
+    onPointerDown,
     "data-st-drag-handle": "",
   };
 }

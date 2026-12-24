@@ -7,7 +7,7 @@ export type StDagDirection = "LR" | "RL" | "TB" | "BT";
 export type OrthogonalSide = "left" | "right" | "top" | "bottom";
 
 /** 节点拖拽源：node 由 NodeWrapper 承载整节点拖拽；handle 仅 NodeDragHandle 可拖 */
-export type StDagNodeDragSource = "node" | "handle";
+export type StDagMoveSource = "node" | "handle";
 
 /** stDAG 节点：尺寸可由布局输入提供，也可由渲染层测量 */
 export interface StDagNode<T = Record<string, unknown>> {

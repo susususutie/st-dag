@@ -1,393 +1,125 @@
-import type {
-  CSSProperties,
-  DragEvent as ReactDragEvent,
-  MouseEvent as ReactMouseEvent,
-  PointerEvent as ReactPointerEvent,
-  ReactNode,
-} from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import ViewportPortal from "../components/ViewportPortal.tsx";
-import { useStDagContext } from "../contexts/StDagContext.tsx";
+import type { DragEvent as ReactDragEvent } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import useLatestRef from "../hooks/useLatestRef.ts";
-import useStDag from "../hooks/useStDag.ts";
-import useStDagSnapshot from "../hooks/useStDagSnapshot.ts";
-import type { StDagEditResult, StDagInsertionSite } from "../types/canvas.ts";
-import { getInsertionSites, getMoveTargets } from "../utils/insertion-sites.ts";
-import { getNodeDragId, isNodeDrag } from "../utils/node-drag.ts";
+import type {
+  NodeDropTargetEnabled,
+  NodeDropTargetsMarkerProps,
+  NodeDropTargetsMode,
+  NodeDropTargetsRenderState,
+  StDagSite,
+} from "../types/canvas.ts";
+import { filterDropTargetSites } from "../utils/drop-targets.ts";
+import DropTargetsLayer from "./DropTargetsLayer.tsx";
+import type { DropTargetRenderMarker } from "./DropTargetsLayer.tsx";
 
-export type NodeDropTargetsMode = "move" | "insert";
-
-export interface NodeDropTargetsMarkerProps {
-  className: string;
-  "data-testid": string;
-  "data-st-drop-target": string;
-  "data-kind": string;
-  "data-mode": NodeDropTargetsMode;
-  "data-active": "true" | "false";
-  style: CSSProperties;
-  onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => void;
-  onClick: (event: ReactMouseEvent<HTMLDivElement>) => void;
-  onDragOver: (event: ReactDragEvent<HTMLDivElement>) => void;
-  onDragLeave: (event: ReactDragEvent<HTMLDivElement>) => void;
-  onDrop: (event: ReactDragEvent<HTMLDivElement>) => void;
-}
-
-export interface NodeDropTargetsRenderState {
-  active: boolean;
-  mode: NodeDropTargetsMode;
-  key: string;
-  markerProps: NodeDropTargetsMarkerProps;
-  Marker: (props: { children?: ReactNode }) => ReactNode;
-}
-
-export interface NodeDropTargetsEditEvent {
-  type: NodeDropTargetsMode;
-  target: StDagInsertionSite;
-  nodeId: string;
-  result: StDagEditResult;
-}
-
-export type NodeDropTargetEnabled =
-  | boolean
-  | import("../types/canvas.ts").NodeDropTarget
-  | import("../types/canvas.ts").NodeDropTarget[]
-  | ((target: StDagInsertionSite, mode: NodeDropTargetsMode) => boolean);
+export type {
+  NodeDropTargetEnabled,
+  NodeDropTargetsMarkerProps,
+  NodeDropTargetsMode,
+  NodeDropTargetsRenderState,
+};
 
 export interface NodeDropTargetsProps {
+  /** 落点列表，来自 getInsertionSites / useInsertionTargets */
+  sites: StDagSite[];
+  /** 落点用途；外部拖入新增固定为 insert（默认） */
+  mode?: NodeDropTargetsMode;
+  /** 受控高亮落点 key；缺省时由拖拽事件自动维护悬停高亮 */
+  activeKey?: string | null;
+  /** 按落点种类过滤；缺省仅显示主轴落点 */
   enabled?: NodeDropTargetEnabled;
-  active?: boolean;
-  createNode?: (
-    target: StDagInsertionSite,
-    dataTransfer: DataTransfer,
-  ) => StDagNode | null | Promise<StDagNode | null>;
   markerSize?: number;
-  forceMovingNodeId?: string | null;
-  renderMarker?: (target: StDagInsertionSite, state: NodeDropTargetsRenderState) => ReactNode;
-  onActiveChange?: (target: StDagInsertionSite | null) => void;
-  onEdit?: (event: NodeDropTargetsEditEvent) => void;
+  renderMarker?: DropTargetRenderMarker;
+  onSiteDragOver?: (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => void;
+  onSiteDragLeave?: (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => void;
+  onSiteDrop?: (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => void;
+  onActiveChange?: (target: StDagSite | null) => void;
 }
 
-import type { StDagNode } from "../types/st.ts";
-
-const DEFAULT_PLUS = (
-  <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-    <path
-      d="M6 2v8M2 6h8"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-function resolveMarkerSize(value: number | undefined): number | undefined {
-  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return undefined;
-  return value;
-}
-
-function enabledTokens(value: NodeDropTargetsProps["enabled"]) {
-  if (value === undefined) return { serial: true, cross: false };
-  if (value === true) return { serial: true, cross: true };
-  if (value === false) return { serial: false, cross: false };
-  if (typeof value === "function") return { serial: true, cross: true };
-  const list = Array.isArray(value) ? value : [value];
-  return {
-    serial: list.includes("serial"),
-    cross: list.includes("branch-edge") || list.includes("branch-middle"),
-  };
-}
-
-function matchesEnabled(
-  value: NodeDropTargetsProps["enabled"],
-  target: StDagInsertionSite,
-  mode: NodeDropTargetsMode,
-): boolean {
-  if (value === undefined) return target.kind !== "branch";
-  if (value === true) return true;
-  if (value === false) return false;
-  if (typeof value === "function") return value(target, mode);
-  const list = Array.isArray(value) ? value : [value];
-  if (target.kind === "main" || target.relation.scope === "branch-inner") {
-    return list.includes("serial");
-  }
-  if (target.relation.scope === "cross-middle") return list.includes("branch-middle");
-  return list.includes("branch-edge");
-}
-
+/**
+ * 外部拖入新增的落点显示组件。
+ *
+ * 只负责渲染落点、维护悬停高亮并转发拖拽事件；拖拽源、激活状态、DataTransfer
+ * 解析、节点创建与插入事务均由业务代码通过 useInsertionTargets / useStDag 编排。
+ */
 export default function NodeDropTargets({
-  enabled = ["serial"],
-  active = false,
-  createNode,
+  sites,
+  mode = "insert",
+  activeKey,
+  enabled,
   markerSize,
-  forceMovingNodeId = null,
   renderMarker,
+  onSiteDragOver,
+  onSiteDragLeave,
+  onSiteDrop,
   onActiveChange,
-  onEdit,
 }: NodeDropTargetsProps) {
-  const { uid, getLayoutSnapshot } = useStDagContext();
-  const dag = useStDag();
-  const storeSnapshot = useStDagSnapshot();
-  const [movingNodeId, setMovingNodeId] = useState<string | null>(null);
-  const [activeKey, setActiveKey] = useState<string | null>(null);
-  const activeKeyRef = useRef<string | null>(null);
+  const [hoverKey, setHoverKey] = useState<string | null>(null);
+  const hoverKeyRef = useRef<string | null>(null);
   const onActiveChangeRef = useLatestRef(onActiveChange);
-  const onEditRef = useLatestRef(onEdit);
-  const createNodeRef = useLatestRef(createNode);
-  const effectiveMovingNodeId = movingNodeId ?? forceMovingNodeId;
+  const onSiteDragOverRef = useLatestRef(onSiteDragOver);
+  const onSiteDragLeaveRef = useLatestRef(onSiteDragLeave);
+  const onSiteDropRef = useLatestRef(onSiteDrop);
 
-  const setActiveSite = useCallback(
-    (site: StDagInsertionSite | null) => {
-      const key = site ? site.key : null;
-      if (activeKeyRef.current === key) return;
-      activeKeyRef.current = key;
-      setActiveKey(key);
+  const visibleSites = useMemo(
+    () => filterDropTargetSites(sites, enabled, mode),
+    [enabled, mode, sites],
+  );
+  const visibleSitesRef = useLatestRef(visibleSites);
+
+  const updateHover = useCallback(
+    (key: string | null) => {
+      if (hoverKeyRef.current === key) return;
+      hoverKeyRef.current = key;
+      setHoverKey(key);
+      const site = key ? (visibleSitesRef.current.find((item) => item.key === key) ?? null) : null;
       onActiveChangeRef.current?.(site);
     },
-    [onActiveChangeRef],
+    [onActiveChangeRef, visibleSitesRef],
   );
 
-  useEffect(() => {
-    const root = document.getElementById(uid);
-    if (!root) return;
-    const handleDragStart = (event: DragEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node) || !root.contains(target)) return;
-      if (!isNodeDrag(event.dataTransfer)) return;
-      const nodeId = getNodeDragId(event.dataTransfer);
-      if (!nodeId) return;
-      setMovingNodeId(nodeId);
-      setActiveSite(null);
-    };
-    const handleDragEnd = () => {
-      setMovingNodeId(null);
-      setActiveSite(null);
-    };
-    document.addEventListener("dragstart", handleDragStart);
-    document.addEventListener("dragend", handleDragEnd);
-    return () => {
-      document.removeEventListener("dragstart", handleDragStart);
-      document.removeEventListener("dragend", handleDragEnd);
-    };
-  }, [setActiveSite, uid]);
-
-  useEffect(() => {
-    setActiveSite(null);
-  }, [effectiveMovingNodeId, setActiveSite]);
-
-  useEffect(() => {
-    return () => {
-      onActiveChangeRef.current?.(null);
-    };
-  }, [onActiveChangeRef]);
-
-  const mode: NodeDropTargetsMode = effectiveMovingNodeId !== null ? "move" : "insert";
-  const snapshot = storeSnapshot.layoutStatus?.certified ? getLayoutSnapshot() : null;
-  const markerSizeValue = resolveMarkerSize(markerSize);
-  const options = { markerSize: markerSizeValue, branchSlots: enabledTokens(enabled).cross };
-
-  let rawSites: StDagInsertionSite[] = [];
-  if (snapshot && (effectiveMovingNodeId !== null || (active && createNode !== undefined))) {
-    rawSites =
-      effectiveMovingNodeId !== null
-        ? getMoveTargets(snapshot, effectiveMovingNodeId, options)
-        : getInsertionSites(snapshot, options);
-  }
-  console.log(rawSites);
-  const sites = rawSites.filter((site) => matchesEnabled(enabled, site, mode));
-
-  const moveNode = (nodeId: string, target: StDagInsertionSite): Promise<StDagEditResult> => {
-    if (target.kind === "branch" && target.relation.scope === "branch-inner") {
-      const edgeId = target.relation.edgeIds?.[0];
-      if (!edgeId) {
-        return Promise.resolve({ ok: false, code: "invalid-graph", reason: "分支内落点缺少边" });
-      }
-      return dag.moveNodeToEdge(nodeId, edgeId);
-    }
-    if (target.kind === "main") {
-      if (target.relation.scope === "edge") {
-        return dag.moveNodeToEdge(nodeId, target.relation.edgeIds[0]);
-      }
-      // port: anchorNodeId（隐藏 junction 合并端口）→ 插入其后；
-      // to 为节点 → 插入该节点前；否则 from 为节点 → 插入其后
-      if (target.relation.anchorNodeId) {
-        return dag.moveNodeAfterNode(nodeId, target.relation.anchorNodeId);
-      }
-      if (typeof target.endpoints.to === "string") {
-        return dag.moveNodeBeforeNode(nodeId, target.endpoints.to);
-      }
-      if (typeof target.endpoints.from === "string") {
-        return dag.moveNodeAfterNode(nodeId, target.endpoints.from);
-      }
-      return Promise.resolve({
-        ok: false,
-        code: "invalid-graph",
-        reason: "端口落点缺少可定位节点",
-      });
-    }
-    if (target.relation.anchorNodeId) {
-      return dag.moveNodeToParallelAnchor(
-        nodeId,
-        target.relation.anchorNodeId,
-        target.between[1] ?? 0,
-      );
-    }
-    return dag.moveNodeToParallelBranch(
-      nodeId,
-      target.endpoints.from,
-      target.endpoints.to,
-      target.between[1] ?? 0,
-    );
-  };
-
-  const insertNode = (target: StDagInsertionSite, node: StDagNode): Promise<StDagEditResult> => {
-    if (target.kind === "branch" && target.relation.scope === "branch-inner") {
-      const edgeId = target.relation.edgeIds?.[0];
-      if (!edgeId) {
-        return Promise.resolve({ ok: false, code: "invalid-graph", reason: "分支内落点缺少边" });
-      }
-      return dag.insertNodeOnEdge(edgeId, node);
-    }
-    if (target.kind === "main") {
-      if (target.relation.scope === "edge") {
-        return dag.insertNodeOnEdge(target.relation.edgeIds[0], node);
-      }
-      if (target.relation.anchorNodeId) {
-        return dag.insertNodeAfterNode(target.relation.anchorNodeId, node);
-      }
-      if (typeof target.endpoints.to === "string") {
-        return dag.insertNodeBeforeNode(target.endpoints.to, node);
-      }
-      if (typeof target.endpoints.from === "string") {
-        return dag.insertNodeAfterNode(target.endpoints.from, node);
-      }
-      return Promise.resolve({
-        ok: false,
-        code: "invalid-graph",
-        reason: "端口落点缺少可定位节点",
-      });
-    }
-    if (target.relation.anchorNodeId) {
-      return dag.insertNodeParallelToNode(
-        target.relation.anchorNodeId,
-        node,
-        target.between[1] ?? 0,
-      );
-    }
-    return dag.insertParallelBranch(
-      target.endpoints.from,
-      target.endpoints.to,
-      node,
-      target.between[1] ?? 0,
-    );
-  };
-
-  const handleDragOver = (
-    event: ReactDragEvent<HTMLDivElement>,
-    site: StDagInsertionSite,
-    key: string,
-  ) => {
-    if (mode === "move") {
-      if (!isNodeDrag(event.dataTransfer)) return;
+  const handleDragOver = useCallback(
+    (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => {
+      if (!onSiteDropRef.current) return;
       event.preventDefault();
       event.stopPropagation();
-      event.dataTransfer.dropEffect = "move";
-    } else {
-      if (isNodeDrag(event.dataTransfer) || !createNodeRef.current) return;
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+      updateHover(site.key);
+      onSiteDragOverRef.current?.(event, site);
+    },
+    [onSiteDragOverRef, onSiteDropRef, updateHover],
+  );
+
+  const handleDragLeave = useCallback(
+    (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => {
+      if (hoverKeyRef.current === site.key) updateHover(null);
+      onSiteDragLeaveRef.current?.(event, site);
+    },
+    [onSiteDragLeaveRef, updateHover],
+  );
+
+  const handleDrop = useCallback(
+    (event: ReactDragEvent<HTMLDivElement>, site: StDagSite) => {
+      if (!onSiteDropRef.current) return;
       event.preventDefault();
       event.stopPropagation();
-      event.dataTransfer.dropEffect = "copy";
-    }
-    if (activeKeyRef.current !== key) setActiveSite(site);
-  };
+      updateHover(null);
+      onSiteDropRef.current(event, site);
+    },
+    [onSiteDropRef, updateHover],
+  );
 
-  const handleDrop = (event: ReactDragEvent<HTMLDivElement>, site: StDagInsertionSite) => {
-    if (mode === "move") {
-      if (!isNodeDrag(event.dataTransfer)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const nodeId = getNodeDragId(event.dataTransfer) ?? effectiveMovingNodeId;
-      if (!nodeId) return;
-      setActiveSite(null);
-      setMovingNodeId(null);
-      const pending = moveNode(nodeId, site);
-      void pending.then((result) => {
-        onEditRef.current?.({ type: "move", target: site, nodeId, result });
-      });
-      return;
-    }
-
-    if (isNodeDrag(event.dataTransfer)) return;
-    const create = createNodeRef.current;
-    if (!create) return;
-    event.preventDefault();
-    event.stopPropagation();
-    setActiveSite(null);
-    const pending = create(site, event.dataTransfer);
-    void Promise.resolve(pending).then(async (node) => {
-      if (!node) return;
-      const result = await insertNode(site, node);
-      onEditRef.current?.({ type: "insert", target: site, nodeId: node.id, result });
-    });
-  };
-
+  const resolvedActiveKey = activeKey !== undefined ? activeKey : hoverKey;
   return (
-    <ViewportPortal>
-      {sites.map((site) => {
-        const key = site.key;
-        const isActive = activeKey === key;
-        const style: CSSProperties = { left: site.point.x, top: site.point.y };
-        if (markerSizeValue !== undefined) {
-          Object.assign(style, { "--st-drop-target-size": `${markerSizeValue}px` });
-        }
-        const markerProps: NodeDropTargetsMarkerProps = {
-          className: "st__drop-target",
-          "data-testid": "st-drop-target",
-          "data-st-drop-target": key,
-          "data-kind": site.kind,
-          "data-mode": mode,
-          "data-active": isActive ? "true" : "false",
-          style,
-          onPointerDown: (event) => event.stopPropagation(),
-          onClick: (event) => event.stopPropagation(),
-          onDragOver: (event) => handleDragOver(event, site, key),
-          onDragLeave: (event) => {
-            if (
-              event.relatedTarget instanceof Node &&
-              event.currentTarget.contains(event.relatedTarget)
-            ) {
-              return;
-            }
-            if (activeKeyRef.current === key) setActiveSite(null);
-          },
-          onDrop: (event) => handleDrop(event, site),
-        };
-        return (
-          <div key={key}>
-            {site.kind === "branch" && (
-              <svg
-                className="st__branch-preview"
-                data-active={isActive ? "true" : "false"}
-                width="1"
-                height="1"
-              >
-                <polyline points={site.previewPath.map((p) => `${p.x},${p.y}`).join(" ")} />
-              </svg>
-            )}
-            {renderMarker ? (
-              renderMarker(site, {
-                active: isActive,
-                mode,
-                key,
-                markerProps,
-                Marker: ({ children }) => <div {...markerProps}>{children}</div>,
-              })
-            ) : (
-              <div {...markerProps}>{DEFAULT_PLUS}</div>
-            )}
-          </div>
-        );
-      })}
-    </ViewportPortal>
+    <DropTargetsLayer
+      sites={visibleSites}
+      mode={mode}
+      activeKey={resolvedActiveKey}
+      markerSize={markerSize}
+      renderMarker={renderMarker}
+      onDragOverSite={handleDragOver}
+      onDragLeaveSite={handleDragLeave}
+      onDropSite={handleDrop}
+    />
   );
 }

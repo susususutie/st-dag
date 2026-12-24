@@ -1,4 +1,4 @@
-import { NodeDragHandle, NodeDropTargets, StDag, type StDagNodeProps } from "st-dag";
+import { NodeDragHandle, StDag, type StDagNodeProps } from "st-dag";
 import { BASIC_GRAPH, DemoScene } from "./shared.tsx";
 
 function HandleNode({ id, data }: StDagNodeProps) {
@@ -50,11 +50,9 @@ export default function DragMoveHandleDemo() {
         defaultEdges={BASIC_GRAPH.edges}
         nodeTypes={NODE_TYPES}
         movable
-        dragSource="handle"
+        moveSource="handle"
         fitView
-      >
-        <NodeDropTargets />
-      </StDag>
+      />
     </DemoScene>
   );
 }

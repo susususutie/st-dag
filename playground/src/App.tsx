@@ -52,7 +52,7 @@ const SCENES: Array<{ group: string; items: Scene[] }> = [
       { key: "drag-move-basic", label: "基础拖拽移动", render: <DragMoveBasicDemo /> },
       { key: "drag-move-targets", label: "自定义落点样式", render: <DragMoveTargetsDemo /> },
       { key: "drag-move-handle", label: "自定义拖拽抓手", render: <DragMoveHandleDemo /> },
-      { key: "drag-move-points", label: "节点落点调试", render: <DragMoveDropPointsDemo /> },
+      { key: "drag-move-points", label: "移动落点筛选", render: <DragMoveDropPointsDemo /> },
     ],
   },
   {

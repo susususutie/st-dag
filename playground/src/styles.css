@@ -331,7 +331,7 @@ body {
 }
 
 /* 拖拽预览：空心圆环 + 中心点，透过它仍能看到下方的目标，便于瞄准 */
-.demo-drag-preview {
+.demo-move-preview {
   position: relative;
   display: block;
   box-sizing: border-box;

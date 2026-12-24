@@ -1,6 +1,7 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { StDag, NodeDropTargets } from "../index";
+import { StDag, NodeDropTargets, useInsertionTargets } from "../index";
+import type { NodeDropTargetEnabled } from "../index";
 import { COMPLEX_GRAPH } from "../../playground/src/demos/shared";
 import "../styles/style.css";
 import { saveScreenshot, waitFitView } from "./_helper.ts";
@@ -38,7 +39,7 @@ const targetsAll = [
   { key: "inner:[3]:[b2]:[n0]->join", left: 1320, top: 52 },
 ];
 
-// 预期值由当前 getInsertionSites/getMoveTargets 在浏览器默认布局下输出（坐标来自实测）。
+// 预期值由当前 getInsertionSites/getMoveSites 在浏览器默认布局下输出（坐标来自实测）。
 // 各节点移动目标均为 targetsAll 的子集（无额外点位），用排除集过滤表达。
 const excludedByNode: Record<string, string[]> = {
   A: ["main:Source->[1]", "main:[1]->[2]", "side:[1]:start", "side:[1]:end"],
@@ -72,6 +73,14 @@ const excludedByNode: Record<string, string[]> = {
   E: ["main:[4]->[5]", "main:[5]->Target", "side:[5]:start", "side:[5]:end"],
 };
 
+const enabledAll: NodeDropTargetEnabled = ["serial", "branch-edge", "branch-middle"];
+
+/** 外部拖入新增的落点显示：业务侧提供激活状态，画布提供落点源与共用显示组件 */
+function InsertTargets({ enabled }: { enabled: NodeDropTargetEnabled }) {
+  const sites = useInsertionTargets(true, { enabled });
+  return <NodeDropTargets sites={sites} mode="insert" enabled={enabled} />;
+}
+
 describe("drag move", () => {
   it("all drag target points", async () => {
     const { container } = render(
@@ -81,13 +90,8 @@ describe("drag move", () => {
         height={300}
         defaultNodes={COMPLEX_GRAPH.nodes}
         defaultEdges={COMPLEX_GRAPH.edges}
-        movable
       >
-        <NodeDropTargets
-          active
-          createNode={() => null}
-          enabled={["serial", "branch-edge", "branch-middle"]}
-        />
+        <InsertTargets enabled={enabledAll} />
       </StDag>,
     );
 
@@ -120,18 +124,24 @@ describe("drag move", () => {
           defaultNodes={COMPLEX_GRAPH.nodes}
           defaultEdges={COMPLEX_GRAPH.edges}
           movable
-        >
-          <NodeDropTargets
-            forceMovingNodeId={nodeId}
-            enabled={["serial", "branch-edge", "branch-middle"]}
-          />
-        </StDag>,
+          moveSites={{ enabled: enabledAll }}
+        />,
       );
+      await waitFor(() =>
+        expect(container.querySelector(`[data-node-id="${nodeId}"]`)).toBeTruthy(),
+      );
+      await waitFitView();
+      const node = container.querySelector<HTMLElement>(`[data-node-id="${nodeId}"]`);
+      if (!node) throw new Error(`缺少节点 ${nodeId}`);
+      const rect = node.getBoundingClientRect();
+      const startX = rect.left + rect.width / 2;
+      const startY = rect.top + rect.height / 2;
+      fireEvent.pointerDown(node, { pointerId: 1, button: 0, clientX: startX, clientY: startY });
+      fireEvent.pointerMove(window, { pointerId: 1, clientX: startX + 8, clientY: startY });
 
       await expect
         .poll(() => container.querySelectorAll<HTMLElement>("[data-st-drop-target]").length)
         .toBeGreaterThan(0);
-      await waitFitView();
       await saveScreenshot();
 
       const targets = Array.from(
@@ -143,6 +153,7 @@ describe("drag move", () => {
       }));
 
       expect(targets).toEqual(targetsAll.filter((p) => !excluded.has(p.key)));
+      fireEvent.keyDown(window, { key: "Escape" });
     },
   );
 });

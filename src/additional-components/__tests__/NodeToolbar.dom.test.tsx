@@ -25,6 +25,7 @@ function ctx(overrides: Partial<StDagContextValue> = {}): StDagContextValue {
       dimensions: new Map([["n1", { width: 80, height: 40 }]]),
       edgeRoutes: new Map(),
     }),
+    startNodeMove: () => {},
     ...overrides,
   };
 }

@@ -88,7 +88,7 @@ describe("NodeRenderer", () => {
         onMeasure={vi.fn()}
         deletable={false}
         movable={false}
-        dragSource="node"
+        moveSource="node"
         structures={structures}
         onDeleteNode={vi.fn(async () => ok)}
       />,
@@ -124,7 +124,7 @@ describe("NodeRenderer", () => {
         onMeasure={vi.fn()}
         deletable={false}
         movable={false}
-        dragSource="node"
+        moveSource="node"
         structures={new Map()}
         onDeleteNode={vi.fn(async () => ok)}
       />,
@@ -143,7 +143,7 @@ describe("NodeRenderer", () => {
         onMeasure={vi.fn()}
         deletable={true}
         movable={true}
-        dragSource="node"
+        moveSource="node"
         structures={
           new Map([
             ...structures,
@@ -164,7 +164,7 @@ describe("NodeRenderer", () => {
         onDeleteNode={vi.fn(async () => ok)}
       />,
     );
-    // dragSource=node（全局默认）时，普通可移动节点整节点可拖
+    // moveSource=node（全局默认）时，普通可移动节点整节点可拖
     expect(container.querySelector('[data-node-id="a"]')?.getAttribute("data-draggable")).toBe(
       "true",
     );
@@ -187,7 +187,7 @@ describe("NodeRenderer", () => {
         onMeasure={vi.fn()}
         deletable={deletable}
         movable={movable}
-        dragSource="node"
+        moveSource="node"
         structures={structures}
         onDeleteNode={vi.fn(async () => ok)}
       />,

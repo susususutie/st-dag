@@ -10,21 +10,26 @@ import {
 } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import StDagProvider from "../components/StDagProvider.tsx";
+import DropTargetsLayer, { resolveMarkerSize } from "../additional-components/DropTargetsLayer.tsx";
 import EdgeRenderer from "./EdgeRenderer.tsx";
 import NodeRenderer from "./NodeRenderer.tsx";
 import { StDagContext, type StDagContextValue } from "../contexts/StDagContext.tsx";
 import { StDagStoreContext, useStDagStore } from "../contexts/StDagStoreContext.tsx";
 import useLatestRef from "../hooks/useLatestRef.ts";
 import type {
-  StDagProps,
+  StDagMovePreview,
   StDagEditOutcome,
   StDagEditResult,
   StDagFitViewOptions,
   StDagHandle,
+  StDagSite,
   StDagLayoutSnapshot,
   StDagPositionedNode,
+  StDagProps,
+  StDagStartNodeMoveOptions,
   StDagViewport,
 } from "../types/canvas.ts";
+import type { XYPosition } from "../types/general.ts";
 import type {
   StDagBranchOrder,
   StDagDimensions,
@@ -37,6 +42,9 @@ import { stDagLayoutEngine } from "../utils/layout/default.ts";
 import { collectNodeStructures, createNodeStructureFallback } from "../utils/node-structure.ts";
 import { createPlanarityChecker } from "../utils/planarity.ts";
 import { validateStDag } from "../utils/validate.ts";
+import { insertNodeAtSiteWith, moveNodeToSiteWith } from "../utils/drop-actions.ts";
+import { dropTargetEnabledTokens, filterDropTargetSites } from "../utils/drop-targets.ts";
+import { getMoveSites } from "../utils/insertion-sites.ts";
 import {
   deleteNodes as deleteNodesEdit,
   insertNodeAfterNode as insertNodeAfterNodeEdit,
@@ -57,6 +65,8 @@ const DEFAULT_NODE_GAP = 16;
 const DEFAULT_MIN_ZOOM = 0.2;
 const DEFAULT_MAX_ZOOM = 2;
 const DEFAULT_FIT_PADDING = 32;
+const DEFAULT_MARKER_SIZE = 24;
+const NODE_DRAG_THRESHOLD = 4;
 const WHEEL_ZOOM_SPEED = 0.0015;
 const CENTER_ZOOM_STEP = 1.2;
 const ZOOM_PRECISION = 1e4;
@@ -77,6 +87,36 @@ interface PanState {
   originX: number;
   originY: number;
 }
+
+interface NodeDragSession {
+  nodeId: string;
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  active: boolean;
+  preview?: StDagMovePreview;
+  width: number;
+  height: number;
+  hitRadius: number;
+  sites: StDagSite[];
+  onActivate?: () => void;
+  handleMove: (event: PointerEvent) => void;
+  handleUp: (event: PointerEvent) => void;
+  handleCancel: (event: PointerEvent) => void;
+  handleKeyDown: (event: KeyboardEvent) => void;
+}
+
+interface MoveDragState {
+  nodeId: string;
+  point: XYPosition;
+  sites: StDagSite[];
+  activeKey: string | null;
+  preview?: StDagMovePreview;
+  width: number;
+  height: number;
+}
+
+type StDagBaseHandle = Omit<StDagHandle, "moveNodeToSite" | "insertNodeAtSite">;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -167,7 +207,9 @@ function StDagInner({
   fitView: fitViewOnInit = false,
   deletable = false,
   movable = false,
-  dragSource = "node",
+  moveSource = "node",
+  moveSites,
+  movePreview,
   children,
   id,
   style,
@@ -175,6 +217,7 @@ function StDagInner({
   onLayoutStatus,
   onSelectionChange,
   onGraphChange,
+  onMove,
 }: StDagProps) {
   const store = useStDagStore();
   const reactId = useId();
@@ -211,6 +254,11 @@ function StDagInner({
   const panStateRef = useRef<PanState | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const didInitialFitRef = useRef(false);
+  const handleRef = useRef<StDagHandle | null>(null);
+  const [dragState, setDragState] = useState<MoveDragState | null>(null);
+  const dragStateRef = useRef<MoveDragState | null>(null);
+  const dragSessionRef = useRef<NodeDragSession | null>(null);
+  const activeSiteRef = useRef<StDagSite | null>(null);
 
   const canvasSize = useMemo(
     () => ({ width: width ?? containerSize.width, height: height ?? containerSize.height }),
@@ -227,6 +275,8 @@ function StDagInner({
   const onLayoutStatusRef = useLatestRef(onLayoutStatus);
   const onSelectionChangeRef = useLatestRef(onSelectionChange);
   const onGraphChangeRef = useLatestRef(onGraphChange);
+  const onMoveRef = useLatestRef(onMove);
+  const moveSitesRef = useLatestRef(moveSites);
 
   // 受控模式（nodes/edges）下引用变化时同步；非受控模式（defaultNodes/defaultEdges）仅初始化。
   const propsGraphRef = useRef({ nodes: nodesProp, edges: edgesProp });
@@ -491,6 +541,155 @@ function StDagInner({
     };
   }, []);
 
+  const finishNodeDrag = useCallback(
+    (commit: boolean) => {
+      const session = dragSessionRef.current;
+      if (!session) return;
+      dragSessionRef.current = null;
+      window.removeEventListener("pointermove", session.handleMove);
+      window.removeEventListener("pointerup", session.handleUp);
+      window.removeEventListener("pointercancel", session.handleCancel);
+      window.removeEventListener("keydown", session.handleKeyDown);
+      const activeSite = activeSiteRef.current;
+      activeSiteRef.current = null;
+      dragStateRef.current = null;
+      setDragState(null);
+      if (!commit || !session.active || !activeSite) return;
+      const nodeId = session.nodeId;
+      const pending = handleRef.current?.moveNodeToSite(nodeId, activeSite);
+      if (!pending) return;
+      void pending.then((result) => {
+        onMoveRef.current?.({ nodeId, site: activeSite, result });
+      });
+    },
+    [onMoveRef],
+  );
+
+  const startNodeMove = useCallback(
+    (
+      nodeId: string,
+      event: { clientX: number; clientY: number; pointerId: number; button: number },
+      options?: StDagStartNodeMoveOptions,
+    ) => {
+      if (event.button !== 0 || dragSessionRef.current || !movableRef.current) return;
+      const node = graphRef.current.nodes.find((item) => item.id === nodeId);
+      if (!node) return;
+      const snapshot = getLayoutSnapshot();
+      const size = snapshot?.dimensions.get(nodeId) ??
+        configuredDimensions(node) ?? { width: node.width ?? 0, height: node.height ?? 0 };
+      const session: NodeDragSession = {
+        nodeId,
+        pointerId: event.pointerId,
+        startClientX: event.clientX,
+        startClientY: event.clientY,
+        active: false,
+        preview: options?.preview,
+        width: size.width,
+        height: size.height,
+        hitRadius: DEFAULT_MARKER_SIZE / 2,
+        sites: [],
+        onActivate: options?.onActivate,
+        handleMove: () => {},
+        handleUp: () => {},
+        handleCancel: () => {},
+        handleKeyDown: () => {},
+      };
+
+      const resolveSites = () => {
+        const targets = moveSitesRef.current;
+        if (targets === false) return [];
+        const enabled = targets?.enabled;
+        const markerSize = resolveMarkerSize(targets?.markerSize);
+        session.hitRadius = (markerSize ?? DEFAULT_MARKER_SIZE) / 2;
+        const activeSnapshot = getLayoutSnapshot();
+        if (!activeSnapshot) return [];
+        const raw = getMoveSites(activeSnapshot, nodeId, {
+          markerSize,
+          branchSlots: dropTargetEnabledTokens(enabled).cross,
+        });
+        return filterDropTargetSites(raw, enabled, "move");
+      };
+
+      const applyPointer = (clientX: number, clientY: number) => {
+        const root = rootRef.current;
+        if (!root) return;
+        const rect = root.getBoundingClientRect();
+        const currentViewport = viewportRef.current;
+        const zoom = currentViewport.zoom || 1;
+        const point = {
+          x: (clientX - rect.left - currentViewport.x) / zoom,
+          y: (clientY - rect.top - currentViewport.y) / zoom,
+        };
+        let activeSite: StDagSite | null = null;
+        let nearest = session.hitRadius * session.hitRadius;
+        for (const site of session.sites) {
+          const dx = site.point.x - point.x;
+          const dy = site.point.y - point.y;
+          const distance = dx * dx + dy * dy;
+          if (distance <= nearest) {
+            nearest = distance;
+            activeSite = site;
+          }
+        }
+        activeSiteRef.current = activeSite;
+        const nextState: MoveDragState = {
+          nodeId,
+          point,
+          sites: session.sites,
+          activeKey: activeSite?.key ?? null,
+          preview: session.preview,
+          width: session.width,
+          height: session.height,
+        };
+        dragStateRef.current = nextState;
+        setDragState(nextState);
+      };
+
+      session.handleMove = (moveEvent: PointerEvent) => {
+        if (moveEvent.pointerId !== session.pointerId) return;
+        if (!session.active) {
+          const dx = moveEvent.clientX - session.startClientX;
+          const dy = moveEvent.clientY - session.startClientY;
+          if (dx * dx + dy * dy < NODE_DRAG_THRESHOLD * NODE_DRAG_THRESHOLD) return;
+          session.active = true;
+          session.sites = resolveSites();
+          session.onActivate?.();
+        }
+        applyPointer(moveEvent.clientX, moveEvent.clientY);
+      };
+      session.handleUp = (upEvent: PointerEvent) => {
+        if (upEvent.pointerId !== session.pointerId) return;
+        finishNodeDrag(true);
+      };
+      session.handleCancel = (cancelEvent: PointerEvent) => {
+        if (cancelEvent.pointerId !== session.pointerId) return;
+        finishNodeDrag(false);
+      };
+      session.handleKeyDown = (keyEvent: KeyboardEvent) => {
+        if (keyEvent.key === "Escape") finishNodeDrag(false);
+      };
+
+      dragSessionRef.current = session;
+      window.addEventListener("pointermove", session.handleMove);
+      window.addEventListener("pointerup", session.handleUp);
+      window.addEventListener("pointercancel", session.handleCancel);
+      window.addEventListener("keydown", session.handleKeyDown);
+    },
+    [finishNodeDrag, getLayoutSnapshot, moveSitesRef],
+  );
+
+  useEffect(() => {
+    return () => {
+      const session = dragSessionRef.current;
+      if (!session) return;
+      dragSessionRef.current = null;
+      window.removeEventListener("pointermove", session.handleMove);
+      window.removeEventListener("pointerup", session.handleUp);
+      window.removeEventListener("pointercancel", session.handleCancel);
+      window.removeEventListener("keydown", session.handleKeyDown);
+    };
+  }, []);
+
   useEffect(() => {
     if (!fitViewOnInit || didInitialFitRef.current || !certifiedLayout) return;
     if (!fitViewInternal()) return;
@@ -662,7 +861,7 @@ function StDagInner({
     ],
   );
 
-  const handle = useMemo<StDagHandle>(
+  const baseHandle = useMemo<StDagBaseHandle>(
     () => ({
       fitView,
       zoomIn,
@@ -950,6 +1149,16 @@ function StDagInner({
     ],
   );
 
+  const handle = useMemo<StDagHandle>(
+    () => ({
+      ...baseHandle,
+      moveNodeToSite: (nodeId, target) => moveNodeToSiteWith(baseHandle, nodeId, target),
+      insertNodeAtSite: (target, node) => insertNodeAtSiteWith(baseHandle, target, node),
+    }),
+    [baseHandle],
+  );
+  handleRef.current = handle;
+
   useImperativeHandle(ref, () => handle, [handle]);
 
   useEffect(() => {
@@ -993,10 +1202,44 @@ function StDagInner({
     getViewport,
     getGraph,
     getLayoutSnapshot,
+    startNodeMove,
   };
 
   const rootClassName = className ? `st-dag ${className}` : "st-dag";
   const rootStyle: CSSProperties = { width, height, ...style };
+  const movePreviewConfig = movePreview === false ? undefined : movePreview;
+  const movePreviewRender = dragState
+    ? (dragState.preview ?? movePreviewConfig?.render)
+    : undefined;
+  const dragNode = dragState ? graph.nodes.find((item) => item.id === dragState.nodeId) : undefined;
+  const hasCustomDragPreview =
+    dragState !== null && movePreviewRender !== undefined && movePreviewRender !== null;
+  const targetMarkerSize =
+    resolveMarkerSize(moveSites === false ? undefined : moveSites?.markerSize) ??
+    DEFAULT_MARKER_SIZE;
+  const configuredDragPreviewSize =
+    typeof movePreviewConfig?.size === "number" &&
+    Number.isFinite(movePreviewConfig.size) &&
+    movePreviewConfig.size > 0
+      ? movePreviewConfig.size
+      : undefined;
+  const resolvedDragPreviewSize = dragState
+    ? (configuredDragPreviewSize ?? Math.min(dragState.width, dragState.height, targetMarkerSize))
+    : undefined;
+  const movePreviewContent =
+    dragState && hasCustomDragPreview
+      ? typeof movePreviewRender === "function"
+        ? dragNode
+          ? movePreviewRender({
+              node: dragNode,
+              width: dragState.width,
+              height: dragState.height,
+              size: resolvedDragPreviewSize ?? Math.min(dragState.width, dragState.height),
+              overTarget: dragState.activeKey !== null,
+            })
+          : null
+        : movePreviewRender
+      : null;
 
   return (
     <StDagContext.Provider value={contextValue}>
@@ -1007,6 +1250,7 @@ function StDagInner({
         style={rootStyle}
         data-testid="st-dag"
         data-panning={panning ? "true" : "false"}
+        data-moving={dragState ? "true" : "false"}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
@@ -1038,11 +1282,48 @@ function StDagInner({
                 onMeasure={handleMeasure}
                 deletable={deletable}
                 movable={movable}
-                dragSource={dragSource}
+                moveSource={moveSource}
                 structures={nodeStructures}
                 onDeleteNode={(id) => handle.deleteNodes([id])}
+                onNodeMoveStart={startNodeMove}
               />
               <div className="st__viewport-portal" data-st-viewport-portal />
+              {dragState && moveSites !== false && (
+                <DropTargetsLayer
+                  sites={dragState.sites}
+                  mode="move"
+                  activeKey={dragState.activeKey}
+                  markerSize={moveSites?.markerSize}
+                  renderMarker={moveSites?.renderMarker}
+                />
+              )}
+              {dragState && movePreview !== false && (
+                <div
+                  className="st__move-preview"
+                  data-st-move-preview=""
+                  data-node-id={dragState.nodeId}
+                  data-over-target={dragState.activeKey !== null ? "true" : "false"}
+                  style={
+                    {
+                      left: dragState.point.x,
+                      top: dragState.point.y,
+                      "--st-move-preview-width": `${dragState.width}px`,
+                      "--st-move-preview-height": `${dragState.height}px`,
+                      ...(resolvedDragPreviewSize !== undefined
+                        ? { "--st-move-preview-size": `${resolvedDragPreviewSize}px` }
+                        : {}),
+                    } as CSSProperties
+                  }
+                >
+                  <div className="st__move-preview-content">
+                    {hasCustomDragPreview ? (
+                      movePreviewContent
+                    ) : (
+                      <div className="st__move-preview-default" />
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
             {!certifiedLayout && !layoutError && pending && (
               <div className="st__status" role="status" data-testid="st-pending">

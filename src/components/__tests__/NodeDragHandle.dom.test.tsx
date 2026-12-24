@@ -1,152 +1,227 @@
 import type { ReactNode } from "react";
-import { fireEvent, render } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { fireEvent, render, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vite-plus/test";
 import NodeDragHandle from "../Nodes/NodeDragHandle.tsx";
 import useNodeDragHandle from "../../hooks/useNodeDragHandle.ts";
-import { ST_NODE_DRAG_MIME, getNodeDragId, isNodeDrag } from "../../utils/node-drag.ts";
-import { FakeDataTransfer, dragEvent } from "../../utils/__tests__/drag-fixture.ts";
+import type { StDagMovePreview, StDagNodeProps, StDagProps } from "../../types/canvas.ts";
+import type { StDagLayoutInput, StDagLayoutResult } from "../../types/layout.ts";
+import type { PlanarityChecker, StDagEdge, StDagNode } from "../../types/st.ts";
+import StDag from "../../container/StDag.tsx";
 
-function renderInNode(nodeId: string, children: ReactNode) {
-  return render(<div data-st-node={nodeId}>{children}</div>);
+const alwaysPlanar: PlanarityChecker = { test: () => ({ planar: true }) };
+
+function makeEngine() {
+  return vi.fn((input: StDagLayoutInput): StDagLayoutResult => {
+    const positions = new Map(
+      input.nodes.map((node, index) => [node.id, { x: index * 200, y: 0 }]),
+    );
+    const routes = new Map(
+      input.edges.map((edge) => [
+        edge.id ?? `${edge.source}->${edge.target}`,
+        [
+          { x: 0, y: 20 },
+          { x: 100, y: 20 },
+        ],
+      ]),
+    );
+    return { positions, routes, status: { certified: true } };
+  });
+}
+
+const nodes: StDagNode[] = [
+  { id: "s", type: "card", data: {}, width: 100, height: 40 },
+  { id: "a", type: "card", data: {}, width: 120, height: 48 },
+  { id: "t", type: "card", data: {}, width: 100, height: 40 },
+];
+
+const edges: StDagEdge[] = [
+  { source: "s", target: "a" },
+  { source: "a", target: "t" },
+];
+
+function makeDefaultCardNode(preview?: StDagMovePreview) {
+  return function CardNode(props: StDagNodeProps) {
+    const { id, movable, moveSource } = props;
+    return (
+      <div>
+        <span data-testid={`label-${id}`}>{id}</span>
+        {movable && moveSource === "handle" && (
+          <NodeDragHandle nodeId={id} disabled={!movable} title="移动节点" preview={preview} />
+        )}
+      </div>
+    );
+  };
+}
+
+function renderDag(
+  options: {
+    CardNode?: (props: StDagNodeProps) => ReactNode;
+    moveSource?: StDagProps["moveSource"];
+    movePreview?: StDagProps["movePreview"];
+  } = {},
+) {
+  const CardNode = options.CardNode ?? makeDefaultCardNode();
+  return render(
+    <StDag
+      defaultNodes={nodes}
+      defaultEdges={edges}
+      nodeTypes={{ card: CardNode }}
+      layoutEngine={makeEngine()}
+      planarity={alwaysPlanar}
+      width={800}
+      height={400}
+      movable
+      moveSource={options.moveSource ?? "handle"}
+      movePreview={options.movePreview}
+    />,
+  );
+}
+
+function startHandleDrag(
+  handle: HTMLElement,
+  start = { x: 100, y: 100 },
+  move = { x: 120, y: 100 },
+) {
+  fireEvent.pointerDown(handle, {
+    pointerId: 1,
+    button: 0,
+    clientX: start.x,
+    clientY: start.y,
+  });
+  fireEvent.pointerMove(window, {
+    pointerId: 1,
+    clientX: move.x,
+    clientY: move.y,
+  });
 }
 
 describe("NodeDragHandle", () => {
-  it("拖拽时写入自定义 MIME，并把整个节点盒设为拖拽预览", () => {
-    const { container } = renderInNode("a", <NodeDragHandle nodeId="a" />);
-    const node = container.querySelector<HTMLElement>("[data-st-node]");
-    if (!node) throw new Error("缺少节点盒");
-    node.getBoundingClientRect = () =>
-      ({
-        left: 100,
-        top: 50,
-        width: 200,
-        height: 80,
-        right: 300,
-        bottom: 130,
-        x: 100,
-        y: 50,
-        toJSON: () => ({}),
-      }) as DOMRect;
+  it("抓手启动指针拖拽并渲染随画布缩放的默认圆形预览，不依赖 DataTransfer", async () => {
+    const { container } = renderDag();
+    await waitFor(() => expect(container.querySelector('[data-node-id="a"]')).toBeTruthy());
+    const wrapper = container.querySelector<HTMLElement>('[data-node-id="a"]');
+    const handle = wrapper?.querySelector<HTMLElement>(".st__node-drag-handle");
+    if (!wrapper || !handle) throw new Error("缺少节点或拖拽抓手");
 
-    const handle = container.querySelector<HTMLElement>(".st__node-drag-handle");
-    if (!handle) throw new Error("缺少拖拽抓手");
-    expect(handle.getAttribute("draggable")).toBe("true");
+    expect(wrapper.getAttribute("draggable")).toBeNull();
+    expect(handle.getAttribute("draggable")).toBeNull();
+    expect(handle.hasAttribute("data-st-drag-handle")).toBe(true);
     expect(handle.getAttribute("data-disabled")).toBe("false");
-    expect(handle.getAttribute("title")).toBe("拖动节点");
+    expect(handle.getAttribute("title")).toBe("移动节点");
     expect(handle.querySelectorAll("svg circle")).toHaveLength(6);
 
-    const dataTransfer = new FakeDataTransfer();
-    const event = dragEvent("dragstart", dataTransfer, { clientX: 130, clientY: 70 });
-    fireEvent(handle, event);
+    startHandleDrag(handle, { x: 100, y: 100 }, { x: 120, y: 104 });
+    await waitFor(() => expect(container.querySelector("[data-st-move-preview]")).toBeTruthy());
+    const preview = container.querySelector<HTMLElement>("[data-st-move-preview]");
+    if (!preview) throw new Error("缺少拖拽预览");
+    expect(preview.getAttribute("data-node-id")).toBe("a");
+    expect(preview.getAttribute("data-over-target")).toBe("false");
+    expect(preview.querySelector(".st__move-preview-default")).toBeTruthy();
+    expect(preview.style.left).toBe("120px");
+    expect(preview.style.top).toBe("104px");
+    expect(preview.style.getPropertyValue("--st-move-preview-width")).toBe("120px");
+    expect(preview.style.getPropertyValue("--st-move-preview-height")).toBe("48px");
+    expect(preview.style.getPropertyValue("--st-move-preview-size")).toBe("24px");
+    // 预览位于 .st__viewport 内，尺寸随画布 transform scale(zoom) 一起缩放
+    expect(preview.closest(".st__viewport")).toBeTruthy();
 
-    expect(event.defaultPrevented).toBe(false);
-    expect(dataTransfer.effectAllowed).toBe("move");
-    expect(dataTransfer.getData(ST_NODE_DRAG_MIME)).toBe("a");
-    expect(isNodeDrag(dataTransfer as unknown as DataTransfer)).toBe(true);
-    expect(getNodeDragId(dataTransfer as unknown as DataTransfer)).toBe("a");
-    expect(dataTransfer.dragImageCalls).toEqual([{ image: node, x: 30, y: 20 }]);
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 160, clientY: 80 });
+    await waitFor(() => expect(preview.style.left).toBe("160px"));
+    expect(preview.style.top).toBe("80px");
+
+    fireEvent.pointerUp(window, { pointerId: 1 });
+    await waitFor(() => expect(container.querySelector("[data-st-move-preview]")).toBeNull());
   });
 
-  it("preview 自定义离屏预览，并以预览中心作为 drag image", () => {
-    const { container } = renderInNode(
-      "a",
-      <NodeDragHandle nodeId="a" preview={<span data-testid="preview">P</span>} />,
+  it("preview 支持自定义节点或按节点信息渲染的函数，并覆盖画布 movePreview", async () => {
+    const customPreview = <span data-testid="custom-preview">P</span>;
+    const seen = vi.fn(
+      (info: {
+        node: StDagNode;
+        width: number;
+        height: number;
+        size: number;
+        overTarget: boolean;
+      }) => (
+        <span data-testid="fn-preview">
+          {info.node.id}:{info.width}x{info.height}:{info.size}:{String(info.overTarget)}
+        </span>
+      ),
     );
-    const handle = container.querySelector<HTMLElement>(".st__node-drag-handle");
-    const preview = document.querySelector<HTMLElement>(".st__node-drag-preview");
-    if (!handle || !preview) throw new Error("缺少拖拽抓手或预览");
-    expect(preview.querySelector('[data-testid="preview"]')).toBeTruthy();
-    preview.getBoundingClientRect = () =>
-      ({
-        left: 0,
-        top: 0,
-        width: 40,
-        height: 40,
-        right: 40,
-        bottom: 40,
-        x: 0,
-        y: 0,
-        toJSON: () => ({}),
-      }) as DOMRect;
-
-    const dataTransfer = new FakeDataTransfer();
-    fireEvent(handle, dragEvent("dragstart", dataTransfer));
-
-    expect(dataTransfer.getData(ST_NODE_DRAG_MIME)).toBe("a");
-    expect(dataTransfer.dragImageCalls).toEqual([{ image: preview, x: 20, y: 20 }]);
-  });
-
-  it("disabled 时不可拖拽且不写入 payload", () => {
-    const { container } = renderInNode("a", <NodeDragHandle nodeId="a" disabled />);
-    const handle = container.querySelector<HTMLElement>(".st__node-drag-handle");
+    const customCard = makeDefaultCardNode(customPreview);
+    const view = renderDag({ CardNode: customCard, movePreview: { render: seen } });
+    await waitFor(() => expect(view.container.querySelector(".st__node-drag-handle")).toBeTruthy());
+    const handle = view.container.querySelector<HTMLElement>(".st__node-drag-handle");
     if (!handle) throw new Error("缺少拖拽抓手");
-
-    expect(handle.getAttribute("draggable")).toBe("false");
-    expect(handle.getAttribute("data-disabled")).toBe("true");
-
-    const dataTransfer = new FakeDataTransfer();
-    const event = dragEvent("dragstart", dataTransfer);
-    fireEvent(handle, event);
-
-    expect(event.defaultPrevented).toBe(true);
-    expect(dataTransfer.types).toEqual([]);
-    expect(dataTransfer.dragImageCalls).toEqual([]);
-  });
-
-  it("支持自定义内容和提示文案；节点盒外不设置 drag image", () => {
-    const { container } = render(
-      <NodeDragHandle nodeId="a" title="移动节点">
-        <span data-testid="custom-handle">::</span>
-      </NodeDragHandle>,
+    startHandleDrag(handle);
+    await waitFor(() =>
+      expect(view.container.querySelector('[data-testid="custom-preview"]')).toBeTruthy(),
     );
-    const handle = container.querySelector<HTMLElement>(".st__node-drag-handle");
-    if (!handle) throw new Error("缺少拖拽抓手");
-    expect(handle.getAttribute("title")).toBe("移动节点");
-    expect(container.querySelector("svg")).toBeNull();
-    expect(container.querySelector('[data-testid="custom-handle"]')).toBeTruthy();
+    expect(view.container.querySelector(".st__move-preview-default")).toBeNull();
+    expect(seen).not.toHaveBeenCalled();
+    fireEvent.pointerUp(window, { pointerId: 1 });
 
-    const dataTransfer = new FakeDataTransfer();
-    fireEvent(handle, dragEvent("dragstart", dataTransfer));
-    expect(dataTransfer.getData(ST_NODE_DRAG_MIME)).toBe("a");
-    expect(dataTransfer.dragImageCalls).toEqual([]);
+    // 抓手未提供 preview 时回退到 StDag 的 movePreview.render
+    const second = renderDag({ movePreview: { render: seen } });
+    await waitFor(() =>
+      expect(second.container.querySelector(".st__node-drag-handle")).toBeTruthy(),
+    );
+    const defaultHandle = second.container.querySelector<HTMLElement>(".st__node-drag-handle");
+    if (!defaultHandle) throw new Error("缺少拖拽抓手");
+    startHandleDrag(defaultHandle);
+    await waitFor(() =>
+      expect(second.container.querySelector('[data-testid="fn-preview"]')).toBeTruthy(),
+    );
+    expect(second.container.querySelector('[data-testid="fn-preview"]')?.textContent).toBe(
+      "a:120x48:24:false",
+    );
+    expect(seen).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(window, { pointerId: 1 });
   });
 
-  it("useNodeDragHandle 可把拖拽行为展开到任意元素并选择 self 预览", () => {
-    function CustomHandle({ nodeId }: { nodeId: string }) {
-      const handle = useNodeDragHandle<HTMLDivElement>({ nodeId, dragImage: "self" });
+  it("disabled 抓手不启动拖拽；useNodeDragHandle 可展开到任意元素", async () => {
+    const customHandleDown = vi.fn();
+    function CustomHandleNode() {
+      const handle = useNodeDragHandle<HTMLSpanElement>({ nodeId: "a" });
       return (
-        <div data-testid="custom-handle" {...handle}>
-          <svg aria-hidden="true" />
-        </div>
+        <span
+          data-testid="custom-handle"
+          {...handle}
+          onPointerDown={(event) => {
+            customHandleDown(event.pointerId);
+            handle.onPointerDown(event);
+          }}
+        />
       );
     }
+    const customView = renderDag({
+      CardNode: ({ movable, moveSource }) =>
+        movable && moveSource === "handle" ? <CustomHandleNode /> : <span />,
+    });
+    await waitFor(() =>
+      expect(customView.container.querySelector('[data-testid="custom-handle"]')).toBeTruthy(),
+    );
+    const custom = customView.container.querySelector<HTMLElement>('[data-testid="custom-handle"]');
+    if (!custom) throw new Error("缺少自定义抓手");
+    expect(custom.hasAttribute("data-st-drag-handle")).toBe(true);
+    startHandleDrag(custom);
+    expect(customHandleDown).toHaveBeenCalledWith(1);
+    await waitFor(() =>
+      expect(customView.container.querySelector("[data-st-move-preview]")).toBeTruthy(),
+    );
+    fireEvent.pointerUp(window, { pointerId: 1 });
 
-    const { container } = renderInNode("a", <CustomHandle nodeId="a" />);
-    const node = container.querySelector<HTMLElement>("[data-st-node]");
-    const handle = container.querySelector<HTMLElement>('[data-testid="custom-handle"]');
-    if (!node || !handle) throw new Error("缺少节点盒或自定义抓手");
-    node.getBoundingClientRect = () =>
-      ({
-        left: 100,
-        top: 50,
-        width: 200,
-        height: 80,
-        right: 300,
-        bottom: 130,
-        x: 100,
-        y: 50,
-        toJSON: () => ({}),
-      }) as DOMRect;
-
-    expect(handle.getAttribute("draggable")).toBe("true");
-    expect(handle.hasAttribute("data-st-drag-handle")).toBe(true);
-
-    const dataTransfer = new FakeDataTransfer();
-    const event = dragEvent("dragstart", dataTransfer, { clientX: 130, clientY: 70 });
-    fireEvent(handle, event);
-
-    expect(event.defaultPrevented).toBe(false);
-    expect(dataTransfer.getData(ST_NODE_DRAG_MIME)).toBe("a");
-    expect(dataTransfer.dragImageCalls).toEqual([]);
+    const disabledView = renderDag({
+      CardNode: ({ movable, moveSource }) =>
+        movable && moveSource === "handle" ? <NodeDragHandle nodeId="a" disabled /> : <span />,
+    });
+    await waitFor(() =>
+      expect(disabledView.container.querySelector(".st__node-drag-handle")).toBeTruthy(),
+    );
+    const disabled = disabledView.container.querySelector<HTMLElement>(".st__node-drag-handle");
+    if (!disabled) throw new Error("缺少禁用抓手");
+    expect(disabled.getAttribute("data-disabled")).toBe("true");
+    startHandleDrag(disabled);
+    expect(disabledView.container.querySelector("[data-st-move-preview]")).toBeNull();
   });
 });

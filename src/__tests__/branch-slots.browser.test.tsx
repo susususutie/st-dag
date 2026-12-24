@@ -1,8 +1,20 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { NodeDropTargets, StDag } from "../index.ts";
-import type { StDagGraph, StDagHandle } from "../types/index.ts";
+import { NodeDropTargets, StDag, useInsertionTargets } from "../index.ts";
+import type { NodeDropTargetEnabled, StDagGraph, StDagHandle } from "../types/index.ts";
 import { waitFitView } from "./_helper.ts";
+
+/** 外部拖入落点：业务侧用 hook 取落点并渲染共用显示组件 */
+function InsertTargets({
+  enabled,
+  markerSize,
+}: {
+  enabled?: NodeDropTargetEnabled;
+  markerSize?: number;
+}) {
+  const sites = useInsertionTargets(true, { enabled, markerSize });
+  return <NodeDropTargets sites={sites} mode="insert" enabled={enabled} markerSize={markerSize} />;
+}
 
 const GRAPH: StDagGraph = {
   nodes: [
@@ -64,9 +76,7 @@ describe("串行节点分支槽位渲染", () => {
         defaultNodes={GRAPH.nodes}
         defaultEdges={GRAPH.edges}
       >
-        <NodeDropTargets
-          active
-          createNode={() => ({ id: "x" })}
+        <InsertTargets
           enabled={(target, mode) =>
             mode === "insert" &&
             target.kind === "branch" &&
@@ -112,9 +122,7 @@ describe("串行节点分支槽位渲染", () => {
         defaultNodes={COMPLEX.nodes}
         defaultEdges={COMPLEX.edges}
       >
-        <NodeDropTargets
-          active
-          createNode={() => ({ id: "x" })}
+        <InsertTargets
           enabled={(target, mode) =>
             mode === "insert" &&
             target.kind === "branch" &&
@@ -159,9 +167,7 @@ describe("串行节点分支槽位渲染", () => {
         defaultNodes={COMPLEX.nodes}
         defaultEdges={COMPLEX.edges}
       >
-        <NodeDropTargets
-          active
-          createNode={() => ({ id: "x" })}
+        <InsertTargets
           enabled={(target, mode) =>
             mode === "insert" &&
             target.kind === "branch" &&
@@ -210,9 +216,7 @@ describe("串行节点分支槽位渲染", () => {
         defaultNodes={COMPLEX.nodes}
         defaultEdges={COMPLEX.edges}
       >
-        <NodeDropTargets
-          active
-          createNode={() => ({ id: "x" })}
+        <InsertTargets
           enabled={(target, mode) =>
             mode === "insert" && target.kind === "main" && target.relation.scope === "port"
           }
@@ -252,9 +256,7 @@ describe("串行节点分支槽位渲染", () => {
         defaultNodes={COMPLEX.nodes}
         defaultEdges={COMPLEX.edges}
       >
-        <NodeDropTargets
-          active
-          createNode={() => ({ id: "x" })}
+        <InsertTargets
           enabled={(target, mode) =>
             mode === "insert" &&
             ((target.kind === "main" && target.relation.scope === "edge") ||
@@ -318,9 +320,7 @@ describe("串行节点分支槽位渲染", () => {
         defaultNodes={fanOut.nodes}
         defaultEdges={fanOut.edges}
       >
-        <NodeDropTargets
-          active
-          createNode={() => ({ id: "x" })}
+        <InsertTargets
           enabled={(target, mode) =>
             mode === "insert" &&
             target.kind === "branch" &&
@@ -378,11 +378,7 @@ describe("串行节点分支槽位渲染", () => {
         defaultEdges={fanOut.edges}
         direction="TB"
       >
-        <NodeDropTargets
-          active
-          enabled={["serial", "branch-edge", "branch-middle"]}
-          createNode={() => ({ id: "x" })}
-        />
+        <InsertTargets enabled={["serial", "branch-edge", "branch-middle"]} />
       </StDag>,
     );
 
@@ -445,9 +441,7 @@ describe("串行节点分支槽位渲染", () => {
           handle = value;
         }}
       >
-        <NodeDropTargets
-          active
-          createNode={() => ({ id: "x" })}
+        <InsertTargets
           enabled={(target, mode) =>
             mode === "insert" && target.kind === "main" && target.relation.scope === "port"
           }

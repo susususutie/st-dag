@@ -13,6 +13,8 @@ export { default as useSelection } from "./hooks/useSelection.ts";
 export { default as useNodesInitialized } from "./hooks/useNodesInitialized.ts";
 export { default as useLayoutStatus } from "./hooks/useLayoutStatus.ts";
 export { default as useNodeDragHandle } from "./hooks/useNodeDragHandle.ts";
+export { default as useInsertionTargets } from "./hooks/useInsertionTargets.ts";
+export type { UseInsertionTargetsOptions } from "./hooks/useInsertionTargets.ts";
 export type {
   NodeDragHandleAttributes,
   UseNodeDragHandleOptions,
@@ -32,7 +34,7 @@ export { default as ViewportPortal } from "./components/ViewportPortal.tsx";
 export { useStDagContext } from "./contexts/StDagContext.tsx";
 export type { NodeDragHandleProps } from "./components/Nodes/NodeDragHandle.tsx";
 export type {
-  NodeDropTargetsEditEvent,
+  NodeDropTargetEnabled,
   NodeDropTargetsMarkerProps,
   NodeDropTargetsMode,
   NodeDropTargetsProps,
@@ -61,8 +63,7 @@ export {
   moveNodeBeforeNode,
   moveNodeToEdge,
 } from "./utils/editing.ts";
-export { getInsertionSites, getMoveTargets } from "./utils/insertion-sites.ts";
-export { ST_NODE_DRAG_MIME, getNodeDragId, isNodeDrag } from "./utils/node-drag.ts";
+export { getInsertionSites, getMoveSites } from "./utils/insertion-sites.ts";
 export { getNodeStructure } from "./utils/node-structure.ts";
 export { getNodesBounds } from "./utils/nodes.ts";
 export type { NodesBounds } from "./utils/nodes.ts";

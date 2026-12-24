@@ -1,5 +1,10 @@
 import { createContext, useContext } from "react";
-import type { StDagFitViewOptions, StDagLayoutSnapshot, StDagViewport } from "../types/canvas.ts";
+import type {
+  StDagFitViewOptions,
+  StDagLayoutSnapshot,
+  StDagStartNodeMoveOptions,
+  StDagViewport,
+} from "../types/canvas.ts";
 import type { StDagDimensions } from "../types/layout.ts";
 import type { StDagDirection, StDagGraph } from "../types/st.ts";
 
@@ -27,6 +32,12 @@ export interface StDagContextValue {
   getViewport: () => StDagViewport;
   getGraph: () => StDagGraph;
   getLayoutSnapshot: () => StDagLayoutSnapshot | null;
+  /** 开始节点移动指针拖拽会话；由整节点或抓手在 pointerdown 时调用 */
+  startNodeMove: (
+    nodeId: string,
+    event: { clientX: number; clientY: number; pointerId: number; button: number },
+    options?: StDagStartNodeMoveOptions,
+  ) => void;
 }
 
 export const StDagContext = createContext<StDagContextValue | null>(null);

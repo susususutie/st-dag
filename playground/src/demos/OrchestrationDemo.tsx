@@ -4,7 +4,6 @@ import {
   Controls,
   MiniMap,
   NodeDragHandle,
-  NodeDropTargets,
   StDag,
   type StDagEdge,
   type StDagHandle,
@@ -48,7 +47,7 @@ function StepNode({
   data,
   deletable,
   movable,
-  dragSource,
+  moveSource,
   deleteNode,
 }: StDagNodeProps<StepData>) {
   return (
@@ -76,9 +75,9 @@ function StepNode({
         <span className="label">{data.action}</span>
       </div>
       {data.desc ? <div className="desc">{data.desc}</div> : null}
-      {movable && dragSource === "handle" && (
+      {movable && moveSource === "handle" && (
         <div className="demo-step-drag">
-          <NodeDragHandle nodeId={id} preview={<span className="demo-drag-preview" />}>
+          <NodeDragHandle nodeId={id} preview={<span className="demo-move-preview" />}>
             <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
               <path
                 d="M8 2.5v11M2.5 8h11M5.8 4.7L8 2.5l2.2 2.2M5.8 11.3L8 13.5l2.2-2.2M4.7 5.8L2.5 8l2.2 2.2M11.3 5.8L13.5 8l-2.2 2.2"
@@ -248,6 +247,15 @@ export default function OrchestrationDemo() {
         deletable
         movable
         fitView
+        moveSites={{
+          markerSize: 30,
+          enabled: ["serial", "branch-edge", "branch-middle"],
+          renderMarker: (_, { active, markerProps }) => (
+            <div {...markerProps}>
+              <DropTargetIcon active={active} />
+            </div>
+          ),
+        }}
         rankGap={120}
         nodeGap={16}
         onSelectionChange={setSelected}
@@ -263,15 +271,6 @@ export default function OrchestrationDemo() {
           ["--st-drop-target-icon-size" as string]: "18px",
         }}
       >
-        <NodeDropTargets
-          markerSize={30}
-          enabled={["serial", "branch-edge", "branch-middle"]}
-          renderMarker={(_, { active, markerProps }) => (
-            <div {...markerProps}>
-              <DropTargetIcon active={active} />
-            </div>
-          )}
-        />
         <Background variant="dots" gap={20} size={1} />
         <Controls />
         <MiniMap />

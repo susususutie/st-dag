@@ -67,6 +67,8 @@ export default class StDagStore {
       moveNodeToParallelAnchor: (nodeId, anchorNodeId, branchIndex) =>
         requireInstance().moveNodeToParallelAnchor(nodeId, anchorNodeId, branchIndex),
       deleteNodes: (nodeIds) => requireInstance().deleteNodes(nodeIds),
+      moveNodeToSite: (nodeId, site) => requireInstance().moveNodeToSite(nodeId, site),
+      insertNodeAtSite: (site, node) => requireInstance().insertNodeAtSite(site, node),
     };
   }
 

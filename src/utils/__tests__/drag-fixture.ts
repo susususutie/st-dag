@@ -1,8 +1,7 @@
-/** jsdom 没有 DataTransfer，用最小实现验证拖拽 payload 与 drag image。 */
+/** happy-dom 没有 DataTransfer，用最小实现验证外部拖入 payload 与 dropEffect。 */
 export class FakeDataTransfer {
   effectAllowed = "none";
   dropEffect = "none";
-  readonly dragImageCalls: Array<{ image: Element; x: number; y: number }> = [];
   private readonly data = new Map<string, string>();
 
   get types(): string[] {
@@ -24,13 +23,8 @@ export class FakeDataTransfer {
     }
     this.data.delete(type);
   }
-
-  setDragImage(image: Element, x: number, y: number): void {
-    this.dragImageCalls.push({ image, x, y });
-  }
 }
 
-/** 用 MouseEvent 携带 clientX/clientY，避免 jsdom 缺少 DragEvent 导致坐标丢失 */
 export function dragEvent(
   type: string,
   dataTransfer: FakeDataTransfer,

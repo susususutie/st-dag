@@ -1,4 +1,12 @@
-import type { ComponentType, CSSProperties, ReactNode, Ref } from "react";
+import type {
+  ComponentType,
+  CSSProperties,
+  DragEvent as ReactDragEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+  Ref,
+} from "react";
 import type { XYPosition } from "./general.ts";
 import type {
   StDagAlign,
@@ -13,7 +21,7 @@ import type {
   StDagEdge,
   StDagGraph,
   StDagNode,
-  StDagNodeDragSource,
+  StDagMoveSource,
   StDagNodeStructure,
   StDagValidation,
 } from "./st.ts";
@@ -29,7 +37,7 @@ export interface StDagNodeProps<T = Record<string, unknown>> {
   /** 画布开启移动且当前节点允许移动时为 true；自定义节点据此启用拖拽 */
   movable: boolean;
   /** 当前节点解析后的拖拽源；"handle" 时由自定义节点渲染 NodeDragHandle */
-  dragSource: StDagNodeDragSource;
+  moveSource: StDagMoveSource;
   /** 当前节点在图结构中的位置信息，供业务判断删除/移动权限等策略 */
   structure: StDagNodeStructure;
   /** 删除当前节点，走画布编辑事务；失败时返回原因 */
@@ -72,7 +80,15 @@ export interface StDagFitViewOptions {
 
 export type NodeDropTarget = "serial" | "branch-edge" | "branch-middle";
 
-export interface StDagInsertionSiteOptions {
+export type NodeDropTargetsMode = "move" | "insert";
+
+export type NodeDropTargetEnabled =
+  | boolean
+  | NodeDropTarget
+  | NodeDropTarget[]
+  | ((target: StDagSite, mode: NodeDropTargetsMode) => boolean);
+
+export interface StDagSiteOptions {
   /** 目标标记直径（图坐标像素），间距或可用线段不足的目标会被省略；默认 24 */
   markerSize?: number;
   /** 是否生成并行分支新增槽位；默认 false */
@@ -121,11 +137,75 @@ export interface StDagBranchDropSite {
 }
 
 /** 可拖入/移动节点的位置（全量点位，移动场景只做过滤） */
-export type StDagInsertionSite = StDagMainDropSite | StDagBranchDropSite;
+export type StDagSite = StDagMainDropSite | StDagBranchDropSite;
 
-export interface StDagInsertionSitesInput {
+export interface StDagSitesInput {
   graph: StDagGraph;
   edgeRoutes: ReadonlyMap<string, XYPosition[]>;
+}
+
+export interface NodeDropTargetsMarkerProps {
+  className: string;
+  "data-testid": string;
+  "data-st-drop-target": string;
+  "data-kind": string;
+  "data-mode": NodeDropTargetsMode;
+  "data-active": "true" | "false";
+  style: CSSProperties;
+  onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => void;
+  onClick: (event: ReactMouseEvent<HTMLDivElement>) => void;
+  onDragOver: (event: ReactDragEvent<HTMLDivElement>) => void;
+  onDragLeave: (event: ReactDragEvent<HTMLDivElement>) => void;
+  onDrop: (event: ReactDragEvent<HTMLDivElement>) => void;
+}
+
+export interface NodeDropTargetsRenderState {
+  active: boolean;
+  mode: NodeDropTargetsMode;
+  key: string;
+  markerProps: NodeDropTargetsMarkerProps;
+  Marker: (props: { children?: ReactNode }) => ReactNode;
+}
+
+/** 内置节点移动落点提交后的事件；外部拖入新增由业务自行处理结果 */
+export interface StDagMoveEvent {
+  nodeId: string;
+  site: StDagSite;
+  result: StDagEditResult;
+}
+
+export interface StDagMoveSitesOptions {
+  /** 过滤可落点目标；缺省仅启用 serial 主轴落点 */
+  enabled?: NodeDropTargetEnabled;
+  /** 目标标记直径（图坐标像素），同时决定指针命中半径 */
+  markerSize?: number;
+  renderMarker?: (target: StDagSite, state: NodeDropTargetsRenderState) => ReactNode;
+}
+
+export interface StDagMovePreviewInfo {
+  node: StDagNode;
+  /** 图坐标下的节点尺寸（预览随画布缩放） */
+  width: number;
+  height: number;
+  /** 解析后的默认预览圆形直径（图坐标像素）：movePreview.size 或 min(节点短边, 落点标记尺寸) */
+  size: number;
+  /** 当前指针是否命中可落点 */
+  overTarget: boolean;
+}
+
+/** 移动预览内容：静态 ReactNode，或按节点信息渲染的回调 */
+export type StDagMovePreview = ReactNode | ((info: StDagMovePreviewInfo) => ReactNode);
+
+export interface StDagMovePreviewOptions {
+  /** 全局默认预览圆形直径（图坐标像素，随画布缩放）；缺省取 min(节点短边, moveSites.markerSize ?? 24) */
+  size?: number;
+  /** 自定义预览内容；缺省为节点轮廓收成圆形的默认预览 */
+  render?: StDagMovePreview;
+}
+
+export interface StDagStartNodeMoveOptions {
+  preview?: StDagMovePreview;
+  onActivate?: () => void;
 }
 
 /**
@@ -172,7 +252,13 @@ export interface StDagProps {
   /** 开启节点移动交互；true 使用默认规则，函数按节点/结构单独判定。默认 false */
   movable?: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
   /** movable 开启时的拖拽入口：node 为整节点拖拽（默认），handle 为仅抓手拖拽 */
-  dragSource?: StDagNodeDragSource;
+  moveSource?: StDagMoveSource;
+  /** 内置移动落点：false 关闭；默认仅显示主轴落点 */
+  moveSites?: false | StDagMoveSitesOptions;
+  /** 移动预览：false 关闭；默认为节点轮廓收成圆形的默认预览，可配置全局直径与自定义渲染 */
+  movePreview?: false | StDagMovePreviewOptions;
+  /** 内置移动落点提交事务后回调（含节点、点位与编辑结果） */
+  onMove?: (event: StDagMoveEvent) => void;
   /** 附加组件（Background/Controls/MiniMap/NodeToolbar 等），以子节点形式渲染 */
   children?: ReactNode;
   /** 根节点 id；未传入时自动生成 stdag- 前缀 id */
@@ -288,4 +374,8 @@ export interface StDagHandle {
   ) => Promise<StDagEditResult>;
   /** 批量删除节点并重连剩余图；候选图校验或布局失败时整体回滚 */
   deleteNodes: (nodeIds: string[]) => Promise<StDagEditResult>;
+  /** 将节点移动到指定落点（移动目标或插入目标均可解析）；失败时回滚 */
+  moveNodeToSite: (nodeId: string, site: StDagSite) => Promise<StDagEditResult>;
+  /** 在指定落点插入新节点；失败时回滚 */
+  insertNodeAtSite: (site: StDagSite, node: StDagNode) => Promise<StDagEditResult>;
 }

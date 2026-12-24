@@ -17,6 +17,7 @@ export function makeContextValue(overrides: Partial<StDagContextValue> = {}): St
     getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
     getGraph: () => ({ nodes: [], edges: [] }),
     getLayoutSnapshot: () => null,
+    startNodeMove: () => {},
     ...overrides,
   };
 }

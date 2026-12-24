@@ -47,6 +47,8 @@
   --st-drop-target-active-color: #fff;
   --st-drop-target-shadow: 0 1px 4px rgb(37 99 235 / 25%);
   --st-drop-target-z-index: 2;
+  --st-move-preview-border: #2563eb;
+  --st-move-preview-background: #fff;
 
   --st-status-background: #eff6ff;
   --st-status-border: #bfdbfe;
@@ -319,12 +321,67 @@
   pointer-events: none;
 }
 
-/* 自定义拖拽预览容器：离屏渲染，仅供 setDragImage 快照 */
-.st__node-drag-preview {
-  position: fixed;
-  top: -10000px;
-  left: -10000px;
+/* 节点移动预览：挂在视口层图坐标中，尺寸随画布缩放；默认由节点轮廓收成圆形 */
+.st__move-preview {
+  --st-move-preview-diameter: var(--st-move-preview-size, 24px);
+  position: absolute;
+  z-index: calc(var(--st-drop-target-z-index) + 1);
   pointer-events: none;
+}
+
+.st__move-preview-content {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.st__move-preview-default {
+  box-sizing: border-box;
+  width: var(--st-move-preview-diameter);
+  height: var(--st-move-preview-diameter);
+  border: 1.5px solid var(--st-move-preview-border);
+  border-radius: 50%;
+  background: var(--st-move-preview-background);
+  animation: st-move-preview-morph 230ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.st__move-preview[data-over-target="true"] .st__move-preview-default {
+  border-color: var(--st-drop-target-active-background);
+  background: var(--st-drop-target-active-background);
+}
+
+@keyframes st-move-preview-morph {
+  0% {
+    width: var(--st-move-preview-width, 24px);
+    height: var(--st-move-preview-height, 24px);
+    border-radius: var(--st-node-radius);
+    background-color: transparent;
+  }
+  18% {
+    width: var(--st-move-preview-width, 24px);
+    height: var(--st-move-preview-height, 24px);
+    border-radius: var(--st-node-radius);
+    background-color: transparent;
+  }
+  100% {
+    width: var(--st-move-preview-diameter);
+    height: var(--st-move-preview-diameter);
+    border-radius: 50%;
+    background-color: var(--st-move-preview-background);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st__move-preview-default {
+    animation: none;
+  }
+}
+
+.st-dag[data-moving="true"],
+.st-dag[data-moving="true"] .st__node {
+  cursor: grabbing;
 }
 
 /* 内置拖拽目标：边 / 节点端口上的 + 标记 */
@@ -351,6 +408,15 @@
 
 .st__drop-target[data-mode="insert"] {
   cursor: copy;
+}
+
+.st__drop-target[data-mode="move"] {
+  cursor: default;
+  pointer-events: none;
+}
+
+.st__drop-target[data-mode="move"] svg {
+  pointer-events: none;
 }
 
 .st__drop-target[data-active="true"] {

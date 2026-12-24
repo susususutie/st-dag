@@ -4,10 +4,15 @@ import DefaultNode from "../components/Nodes/DefaultNode.tsx";
 import SourceNode from "../components/Nodes/SourceNode.tsx";
 import TargetNode from "../components/Nodes/TargetNode.tsx";
 import JunctionNode from "../components/Nodes/JunctionNode.tsx";
-import type { StDagEditResult, StDagNodeProps, StDagNodeTypes } from "../types/canvas.ts";
+import type {
+  StDagEditResult,
+  StDagNodeProps,
+  StDagNodeTypes,
+  StDagStartNodeMoveOptions,
+} from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
 import type { StDagDimensions } from "../types/layout.ts";
-import type { StDagNode, StDagNodeDragSource, StDagNodeStructure } from "../types/st.ts";
+import type { StDagNode, StDagMoveSource, StDagNodeStructure } from "../types/st.ts";
 import { createNodeStructureFallback } from "../utils/node-structure.ts";
 
 interface NodeRendererProps {
@@ -19,9 +24,14 @@ interface NodeRendererProps {
   onMeasure: (id: string, dimensions: StDagDimensions) => void;
   deletable: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
   movable: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
-  dragSource: StDagNodeDragSource;
+  moveSource: StDagMoveSource;
   structures: ReadonlyMap<string, StDagNodeStructure>;
   onDeleteNode: (id: string) => Promise<StDagEditResult>;
+  onNodeMoveStart?: (
+    nodeId: string,
+    event: { clientX: number; clientY: number; pointerId: number; button: number },
+    options?: StDagStartNodeMoveOptions,
+  ) => void;
 }
 
 const BUILT_IN_NODE_TYPES: Record<string, ComponentType<StDagNodeProps>> = {
@@ -41,9 +51,10 @@ export default function NodeRenderer({
   onMeasure,
   deletable,
   movable,
-  dragSource,
+  moveSource,
   structures,
   onDeleteNode,
+  onNodeMoveStart,
 }: NodeRendererProps) {
   const deletePolicy = typeof deletable === "function" ? deletable : undefined;
   const deletableEnabled = !!deletable;
@@ -78,11 +89,12 @@ export default function NodeRenderer({
             selected={selectedId === node.id}
             deletable={nodeDeletable}
             movable={nodeMovable}
-            dragSource={dragSource}
+            moveSource={moveSource}
             structure={structure}
             onSelect={onSelect}
             onMeasure={onMeasure}
             onDelete={onDeleteNode}
+            onNodeMoveStart={onNodeMoveStart}
           />
         );
       })}
