@@ -1,5 +1,5 @@
 import type { XYPosition } from "../../types/general.ts";
-import type { StDagJustify } from "../../types/layout.ts";
+import type { StDagMainAlign } from "../../types/layout.ts";
 import type { LayoutPath, LayoutStep } from "./structure.ts";
 
 export interface TrunkLayoutOptions {
@@ -9,10 +9,10 @@ export interface TrunkLayoutOptions {
   vGap?: number;
   /** 主轴方向，horizontal 从左到右，vertical 从上到下 */
   direction?: "horizontal" | "vertical";
-  /** 交叉轴（主干）对齐，类比 flexbox 的 align-items；默认 center */
-  align?: "start" | "center" | "end";
-  /** 主轴（并行分支落位）对齐，类比 flexbox 的 justify-content；默认 start */
-  justify?: StDagJustify;
+  /** 交叉轴（主干）对齐；默认 center */
+  crossAlign?: "start" | "center" | "end";
+  /** 主轴（并行分支落位）对齐；默认 source */
+  mainAlign?: StDagMainAlign;
   /** 未测量节点默认宽度 */
   defaultNodeWidth?: number;
   /** 未测量节点默认高度 */
@@ -45,8 +45,8 @@ export function layoutTrunk(
     hGap = 160,
     vGap = 16,
     direction = "horizontal",
-    align = "center",
-    justify = "start",
+    crossAlign = "center",
+    mainAlign = "source",
   } = opts;
   const normalized = steps;
 
@@ -133,16 +133,20 @@ export function layoutTrunk(
           ? rowCenters[(middle - 1) / 2]
           : (rowCenters[middle / 2 - 1] + rowCenters[middle / 2]) / 2;
     const groupCrossAnchor =
-      align === "start" ? firstRowCenter : align === "end" ? lastRowCenter : centerRowAnchor;
+      crossAlign === "start"
+        ? firstRowCenter
+        : crossAlign === "end"
+          ? lastRowCenter
+          : centerRowAnchor;
     const groupCrossStart = centerCross - groupCrossAnchor;
 
     let rowCross = groupCrossStart;
     for (const row of rowGeom) {
-      const spaceBetween = justify === "space-between" && row.path.length > 1;
+      const spaceBetween = mainAlign === "space-between" && row.path.length > 1;
       const mainShift =
-        justify === "start" || justify === "space-between"
+        mainAlign === "source" || mainAlign === "space-between"
           ? 0
-          : justify === "end"
+          : mainAlign === "target"
             ? stepMainLength - row.mainLength
             : (stepMainLength - row.mainLength) / 2;
       const gap = spaceBetween ? (stepMainLength - row.widthSum) / (row.path.length - 1) : hGap;

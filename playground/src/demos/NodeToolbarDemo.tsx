@@ -3,7 +3,7 @@ import { NodeToolbar, StDag, type NodeToolbarAlign, type NodeToolbarPosition } f
 import { BASIC_GRAPH, DemoScene, DemoSelect } from "./shared.tsx";
 
 const DIRECTIONS = ["LR", "RL", "TB", "BT"] as const;
-const POSITIONS: NodeToolbarPosition[] = ["before", "after", "cross-start", "cross-end"];
+const POSITIONS: NodeToolbarPosition[] = ["source", "target", "start", "end"];
 const ALIGNS: NodeToolbarAlign[] = ["start", "center", "end"];
 const NODE_IDS = BASIC_GRAPH.nodes.map((n) => n.id);
 
@@ -12,7 +12,7 @@ export default function NodeToolbarDemo() {
   const [nodeId, setNodeId] = useState<string>("");
   const [isVisible, setIsVisible] = useState<"auto" | "true" | "false">("auto");
   const [direction, setDirection] = useState<(typeof DIRECTIONS)[number]>("LR");
-  const [position, setPosition] = useState<NodeToolbarPosition>("cross-start");
+  const [position, setPosition] = useState<NodeToolbarPosition>("start");
   const [align, setAlign] = useState<NodeToolbarAlign>("center");
 
   const visibleProp = isVisible === "auto" ? undefined : isVisible === "true";

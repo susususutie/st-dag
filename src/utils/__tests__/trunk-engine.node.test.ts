@@ -25,7 +25,7 @@ function input(overrides: Partial<StDagLayoutInput> = {}): StDagLayoutInput {
       ["b", { width: 100, height: 40 }],
       ["t", { width: 100, height: 40 }],
     ]),
-    options: { direction: "LR", rankGap: 160, nodeGap: 16, align: "center" },
+    options: { direction: "LR", rankGap: 160, nodeGap: 16, crossAlign: "center" },
     ...overrides,
   };
 }
@@ -45,10 +45,10 @@ describe("createTrunkLayoutEngine", () => {
 
   it("RL 会镜像坐标但保持路由与端口语义", () => {
     const lr = createTrunkLayoutEngine(structure)(
-      input({ options: { direction: "LR", rankGap: 160, nodeGap: 16, align: "center" } }),
+      input({ options: { direction: "LR", rankGap: 160, nodeGap: 16, crossAlign: "center" } }),
     );
     const rl = createTrunkLayoutEngine(structure)(
-      input({ options: { direction: "RL", rankGap: 160, nodeGap: 16, align: "center" } }),
+      input({ options: { direction: "RL", rankGap: 160, nodeGap: 16, crossAlign: "center" } }),
     );
     expect(rl.status.certified).toBe(true);
     const lrS = lr.positions.get("s")!;
@@ -66,10 +66,10 @@ describe("createTrunkLayoutEngine", () => {
 
   it("TB/BT 使用纵向主干并给出上下端口", () => {
     const tb = createTrunkLayoutEngine(structure)(
-      input({ options: { direction: "TB", rankGap: 160, nodeGap: 16, align: "center" } }),
+      input({ options: { direction: "TB", rankGap: 160, nodeGap: 16, crossAlign: "center" } }),
     );
     const bt = createTrunkLayoutEngine(structure)(
-      input({ options: { direction: "BT", rankGap: 160, nodeGap: 16, align: "center" } }),
+      input({ options: { direction: "BT", rankGap: 160, nodeGap: 16, crossAlign: "center" } }),
     );
     expect(tb.status.certified).toBe(true);
     expect(bt.status.certified).toBe(true);

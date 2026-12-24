@@ -604,11 +604,10 @@ function groupSlotCandidates(
       left >= 0 ? left : null,
       right < sorted.length ? right : null,
     ];
-    const side =
-      between[0] === null ? "cross-start" : between[1] === null ? "cross-end" : "cross-middle";
+    const side = between[0] === null ? "start" : between[1] === null ? "end" : "middle";
     const baseLane = between[0] === null ? sorted[0] : sorted[sorted.length - 1];
     const previewPath =
-      side === "cross-middle"
+      side === "middle"
         ? horizontal
           ? [
               { x: split, y: slotLane },
@@ -647,10 +646,10 @@ function groupSlotCandidates(
       point,
       previewPath,
     };
-    if (side === "cross-middle") {
+    if (side === "middle") {
       middles.push({ site, order: [stepIndex, between[0] ?? 0, between[1] ?? 0] });
     } else {
-      sides.push({ site, order: [stepIndex, side === "cross-start" ? 0 : 1] });
+      sides.push({ site, order: [stepIndex, side === "start" ? 0 : 1] });
     }
   }
   return { sides, middles };
@@ -686,7 +685,7 @@ function serialNodeSlotCandidates(
     const point = horizontal
       ? { x: (split + merge) / 2, y: slotLane }
       : { x: slotLane, y: (split + merge) / 2 };
-    const side = slotIndex === 0 ? "cross-start" : "cross-end";
+    const side = slotIndex === 0 ? "start" : "end";
     const between: [number | null, number | null] = slotIndex === 0 ? [null, 0] : [0, null];
     const previewPath = horizontal
       ? [

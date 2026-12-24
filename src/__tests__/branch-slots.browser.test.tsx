@@ -124,9 +124,7 @@ describe("串行节点分支槽位渲染", () => {
       >
         <InsertTargets
           enabled={(target, mode) =>
-            mode === "insert" &&
-            target.kind === "branch" &&
-            target.relation.scope === "cross-middle"
+            mode === "insert" && target.kind === "branch" && target.relation.scope === "middle"
           }
         />
       </StDag>,
@@ -172,7 +170,7 @@ describe("串行节点分支槽位渲染", () => {
             mode === "insert" &&
             target.kind === "branch" &&
             target.relation.anchorNodeId === undefined &&
-            target.relation.scope !== "cross-middle"
+            target.relation.scope !== "middle"
           }
         />
       </StDag>,

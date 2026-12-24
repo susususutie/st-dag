@@ -9,11 +9,11 @@ import type {
 } from "react";
 import type { XYPosition } from "./general.ts";
 import type {
-  StDagAlign,
+  StDagCrossAlign,
   StDagDimensions,
-  StDagJustify,
   StDagLayoutEngine,
   StDagLayoutStatus,
+  StDagMainAlign,
 } from "./layout.ts";
 import type {
   PlanarityChecker,
@@ -74,8 +74,22 @@ export interface StDagLayoutSnapshot {
   edgeRoutes: ReadonlyMap<string, XYPosition[]>;
 }
 
-export interface StDagFitViewOptions {
-  padding?: number;
+/**
+ * 画布四向留白（流向语义）：
+ * - source/target：主轴上游/下游侧，随 direction 翻转
+ * - start/end：交叉轴起始/末尾侧，横向图为上/下，纵向图为左/右，不随 direction 翻转
+ * 未提供的方向沿用默认 32，显式传 0 才清零。
+ */
+export interface Padding {
+  source?: number;
+  target?: number;
+  start?: number;
+  end?: number;
+}
+
+export interface FitViewOptions {
+  /** 四向留白；传数字表示四向使用同一值 */
+  padding?: Padding | number;
 }
 
 export type NodeDropTarget = "serial" | "branch-edge" | "branch-middle";
@@ -126,7 +140,7 @@ export interface StDagBranchDropSite {
   /** 相邻分支序号；边界侧另一端为 null */
   between: [number | null, number | null];
   relation: {
-    scope: "cross-start" | "cross-middle" | "cross-end" | "branch-inner";
+    scope: "start" | "middle" | "end" | "branch-inner";
     /** 串行节点并行化时的锚点节点 */
     anchorNodeId?: string;
     /** 分支内落点影响的逻辑边 */
@@ -231,10 +245,10 @@ export interface StDagProps {
   rankGap?: number;
   /** 节点框之间的最小间距 */
   nodeGap?: number;
-  /** 交叉轴（主干）对齐，类比 flex box 的 align-items；默认 center */
-  align?: StDagAlign;
-  /** 主轴（并行分支落位）对齐，类比 flex box 的 justify-content；默认 start */
-  justify?: StDagJustify;
+  /** 交叉轴（主干）对齐；默认 center */
+  crossAlign?: StDagCrossAlign;
+  /** 主轴（并行分支落位）对齐；默认 source */
+  mainAlign?: StDagMainAlign;
   /** 默认使用内置 stDAG 正交布局引擎 */
   layoutEngine?: StDagLayoutEngine;
   /** 默认使用内置平面性检查器 */
@@ -243,10 +257,12 @@ export interface StDagProps {
   width?: number;
   /** 画布高度；未提供时由 ResizeObserver 测量容器 */
   height?: number;
+  /** 最小缩放；默认 0.5 */
   minZoom?: number;
+  /** 最大缩放；默认 2 */
   maxZoom?: number;
-  /** 首次拿到认证布局后自动 fitView */
-  fitView?: boolean;
+  /** 首次拿到认证布局后自动 fitView；对象形式同时作为 fitView() 的默认参数 */
+  fitView?: boolean | FitViewOptions;
   /** 开启内置节点删除交互；true 使用默认规则，函数按节点/结构单独判定。默认 false */
   deletable?: boolean | ((node: StDagNode, structure: StDagNodeStructure) => boolean);
   /** 开启节点移动交互；true 使用默认规则，函数按节点/结构单独判定。默认 false */
@@ -322,7 +338,7 @@ export type StDagEditResult =
     };
 
 export interface StDagHandle {
-  fitView: (options?: StDagFitViewOptions) => void;
+  fitView: (options?: FitViewOptions) => void;
   /** 围绕画布中心放大 */
   zoomIn: () => void;
   /** 围绕画布中心缩小 */

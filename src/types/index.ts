@@ -24,15 +24,15 @@ export type {
   StDagValidationOptions,
 } from "./st.ts";
 export type {
-  StDagAlign,
+  StDagCrossAlign,
   StDagDimensions,
-  StDagJustify,
   StDagLayoutEngine,
   StDagLayoutInput,
   StDagLayoutOptions,
   StDagLayoutPorts,
   StDagLayoutResult,
   StDagLayoutStatus,
+  StDagMainAlign,
   StDagSyncLayoutEngine,
 } from "./layout.ts";
 export type {
@@ -48,7 +48,8 @@ export type {
   StDagEditOutcome,
   StDagEditResult,
   StDagEditSuccess,
-  StDagFitViewOptions,
+  FitViewOptions,
+  Padding,
   NodeDropTarget,
   NodeDropTargetEnabled,
   StDagMoveEvent,

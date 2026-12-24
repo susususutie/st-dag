@@ -26,7 +26,7 @@ export function matchesDropTargetEnabled(
   if (target.kind === "main" || target.relation.scope === "branch-inner") {
     return list.includes("serial");
   }
-  if (target.relation.scope === "cross-middle") return list.includes("branch-middle");
+  if (target.relation.scope === "middle") return list.includes("branch-middle");
   return list.includes("branch-edge");
 }
 

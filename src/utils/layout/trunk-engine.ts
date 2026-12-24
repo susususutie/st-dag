@@ -141,8 +141,8 @@ export function createTrunkLayoutEngine(
       hGap: options.rankGap ?? defaults.hGap ?? 160,
       vGap: options.nodeGap ?? defaults.vGap ?? 16,
       direction: trunkDirection,
-      align: options.align,
-      justify: options.justify,
+      crossAlign: options.crossAlign,
+      mainAlign: options.mainAlign,
     });
 
     const nodeMap = new Map<string, PositionedNode>();

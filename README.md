@@ -98,17 +98,28 @@ interface StDagEdge<T = Record<string, unknown>> {
 
 `stDagLayoutEngine` 是项目唯一布局：它先把 `nodes/edges` 分解为布局专用的串并联结构，再计算中央主干、分叉与汇合路由。布局结果必须通过 `validateOrthogonalLayout` 的最终几何验收才会渲染。
 
-| prop           | 默认值     | 说明                                                                   |
-| -------------- | ---------- | ---------------------------------------------------------------------- |
-| `direction`    | `"LR"`     | `LR` / `RL` / `TB` / `BT`                                              |
-| `rankGap`      | `160`      | 主轴连接段/相邻层间距                                                  |
-| `nodeGap`      | `16`       | 并行分支间距                                                           |
-| `align`        | `"center"` | 交叉轴（主干）对齐：`start` / `center` / `end`                         |
-| `justify`      | `"start"`  | 主轴（并行分支落位）对齐：`start` / `center` / `end` / `space-between` |
-| `layoutEngine` | 内置       | 同步或异步布局引擎                                                     |
-| `planarity`    | 内置       | 可注入的 `PlanarityChecker`                                            |
+| prop           | 默认值     | 说明                                                                       |
+| -------------- | ---------- | -------------------------------------------------------------------------- |
+| `direction`    | `"LR"`     | `LR` / `RL` / `TB` / `BT`                                                  |
+| `rankGap`      | `160`      | 主轴连接段/相邻层间距                                                      |
+| `nodeGap`      | `16`       | 并行分支间距                                                               |
+| `crossAlign`   | `"center"` | 交叉轴（主干）对齐：`start` / `center` / `end`                             |
+| `mainAlign`    | `"source"` | 主轴（并行分支落位）对齐：`source` / `center` / `target` / `space-between` |
+| `minZoom`      | `0.5`      | 最小缩放                                                                   |
+| `maxZoom`      | `2`        | 最大缩放                                                                   |
+| `fitView`      | `false`    | 首次布局后自动适配；对象形式同时作为 `fitView()` 的默认参数                |
+| `layoutEngine` | 内置       | 同步或异步布局引擎                                                         |
+| `planarity`    | 内置       | 可注入的 `PlanarityChecker`                                                |
 
-`align` / `justify` 类比 flexbox 的 `align-items` / `justify-content`：`align` 以主干为基准，`start` 让首条分支端口落在主干上、`end` 贴末条分支，`center` 让主干穿过中间分支（偶数条分支时为中间两条之间）；`justify` 在组内主轴跨度内移动整条分支，`start` / `center` / `end` 分别对齐分支头、居中、对齐分支尾，`space-between` 则拉大多节点分支的内部间距，使各分支首尾同时对齐。`space-between` 下单节点分支保持在组起点，`rankGap` 成为最小间距。两者只影响位置，不改变节点尺寸。
+`crossAlign` / `mainAlign` 对应 flexbox 的 `align-items` / `justify-content`：`crossAlign` 以主干为基准，`start` 让首条分支端口落在主干上、`end` 贴末条分支，`center` 让主干穿过中间分支（偶数条分支时为中间两条之间）；`mainAlign` 在组内主轴跨度内移动整条分支，`source` / `center` / `target` 分别对齐分支头、居中、对齐分支尾，`space-between` 则拉大多节点分支的内部间距，使各分支首尾同时对齐。`space-between` 下单节点分支保持在组起点，`rankGap` 成为最小间距。两者只影响位置，不改变节点尺寸。
+
+`fitView` 支持对象形式配置 `Padding`，四向均使用流向语义：`source` / `target` 对应主轴上游/下游，`start` / `end` 对应交叉轴起始/末尾侧（横向图为上/下，纵向图为左/右）。未提供的方向默认 32，显式写 `0` 才清零；`padding` 也可直接传数字，表示四向使用同一值。`StDagProps.fitView` 的对象会作为 `fitView()` 的默认参数，实例方法显式传入的字段按字段覆盖：
+
+```tsx
+<StDag fitView={{ padding: { source: 64, start: 24 } }} ... />
+ref.current?.fitView({ padding: { target: 16 } });
+ref.current?.fitView({ padding: 10 });
+```
 
 布局认证失败时不会降级为交叉布局：`onLayoutStatus` 会收到 `certified: false` 与原因，画布显示“布局未通过认证”。
 
@@ -121,7 +132,7 @@ const ref = useRef<StDagHandle>(null);
 
 <StDag ref={ref} defaultNodes={nodes} defaultEdges={edges} fitView />;
 
-ref.current?.fitView({ padding: 48 });
+ref.current?.fitView({ padding: { source: 48, target: 48 } });
 ref.current?.getViewport();
 ref.current?.getGraph();
 ref.current?.getLayoutStatus();
@@ -129,7 +140,7 @@ ref.current?.getLayoutStatus();
 
 | 方法                                       | 说明                                                 |
 | ------------------------------------------ | ---------------------------------------------------- |
-| `fitView(options?)`                        | 适配当前认证布局                                     |
+| `fitView(options?)`                        | 适配当前认证布局；`options` 为 `FitViewOptions`      |
 | `zoomIn()` / `zoomOut()`                   | 围绕画布中心缩放                                     |
 | `getViewport()`                            | 读取 `{ x, y, zoom }`                                |
 | `getGraph()`                               | 读取当前节点与边                                     |
@@ -364,7 +375,7 @@ import { Background, Controls, MiniMap, StDag } from "st-dag";
 - `Background`：`dots` 或 `grid`，随视口平移缩放。
 - `Controls`：放大/缩小/重置为 100%/适配视口按钮，`position` 与 `showZoom` 等可按需配置。
 - `MiniMap`：缩略图，绘制节点与当前视口，点击可平移定位。
-- `NodeToolbar`：按 `selectedNodeId` 或显式 `nodeId` 定位到节点附近，`position` 按流向语义取 `before` / `after` / `cross-start` / `cross-end`，`align` 取 `start` / `center` / `end`；内容不随画布缩放。
+- `NodeToolbar`：按 `selectedNodeId` 或显式 `nodeId` 定位到节点附近，`position` 按流向语义取 `source` / `target` / `start` / `end`，`align` 取 `start` / `center` / `end`；内容不随画布缩放。
 - `ControlButton`：可放进 `Controls` 的自定义按钮，复用控制按钮样式。
 - 自定义覆盖层可通过 `useStDagContext()` 读取 `viewport`、`canvasSize`、`selectedNodeId`、`direction`、`fitView`、`zoomIn`、`zoomOut`、`getLayoutSnapshot` 等能力。
 
@@ -372,7 +383,7 @@ import { Background, Controls, MiniMap, StDag } from "st-dag";
 
 定位分两类，避免把“随画布方向变化”和“固定屏幕方位”混在一起：
 
-- **流向语义**（相对节点/主轴）：用于 `NodeToolbar.position`。`before/after` 表示主轴上游/下游，`cross-start/cross-end` 表示交叉轴两侧（坐标最小/最大侧）。取值随 `direction` 解析，切换 `LR/TB/...` 时含义不变。
+- **流向语义**（相对节点/主轴）：用于 `NodeToolbar.position` 与 `Padding`。`source/target` 表示主轴上游/下游，随 `direction` 翻转；`start/end` 表示交叉轴两侧（横向图为上/下，纵向图为左/右），不随 `direction` 翻转。切换 `LR/TB/...` 时字段含义不变。
 - **视口语义**（相对画布角落）：用于 `Controls` / `MiniMap` 的 `position`（如 `bottom-left`）。固定屏幕方位，不随 `direction` 变化。
 
 ## 画布层

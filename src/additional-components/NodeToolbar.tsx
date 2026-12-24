@@ -4,11 +4,11 @@ import type { StDagDirection } from "../types/st.ts";
 
 /**
  * 节点工具栏相对节点的放置侧（流向语义，随 direction 切换保持含义不变）：
- * - before/after：主轴侧（before=上游，after=下游）
- * - cross-start/cross-end：交叉轴侧（cross-start=交叉轴坐标最小侧：LR 时为上方，TB 时为左侧）
+ * - source/target：主轴侧（source=上游，target=下游）
+ * - start/end：交叉轴侧（start=交叉轴坐标最小侧：LR 时为上方，TB 时为左侧）
  * 视口角落定位（如 Controls/MiniMap 的 position）是另一类语义，仍使用物理方位。
  */
-export type NodeToolbarPosition = "before" | "after" | "cross-start" | "cross-end";
+export type NodeToolbarPosition = "source" | "target" | "start" | "end";
 export type NodeToolbarAlign = "start" | "center" | "end";
 
 export interface NodeToolbarProps {
@@ -16,7 +16,7 @@ export interface NodeToolbarProps {
   nodeId?: string;
   /** 是否可见；不传时在目标节点存在时显示 */
   isVisible?: boolean;
-  /** 相对节点的放置侧（流向语义），默认 "cross-start" */
+  /** 相对节点的放置侧（流向语义），默认 "start" */
   position?: NodeToolbarPosition;
   /** 沿节点边的对齐方式，默认 "center" */
   align?: NodeToolbarAlign;
@@ -29,7 +29,7 @@ type PhysicalSide = "top" | "right" | "bottom" | "left";
 
 function resolveSide(position: NodeToolbarPosition, direction: StDagDirection): PhysicalSide {
   switch (position) {
-    case "before":
+    case "source":
       return direction === "LR"
         ? "left"
         : direction === "RL"
@@ -37,7 +37,7 @@ function resolveSide(position: NodeToolbarPosition, direction: StDagDirection): 
           : direction === "TB"
             ? "top"
             : "bottom";
-    case "after":
+    case "target":
       return direction === "LR"
         ? "right"
         : direction === "RL"
@@ -45,9 +45,9 @@ function resolveSide(position: NodeToolbarPosition, direction: StDagDirection): 
           : direction === "TB"
             ? "bottom"
             : "top";
-    case "cross-start":
+    case "start":
       return direction === "LR" || direction === "RL" ? "top" : "left";
-    case "cross-end":
+    case "end":
       return direction === "LR" || direction === "RL" ? "bottom" : "right";
   }
 }
@@ -56,7 +56,7 @@ function resolveSide(position: NodeToolbarPosition, direction: StDagDirection): 
 export default function NodeToolbar({
   nodeId,
   isVisible,
-  position = "cross-start",
+  position = "start",
   align = "center",
   offset = 10,
   children,
@@ -77,7 +77,7 @@ export default function NodeToolbar({
   const h = nodeDim.height * zoom;
   const side = resolveSide(position, direction);
   const horizontalEdge = side === "top" || side === "bottom";
-  // 沿主轴的对齐要跟随主轴方向（RL/BT 翻转）；沿交叉轴的对齐不翻转（cross-start 恒为屏幕最小侧）
+  // 沿主轴的对齐要跟随主轴方向（RL/BT 翻转）；沿交叉轴的对齐不翻转（start 恒为屏幕最小侧）
   const alongMainAxis = horizontalEdge
     ? direction === "LR" || direction === "RL"
     : direction === "TB" || direction === "BT";

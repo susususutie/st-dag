@@ -138,8 +138,8 @@
 - `direction`：主方向，同时控制端口方向；默认从左到右。
 - `rankGap`：主轴连接段/相邻层间距，映射到旧版流程布局的 hGap。
 - `nodeGap`：并行分支之间的间距，映射到旧版流程布局的 vGap。
-- `align`：并行组在交叉轴（主干方向）上的对齐方式：start/center/end；默认 center。center 让主干穿过中间分支（偶数条分支为中间两条之间），两条分支时与旧版视觉一致。
-- `justify`：并行分支在组内主轴跨度上的落位：start/center/end/space-between；默认 start，保持旧版视觉；space-between 只拉伸多节点分支的内部间距，单节点分支保持在组起点。
+- `crossAlign`：并行组在交叉轴（主干方向）上的对齐方式：start/center/end；默认 center。start 固定为交叉轴坐标最小侧（横向图上/纵向图左），end 为最大侧，不随 direction 翻转。center 让主干穿过中间分支（偶数条分支为中间两条之间），两条分支时与旧版视觉一致。
+- `mainAlign`：并行分支在组内主轴跨度上的落位：source/center/target/space-between；默认 source，对应上游/下游侧；space-between 只拉伸多节点分支的内部间距，单节点分支保持在组起点。
 - 如果引擎不原生支持这些参数，适配或后处理 MUST 在验收中证明参数生效。
 
 ### 4.3 布局结果
@@ -355,7 +355,7 @@ nodes/edges
 
 ## 8. 架构与 API 约束
 
-- 公共 API 以 `nodes/edges/nodeTypes/edgeStates/direction/rankGap/nodeGap/align/justify/layoutEngine/planarity/onInvalid/onLayoutStatus/onGraphChange` 为核心；`getLayoutSnapshot()` 提供 graph/positions/dimensions/edgeRoutes。
+- 公共 API 以 `nodes/edges/nodeTypes/edgeStates/direction/rankGap/nodeGap/crossAlign/mainAlign/minZoom/maxZoom/fitView/layoutEngine/planarity/onInvalid/onLayoutStatus/onGraphChange` 为核心；`getLayoutSnapshot()` 提供 graph/positions/dimensions/edgeRoutes。
 - 拖拽组件：`NodeDropTargets`（受控落点显示，接收 `sites` / `mode` / `enabled` / `markerSize` / `activeKey` / 事件回调）、`NodeDragHandle`、`useNodeDragHandle`、`useInsertionTargets`、`StDag.moveSites` / `movePreview` / `autoPanOnNodeMove` / `autoPanSpeed` / `onMove`。
 - 图状态由画布内部状态管理，并同步到 `StDagProvider` 的可订阅 store；edges 是一等数据；编辑失败保持原图。
 - 实例方法包括：`fitView`、`zoomIn`、`zoomOut`、`getViewport`、`getGraph`、`getNodes`、`getNode`、`getEdges`、`getEdge`、`selectNode`、`clearSelection`、`getLayoutStatus`、`getLayoutSnapshot`、`insertNodeOnEdge`、`insertNodeAfterNode`、`insertNodeBeforeNode`、`moveNodeToEdge`。

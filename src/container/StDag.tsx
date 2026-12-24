@@ -17,10 +17,11 @@ import { StDagContext, type StDagContextValue } from "../contexts/StDagContext.t
 import { StDagStoreContext, useStDagStore } from "../contexts/StDagStoreContext.tsx";
 import useLatestRef from "../hooks/useLatestRef.ts";
 import type {
+  FitViewOptions,
+  Padding,
   StDagMovePreview,
   StDagEditOutcome,
   StDagEditResult,
-  StDagFitViewOptions,
   StDagHandle,
   StDagSite,
   StDagLayoutSnapshot,
@@ -37,7 +38,7 @@ import type {
   StDagLayoutResult,
   StDagLayoutStatus,
 } from "../types/layout.ts";
-import type { StDagGraph, StDagNode, StDagValidation } from "../types/st.ts";
+import type { StDagDirection, StDagGraph, StDagNode, StDagValidation } from "../types/st.ts";
 import { stDagLayoutEngine } from "../utils/layout/default.ts";
 import {
   AUTO_PAN_EDGE_THRESHOLD,
@@ -70,7 +71,7 @@ import { buildLayoutStructure, withBranchInserted } from "../utils/layout/struct
 
 const DEFAULT_RANK_GAP = 120;
 const DEFAULT_NODE_GAP = 16;
-const DEFAULT_MIN_ZOOM = 0.2;
+const DEFAULT_MIN_ZOOM = 0.5;
 const DEFAULT_MAX_ZOOM = 2;
 const DEFAULT_FIT_PADDING = 32;
 const DEFAULT_MARKER_SIZE = 24;
@@ -146,10 +147,50 @@ function layoutOptionsKey(
   direction: StDagProps["direction"],
   rankGap: number,
   nodeGap: number,
-  align: StDagProps["align"],
-  justify: StDagProps["justify"],
+  crossAlign: StDagProps["crossAlign"],
+  mainAlign: StDagProps["mainAlign"],
 ): string {
-  return `${direction ?? "LR"}|${rankGap}|${nodeGap}|${align ?? "center"}|${justify ?? "start"}`;
+  return `${direction ?? "LR"}|${rankGap}|${nodeGap}|${crossAlign ?? "center"}|${mainAlign ?? "source"}`;
+}
+
+function resolvePaddingValue(
+  field: keyof Padding,
+  defaults: Padding | undefined,
+  options: Padding | undefined,
+): number {
+  const value = options?.[field] ?? defaults?.[field];
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, value)
+    : DEFAULT_FIT_PADDING;
+}
+
+function normalizePadding(padding: Padding | number | undefined): Padding | undefined {
+  if (typeof padding !== "number") return padding;
+  return { source: padding, target: padding, start: padding, end: padding };
+}
+
+/** 把流向语义的四向留白映射为屏幕物理边距；start/end 不随 direction 翻转 */
+function resolveFitViewPadding(
+  direction: StDagDirection,
+  defaults: Padding | number | undefined,
+  options: Padding | number | undefined,
+) {
+  const defaultPadding = normalizePadding(defaults);
+  const optionPadding = normalizePadding(options);
+  const source = resolvePaddingValue("source", defaultPadding, optionPadding);
+  const target = resolvePaddingValue("target", defaultPadding, optionPadding);
+  const start = resolvePaddingValue("start", defaultPadding, optionPadding);
+  const end = resolvePaddingValue("end", defaultPadding, optionPadding);
+  switch (direction) {
+    case "LR":
+      return { top: start, right: target, bottom: end, left: source };
+    case "RL":
+      return { top: start, right: source, bottom: end, left: target };
+    case "TB":
+      return { top: source, right: end, bottom: target, left: start };
+    case "BT":
+      return { top: target, right: end, bottom: source, left: start };
+  }
 }
 
 function sameDimensions(
@@ -211,8 +252,8 @@ function StDagInner({
   direction = "LR",
   rankGap = DEFAULT_RANK_GAP,
   nodeGap = DEFAULT_NODE_GAP,
-  align = "center",
-  justify = "start",
+  crossAlign = "center",
+  mainAlign = "source",
   layoutEngine,
   planarity,
   width,
@@ -259,6 +300,9 @@ function StDagInner({
   const [viewport, setViewport] = useState<StDagViewport>({ x: 0, y: 0, zoom: 1 });
   const viewportRef = useRef(viewport);
   viewportRef.current = viewport;
+  const fitViewDefaultsRef = useLatestRef<FitViewOptions | undefined>(
+    typeof fitViewOnInit === "object" ? fitViewOnInit : undefined,
+  );
 
   const [layout, setLayout] = useState<ActiveLayout | null>(null);
   const layoutRef = useRef(layout);
@@ -338,7 +382,7 @@ function StDagInner({
     [dimensions, graph.nodes],
   );
   const dimensionsReady = graph.nodes.length > 0 && layoutDimensions.size === graph.nodes.length;
-  const optionsKey = layoutOptionsKey(direction, rankGap, nodeGap, align, justify);
+  const optionsKey = layoutOptionsKey(direction, rankGap, nodeGap, crossAlign, mainAlign);
 
   useEffect(() => {
     if (!validation.ok || !dimensionsReady) {
@@ -372,7 +416,7 @@ function StDagInner({
           nodes: graph.nodes,
           edges: graph.edges,
           dimensions: layoutDimensions,
-          options: { direction, rankGap, nodeGap, align, justify },
+          options: { direction, rankGap, nodeGap, crossAlign, mainAlign },
           branchOrder: layoutRef.current?.result.branchOrder,
         });
         if (cancelled || requestId !== layoutRequestRef.current) return;
@@ -410,13 +454,13 @@ function StDagInner({
       cancelled = true;
     };
   }, [
-    align,
+    crossAlign,
     dimensionsReady,
     direction,
     graph,
     layoutDimensions,
     engine,
-    justify,
+    mainAlign,
     nodeGap,
     onLayoutStatusRef,
     optionsKey,
@@ -470,7 +514,7 @@ function StDagInner({
   }, [dimensions]);
 
   const fitViewInternal = useCallback(
-    (options: StDagFitViewOptions = {}): boolean => {
+    (options: FitViewOptions = {}): boolean => {
       const active = layoutRef.current;
       if (!active || !active.result.status.certified) return false;
 
@@ -494,14 +538,20 @@ function StDagInner({
       }
       if (!Number.isFinite(minX) || !Number.isFinite(minY)) return false;
 
-      const padding = Math.max(0, options.padding ?? DEFAULT_FIT_PADDING);
+      const padding = resolveFitViewPadding(
+        direction,
+        fitViewDefaultsRef.current?.padding,
+        options.padding,
+      );
+      const innerWidth = Math.max(0, canvasWidth - padding.left - padding.right);
+      const innerHeight = Math.max(0, canvasHeight - padding.top - padding.bottom);
       const contentWidth = Math.max(1, maxX - minX);
       const contentHeight = Math.max(1, maxY - minY);
       const zoom = clamp(
         roundZoom(
           Math.min(
-            Math.max(1, canvasWidth - padding * 2) / contentWidth,
-            Math.max(1, canvasHeight - padding * 2) / contentHeight,
+            Math.max(1, innerWidth) / contentWidth,
+            Math.max(1, innerHeight) / contentHeight,
           ),
         ),
         minZoom,
@@ -509,16 +559,16 @@ function StDagInner({
       );
       setViewport({
         zoom,
-        x: (canvasWidth - contentWidth * zoom) / 2 - minX * zoom,
-        y: (canvasHeight - contentHeight * zoom) / 2 - minY * zoom,
+        x: padding.left + (innerWidth - contentWidth * zoom) / 2 - minX * zoom,
+        y: padding.top + (innerHeight - contentHeight * zoom) / 2 - minY * zoom,
       });
       return true;
     },
-    [canvasSize.height, canvasSize.width, maxZoom, minZoom],
+    [canvasSize.height, canvasSize.width, direction, fitViewDefaultsRef, maxZoom, minZoom],
   );
 
   const fitView = useCallback(
-    (options?: StDagFitViewOptions) => {
+    (options?: FitViewOptions) => {
       fitViewInternal(options);
     },
     [fitViewInternal],
@@ -935,7 +985,7 @@ function StDagInner({
           nodes: candidate.nodes,
           edges: candidate.edges,
           dimensions: candidateDimensions,
-          options: { direction, rankGap, nodeGap, align, justify },
+          options: { direction, rankGap, nodeGap, crossAlign, mainAlign },
           branchOrder: branchOrder ?? layoutRef.current?.result.branchOrder,
         });
 
@@ -985,12 +1035,12 @@ function StDagInner({
       }
     },
     [
-      align,
       checker,
+      crossAlign,
       dimensions,
       direction,
       engine,
-      justify,
+      mainAlign,
       nodeGap,
       onGraphChangeRef,
       onLayoutStatusRef,

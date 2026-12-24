@@ -58,14 +58,14 @@ describe("NodeToolbar", () => {
 
   it("使用选中节点作为默认目标，position/align 写入 data 属性", () => {
     renderToolbar(
-      <NodeToolbar position="after" align="start">
+      <NodeToolbar position="target" align="start">
         hi
       </NodeToolbar>,
       { selectedNodeId: "n1" },
     );
     const bar = screen.getByTestId("st-node-toolbar");
     expect(bar.getAttribute("data-node-id")).toBe("n1");
-    expect(bar.getAttribute("data-position")).toBe("after");
+    expect(bar.getAttribute("data-position")).toBe("target");
     expect(bar.getAttribute("data-align")).toBe("start");
     expect(bar.textContent).toBe("hi");
   });
@@ -77,40 +77,40 @@ describe("NodeToolbar", () => {
 
   it("LR 下四个 position 落在节点四侧", () => {
     const base = { selectedNodeId: "n1", direction: "LR" as const };
-    const { rerender } = renderToolbar(<NodeToolbar position="cross-start" />, base);
+    const { rerender } = renderToolbar(<NodeToolbar position="start" />, base);
     const s = (_pos: string) => (screen.getByTestId("st-node-toolbar") as HTMLElement).style;
-    expect(s("cross-start").top).toBe("40px"); // 50 - 10
+    expect(s("start").top).toBe("40px"); // 50 - 10
     rerender(
       <StDagContext.Provider value={ctx(base)}>
-        <NodeToolbar position="cross-end" />
+        <NodeToolbar position="end" />
       </StDagContext.Provider>,
     );
-    expect(s("cross-end").top).toBe("100px"); // 50+40+10
+    expect(s("end").top).toBe("100px"); // 50+40+10
     rerender(
       <StDagContext.Provider value={ctx(base)}>
-        <NodeToolbar position="before" />
+        <NodeToolbar position="source" />
       </StDagContext.Provider>,
     );
-    expect(s("before").left).toBe("90px"); // 100 - 10
+    expect(s("source").left).toBe("90px"); // 100 - 10
     rerender(
       <StDagContext.Provider value={ctx(base)}>
-        <NodeToolbar position="after" />
+        <NodeToolbar position="target" />
       </StDagContext.Provider>,
     );
-    expect(s("after").left).toBe("190px"); // 100+80+10
+    expect(s("target").left).toBe("190px"); // 100+80+10
   });
 
-  it("RL 下 before/after 沿主轴翻转，align=start/end 生效", () => {
+  it("RL 下 source/target 沿主轴翻转，align=start/end 生效", () => {
     const base = { selectedNodeId: "n1", direction: "RL" as const };
-    const { rerender } = renderToolbar(<NodeToolbar position="before" align="start" />, base);
+    const { rerender } = renderToolbar(<NodeToolbar position="source" align="start" />, base);
     const bar = () => screen.getByTestId("st-node-toolbar") as HTMLElement;
-    // RL before = right side
+    // RL source = right side
     expect(bar().style.left).toBe("190px");
     expect(bar().style.top).toBe("50px"); // align start -> top edge
     expect(bar().style.transform).toBe("translate(0, 0)");
     rerender(
       <StDagContext.Provider value={ctx(base)}>
-        <NodeToolbar position="before" align="end" />
+        <NodeToolbar position="source" align="end" />
       </StDagContext.Provider>,
     );
     expect(bar().style.left).toBe("190px");
@@ -118,14 +118,14 @@ describe("NodeToolbar", () => {
     expect(bar().style.transform).toBe("translate(0, -100%)");
   });
 
-  it("TB/BT 下 cross-start/cross-end 映射到左右侧", () => {
+  it("TB/BT 下 start/end 映射到左右侧", () => {
     const base = { selectedNodeId: "n1", direction: "TB" as const };
-    const { rerender } = renderToolbar(<NodeToolbar position="cross-start" />, base);
+    const { rerender } = renderToolbar(<NodeToolbar position="start" />, base);
     const bar = () => screen.getByTestId("st-node-toolbar") as HTMLElement;
     expect(bar().style.left).toBe("90px"); // left side
     rerender(
       <StDagContext.Provider value={ctx({ ...base, direction: "BT" })}>
-        <NodeToolbar position="cross-end" />
+        <NodeToolbar position="end" />
       </StDagContext.Provider>,
     );
     expect(bar().style.left).toBe("190px"); // right side
@@ -137,7 +137,7 @@ describe("NodeToolbar", () => {
     });
     const bar = screen.getByTestId("st-node-toolbar") as HTMLElement;
     // x = 10 + 100*2 = 210, y = 5 + 50*2 = 105, w=160, h=80
-    // cross-start default, LR: top = y - offset = 85, left = x + w/2 = 290
+    // start default, LR: top = y - offset = 85, left = x + w/2 = 290
     expect(bar.style.top).toBe("85px");
     expect(bar.style.left).toBe("290px");
   });

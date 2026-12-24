@@ -110,7 +110,7 @@ describe("layoutTrunk 交叉轴对齐", () => {
   const flow: LayoutStep[] = ["s", [["m1"], ["m2"]], "t"];
 
   it("center 按中间行中心对齐主干（两行时为中点）", () => {
-    const out = layoutTrunk(flow, mixedHeights, new Map(), { ...OPTS, align: "center" });
+    const out = layoutTrunk(flow, mixedHeights, new Map(), { ...OPTS, crossAlign: "center" });
 
     expect(out.get("s")!.y + 20).toBe(0);
     expect(out.get("t")!.y + 20).toBe(0);
@@ -128,7 +128,7 @@ describe("layoutTrunk 交叉轴对齐", () => {
     ]);
     const out = layoutTrunk(["s", [["m1"], ["m2"], ["m3"]], "t"], dimensions, new Map(), {
       ...OPTS,
-      align: "center",
+      crossAlign: "center",
     });
 
     expect(out.get("m2")!.y + 28).toBe(0);
@@ -137,18 +137,18 @@ describe("layoutTrunk 交叉轴对齐", () => {
   });
 
   it("start / end 把首末行中心落在主干上", () => {
-    const start = layoutTrunk(flow, mixedHeights, new Map(), { ...OPTS, align: "start" });
+    const start = layoutTrunk(flow, mixedHeights, new Map(), { ...OPTS, crossAlign: "start" });
     expect(start.get("m1")!.y + 110).toBe(0);
     expect(start.get("m2")!.y + 28).toBe(154);
 
-    const end = layoutTrunk(flow, mixedHeights, new Map(), { ...OPTS, align: "end" });
+    const end = layoutTrunk(flow, mixedHeights, new Map(), { ...OPTS, crossAlign: "end" });
     expect(end.get("m1")!.y + 110).toBe(-154);
     expect(end.get("m2")!.y + 28).toBe(0);
   });
 
   it("串行节点在所有对齐模式下都居中于主干", () => {
     for (const align of ["start", "center", "end"] as const) {
-      const out = layoutTrunk(["s", "a", "t"], DIMS, new Map(), { ...OPTS, align });
+      const out = layoutTrunk(["s", "a", "t"], DIMS, new Map(), { ...OPTS, crossAlign: align });
       expect(out.get("s")!.y + 20).toBe(0);
       expect(out.get("a")!.y + 20).toBe(0);
       expect(out.get("t")!.y + 20).toBe(0);
@@ -159,10 +159,10 @@ describe("layoutTrunk 交叉轴对齐", () => {
 describe("layoutTrunk 主轴对齐", () => {
   const flow: LayoutStep[] = ["s", [["p1", "p2"], ["b1"]], "t"];
 
-  it("start / center / end 只在组跨度内移动分支", () => {
-    const start = layoutTrunk(flow, DIMS, new Map(), { ...OPTS, justify: "start" });
-    const center = layoutTrunk(flow, DIMS, new Map(), { ...OPTS, justify: "center" });
-    const end = layoutTrunk(flow, DIMS, new Map(), { ...OPTS, justify: "end" });
+  it("source / center / target 只在组跨度内移动分支", () => {
+    const start = layoutTrunk(flow, DIMS, new Map(), { ...OPTS, mainAlign: "source" });
+    const center = layoutTrunk(flow, DIMS, new Map(), { ...OPTS, mainAlign: "center" });
+    const end = layoutTrunk(flow, DIMS, new Map(), { ...OPTS, mainAlign: "target" });
     const a1 = start.get("p1")!;
 
     expect(start.get("b1")!.x - a1.x).toBe(0);
@@ -177,12 +177,12 @@ describe("layoutTrunk 主轴对齐", () => {
     const start = layoutTrunk(flow, DIMS, new Map(), {
       ...OPTS,
       direction: "vertical",
-      justify: "start",
+      mainAlign: "source",
     });
     const end = layoutTrunk(flow, DIMS, new Map(), {
       ...OPTS,
       direction: "vertical",
-      justify: "end",
+      mainAlign: "target",
     });
 
     expect(end.get("b1")!.y - start.get("b1")!.y).toBe(200);
@@ -197,7 +197,7 @@ describe("layoutTrunk 主轴对齐", () => {
       ],
       "t",
     ];
-    const out = layoutTrunk(flow, DIMS, new Map(), { ...OPTS, justify: "space-between" });
+    const out = layoutTrunk(flow, DIMS, new Map(), { ...OPTS, mainAlign: "space-between" });
     const p1 = out.get("p1")!;
     const p2 = out.get("p2")!;
     const b1 = out.get("b1")!;
@@ -212,7 +212,7 @@ describe("layoutTrunk 主轴对齐", () => {
 
   it("space-between 下单节点分支保持在组起点", () => {
     const flow: LayoutStep[] = ["s", [["p1", "p2"], ["b1"]], "t"];
-    const out = layoutTrunk(flow, DIMS, new Map(), { ...OPTS, justify: "space-between" });
+    const out = layoutTrunk(flow, DIMS, new Map(), { ...OPTS, mainAlign: "space-between" });
 
     expect(out.get("b1")!.x).toBe(out.get("p1")!.x);
   });

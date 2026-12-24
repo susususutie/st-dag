@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import type {
-  StDagFitViewOptions,
+  FitViewOptions,
   StDagLayoutSnapshot,
   StDagStartNodeMoveOptions,
   StDagViewport,
@@ -24,7 +24,7 @@ export interface StDagContextValue {
   direction: StDagDirection;
   /** 直接替换视口；供 MiniMap 等组件做点击定位 */
   setViewport: (viewport: StDagViewport) => void;
-  fitView: (options?: StDagFitViewOptions) => void;
+  fitView: (options?: FitViewOptions) => void;
   /** 围绕画布中心放大 */
   zoomIn: () => void;
   /** 围绕画布中心缩小 */

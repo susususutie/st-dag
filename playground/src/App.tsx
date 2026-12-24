@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import BasicDemo from "./demos/BasicDemo.tsx";
+import FitViewDemo from "./demos/FitViewDemo.tsx";
 import ComplexStructureDemo from "./demos/ComplexStructureDemo.tsx";
 import DirectionDemo from "./demos/DirectionDemo.tsx";
 import SpacingDemo from "./demos/SpacingDemo.tsx";
@@ -28,7 +29,10 @@ interface Scene {
 const SCENES: Array<{ group: string; items: Scene[] }> = [
   {
     group: "基础",
-    items: [{ key: "basic", label: "校验 + 分层正交布局", render: <BasicDemo /> }],
+    items: [
+      { key: "basic", label: "校验 + 分层正交布局", render: <BasicDemo /> },
+      { key: "fit-view", label: "fitView 适配视口", render: <FitViewDemo /> },
+    ],
   },
   {
     group: "布局",

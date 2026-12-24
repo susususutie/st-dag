@@ -23,8 +23,8 @@ function layoutGraph(
       direction: options.direction ?? "LR",
       rankGap: options.rankGap ?? 160,
       nodeGap: options.nodeGap ?? 24,
-      align: "center",
-      justify: "start",
+      crossAlign: "center",
+      mainAlign: "source",
     },
   });
   if (!result.status.certified) throw new Error(result.status.reason ?? "布局未认证");
@@ -298,7 +298,13 @@ describe("getInsertionSites", () => {
       nodes: graph.nodes,
       edges: graph.edges,
       dimensions,
-      options: { direction: "LR", rankGap: 120, nodeGap: 24, align: "center", justify: "start" },
+      options: {
+        direction: "LR",
+        rankGap: 120,
+        nodeGap: 24,
+        crossAlign: "center",
+        mainAlign: "source",
+      },
     });
     if (!result.status.certified) throw new Error(result.status.reason ?? "布局未认证");
     const sites = getInsertionSites({ graph, edgeRoutes: result.routes }, { markerSize: 30 });
@@ -359,12 +365,12 @@ describe("getInsertionSites", () => {
     ).toBe(true);
     expect(
       slots
-        .filter((s) => s.kind === "branch" && s.relation.scope !== "cross-middle")
+        .filter((s) => s.kind === "branch" && s.relation.scope !== "middle")
         .every((s) => s.kind === "branch" && s.previewPath.length === 4),
     ).toBe(true);
     expect(
       slots
-        .filter((s) => s.kind === "branch" && s.relation.scope === "cross-middle")
+        .filter((s) => s.kind === "branch" && s.relation.scope === "middle")
         .every((s) => s.kind === "branch" && s.previewPath.length === 2),
     ).toBe(true);
   });

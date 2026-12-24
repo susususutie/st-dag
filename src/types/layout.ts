@@ -13,7 +13,8 @@ export interface StDagDimensions {
   height: number;
 }
 
-export type StDagAlign = "start" | "center" | "end";
+/** 交叉轴（主干）对齐：start 为上方/左侧，end 为下方/右侧，不随 direction 翻转 */
+export type StDagCrossAlign = "start" | "center" | "end";
 
 /**
  * 并行分支顺序提示：按并行组出现顺序的二维数组，
@@ -22,17 +23,17 @@ export type StDagAlign = "start" | "center" | "end";
  */
 export type StDagBranchOrder = ReadonlyArray<ReadonlyArray<string>>;
 
-/** 主轴（并行分支落位）对齐；space-between 只拉伸多节点分支的内部间距 */
-export type StDagJustify = StDagAlign | "space-between";
+/** 主轴（并行分支落位）对齐；source/target 对应上游/下游，space-between 只拉伸多节点分支的内部间距 */
+export type StDagMainAlign = "source" | "center" | "target" | "space-between";
 
 export interface StDagLayoutOptions {
   direction: StDagDirection;
   rankGap: number;
   nodeGap: number;
   /** 交叉轴（主干）对齐，类比 flexbox 的 align-items；默认 center */
-  align: StDagAlign;
-  /** 主轴（并行分支落位）对齐，类比 flexbox 的 justify-content；默认 start */
-  justify?: StDagJustify;
+  crossAlign: StDagCrossAlign;
+  /** 主轴（并行分支落位）对齐，类比 flexbox 的 justify-content；默认 source */
+  mainAlign?: StDagMainAlign;
 }
 
 export interface StDagLayoutInput {

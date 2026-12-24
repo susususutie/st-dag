@@ -194,7 +194,7 @@ describe("对齐与总线", () => {
     const positions = layoutTrunk(flow, dimensions, new Map(), {
       hGap: 160,
       vGap: 16,
-      align: "center",
+      crossAlign: "center",
     });
     const nodeMap = new Map(
       [...dimensions.keys()].map((id) => [id, { id, position: positions.get(id)! }]),
@@ -212,25 +212,25 @@ describe("对齐与总线", () => {
     expect(route("merge:1:m2")[0].y).toBe(77);
   });
 
-  it("justify 只移动分支，不改变分叉/汇合总线坐标", () => {
+  it("mainAlign 只移动分支，不改变分叉/汇合总线坐标", () => {
     const flow: LayoutStep[] = ["s", [["a1", "a2"], ["b1"]], "t"];
     const dimensions = new Map(
       ["s", "a1", "a2", "b1", "t"].map((id) => [id, { width: 100, height: 40 }]),
     );
-    const routesFor = (justify: "start" | "center" | "end") => {
+    const routesFor = (mainAlign: "source" | "center" | "target") => {
       const positions = layoutTrunk(flow, dimensions, new Map(), {
         hGap: 160,
         vGap: 16,
-        justify,
+        mainAlign,
       });
       const nodeMap = new Map(
         [...dimensions.keys()].map((id) => [id, { id, position: positions.get(id)! }]),
       );
       return getLayoutEdgeRoutes(flow, nodeMap, dimensions, "horizontal");
     };
-    const start = routesFor("start");
+    const start = routesFor("source");
     const center = routesFor("center");
-    const end = routesFor("end");
+    const end = routesFor("target");
     const route = (routes: typeof start, id: string) =>
       routes.find((item) => item.id === id)!.points;
 

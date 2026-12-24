@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
   StDag,
-  type StDagAlign,
+  type StDagCrossAlign,
   type StDagHandle,
-  type StDagJustify,
+  type StDagMainAlign,
   type StDagLayoutStatus,
   type StDagNode,
 } from "st-dag";
@@ -75,33 +75,33 @@ const MIXED_SIZE_NODES: StDagNode[] = [
   { id: "t", type: "target", data: { label: "结束" }, width: 120, height: 40 },
 ];
 
-const ALIGNS: Array<{ value: StDagAlign; label: string }> = [
+const CROSS_ALIGNS: Array<{ value: StDagCrossAlign; label: string }> = [
   { value: "start", label: "起始" },
   { value: "center", label: "居中" },
   { value: "end", label: "末尾" },
 ];
 
-const JUSTIFIES: Array<{ value: StDagJustify; label: string }> = [
-  { value: "start", label: "起始" },
+const MAIN_ALIGNS: Array<{ value: StDagMainAlign; label: string }> = [
+  { value: "source", label: "起始" },
   { value: "center", label: "居中" },
-  { value: "end", label: "末尾" },
+  { value: "target", label: "末尾" },
   { value: "space-between", label: "两端" },
 ];
 
-/** 间距与对齐：rankGap / nodeGap / align（交叉轴）/ justify（主轴） */
+/** 间距与对齐：rankGap / nodeGap / crossAlign（交叉轴）/ mainAlign（主轴） */
 export default function SpacingDemo() {
   const canvasRef = useRef<StDagHandle>(null);
   const [sizeMode, setSizeMode] = useState<SizeMode>("same");
   const [rankGap, setRankGap] = useState(80);
   const [nodeGap, setNodeGap] = useState(24);
-  const [align, setAlign] = useState<StDagAlign>("center");
-  const [justify, setJustify] = useState<StDagJustify>("start");
+  const [crossAlign, setCrossAlign] = useState<StDagCrossAlign>("center");
+  const [mainAlign, setMainAlign] = useState<StDagMainAlign>("source");
   const [status, setStatus] = useState<StDagLayoutStatus | null>(null);
   const fitPendingRef = useRef(true);
 
   useEffect(() => {
     if (!status?.certified || !fitPendingRef.current) return;
-    // 只在图/间距变化后适配；align/justify 切换不重新 fitView，避免包围盒变化导致视口跳动。
+    // 只在图/间距变化后适配；crossAlign/mainAlign 切换不重新 fitView，避免包围盒变化导致视口跳动。
     fitPendingRef.current = false;
     canvasRef.current?.fitView();
   }, [status]);
@@ -150,18 +150,18 @@ export default function SpacingDemo() {
           }}
         />,
         <DemoChips
-          key="align"
+          key="crossAlign"
           label="主干对齐"
-          value={align}
-          options={ALIGNS}
-          onChange={setAlign}
+          value={crossAlign}
+          options={CROSS_ALIGNS}
+          onChange={setCrossAlign}
         />,
         <DemoChips
-          key="justify"
+          key="mainAlign"
           label="分支对齐"
-          value={justify}
-          options={JUSTIFIES}
-          onChange={setJustify}
+          value={mainAlign}
+          options={MAIN_ALIGNS}
+          onChange={setMainAlign}
         />,
         metrics ? (
           <span key="metrics">
@@ -177,8 +177,8 @@ export default function SpacingDemo() {
         edges={EDGES}
         rankGap={rankGap}
         nodeGap={nodeGap}
-        align={align}
-        justify={justify}
+        crossAlign={crossAlign}
+        mainAlign={mainAlign}
         fitView
         style={{ height: "100%" }}
         onLayoutStatus={setStatus}

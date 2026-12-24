@@ -30,7 +30,7 @@ function run(nodes: StDagNode[], edges: StDagEdge[], direction: "LR" | "RL" | "T
     nodes,
     edges,
     dimensions: dimensions(nodes),
-    options: { direction, rankGap: 160, nodeGap: 16, align: "center" },
+    options: { direction, rankGap: 160, nodeGap: 16, crossAlign: "center" },
   });
 }
 
@@ -68,16 +68,16 @@ describe("默认布局：直接消费 nodes/edges", () => {
       ["t", { width: 100, height: 40 }],
     ]);
 
-    for (const align of ["start", "center", "end"] as const) {
-      for (const justify of ["start", "center", "end", "space-between"] as const) {
+    for (const crossAlign of ["start", "center", "end"] as const) {
+      for (const mainAlign of ["source", "center", "target", "space-between"] as const) {
         for (const direction of ["LR", "RL", "TB", "BT"] as const) {
           const result = stDagLayoutEngine({
             nodes,
             edges,
             dimensions: sizes,
-            options: { direction, rankGap: 160, nodeGap: 16, align, justify },
+            options: { direction, rankGap: 160, nodeGap: 16, crossAlign, mainAlign },
           });
-          expect(result.status.certified, `${direction}/${align}/${justify}`).toBe(true);
+          expect(result.status.certified, `${direction}/${crossAlign}/${mainAlign}`).toBe(true);
           expect(result.status.validation?.metrics.crossings).toBe(0);
         }
       }

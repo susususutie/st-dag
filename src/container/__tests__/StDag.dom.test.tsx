@@ -68,7 +68,7 @@ describe("StDag 渲染", () => {
     await waitFor(() => expect(onLayoutStatus).toHaveBeenCalledWith({ certified: true }));
   });
 
-  it("align / justify 传入布局引擎，配置变化时重新布局", async () => {
+  it("crossAlign / mainAlign 传入布局引擎，配置变化时重新布局", async () => {
     const engine = makeEngine();
     const { rerender } = render(
       <StDag
@@ -78,15 +78,15 @@ describe("StDag 渲染", () => {
         planarity={alwaysPlanar}
         width={800}
         height={400}
-        align="start"
-        justify="end"
+        crossAlign="start"
+        mainAlign="target"
       />,
     );
 
     await waitFor(() =>
       expect(engine.mock.calls.at(-1)?.[0].options).toMatchObject({
-        align: "start",
-        justify: "end",
+        crossAlign: "start",
+        mainAlign: "target",
       }),
     );
     const calls = engine.mock.calls.length;
@@ -99,15 +99,15 @@ describe("StDag 渲染", () => {
         planarity={alwaysPlanar}
         width={800}
         height={400}
-        align="center"
-        justify="start"
+        crossAlign="center"
+        mainAlign="source"
       />,
     );
 
     await waitFor(() => expect(engine.mock.calls.length).toBeGreaterThan(calls));
     expect(engine.mock.calls.at(-1)?.[0].options).toMatchObject({
-      align: "center",
-      justify: "start",
+      crossAlign: "center",
+      mainAlign: "source",
     });
   });
 
@@ -228,6 +228,110 @@ describe("StDag 渲染", () => {
     expect(viewport?.zoom).toBeCloseTo(1.472, 3);
     expect(viewport?.x).toBeCloseTo(32, 3);
     expect(viewport?.y).toBeCloseTo(170.56, 2);
+  });
+
+  it("fitView 按 direction 解析四向 padding，并自动应用 prop 对象默认参数", async () => {
+    const cases = [
+      { direction: "LR", x: 100, y: 189.8, zoom: 1.26 },
+      { direction: "RL", x: 70, y: 189.8, zoom: 1.26 },
+      { direction: "TB", x: 50, y: 185.8, zoom: 1.46 },
+      { direction: "BT", x: 50, y: 155.8, zoom: 1.46 },
+    ] as const;
+    for (const item of cases) {
+      const ref = createRef<StDagHandle>();
+      const { unmount } = render(
+        <StDag
+          ref={ref}
+          nodes={nodes}
+          edges={edges}
+          layoutEngine={makeEngine()}
+          planarity={alwaysPlanar}
+          width={800}
+          height={400}
+          direction={item.direction}
+          fitView={{ padding: { source: 100, target: 70, start: 50, end: 20 } }}
+        />,
+      );
+      await waitFor(() => expect(ref.current?.getViewport().x).toBeCloseTo(item.x, 2));
+      const viewport = ref.current?.getViewport();
+      expect(viewport?.zoom).toBeCloseTo(item.zoom, 3);
+      expect(viewport?.y).toBeCloseTo(item.y, 2);
+      unmount();
+    }
+  });
+
+  it("fitView 显式 options 按字段覆盖 prop 默认，未提供方向回退 32", async () => {
+    const ref = createRef<StDagHandle>();
+    render(
+      <StDag
+        ref={ref}
+        nodes={nodes}
+        edges={edges}
+        layoutEngine={makeEngine()}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        fitView={{ padding: { source: 100 } }}
+      />,
+    );
+    await waitFor(() => expect(ref.current?.getViewport().x).toBeCloseTo(100, 2));
+
+    act(() => ref.current?.fitView({ padding: { source: 0 } }));
+    const viewport = ref.current?.getViewport();
+    expect(viewport?.zoom).toBeCloseTo(1.536, 3);
+    expect(viewport?.x).toBeCloseTo(0, 2);
+    expect(viewport?.y).toBeCloseTo(169.28, 2);
+  });
+
+  it("fitView padding 支持数字简写，四向同值且可被显式参数覆盖", async () => {
+    const ref = createRef<StDagHandle>();
+    render(
+      <StDag
+        ref={ref}
+        nodes={nodes}
+        edges={edges}
+        layoutEngine={makeEngine()}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        fitView={{ padding: 10 }}
+      />,
+    );
+    await waitFor(() => expect(ref.current?.getViewport().x).toBeCloseTo(10, 2));
+    expect(ref.current?.getViewport().zoom).toBeCloseTo(1.56, 3);
+    expect(ref.current?.getViewport().y).toBeCloseTo(168.8, 2);
+
+    act(() => ref.current?.fitView({ padding: 20 }));
+    const viewport = ref.current?.getViewport();
+    expect(viewport?.zoom).toBeCloseTo(1.52, 3);
+    expect(viewport?.x).toBeCloseTo(20, 2);
+    expect(viewport?.y).toBeCloseTo(169.6, 2);
+  });
+
+  it("默认缩放范围为 0.5 ~ 2", async () => {
+    const ref = createRef<StDagHandle>();
+    render(
+      <StDag
+        ref={ref}
+        nodes={nodes}
+        edges={edges}
+        layoutEngine={makeEngine()}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+      />,
+    );
+    await waitFor(() => expect(ref.current?.getLayoutStatus()?.certified).toBe(true));
+
+    act(() => {
+      for (let index = 0; index < 20; index++) ref.current?.zoomOut();
+    });
+    expect(ref.current?.getViewport().zoom).toBe(0.5);
+
+    act(() => {
+      for (let index = 0; index < 30; index++) ref.current?.zoomIn();
+    });
+    expect(ref.current?.getViewport().zoom).toBe(2);
   });
 
   it("fitView 与 zoomIn/zoomOut 的缩放结果收敛到 4 位小数", async () => {
