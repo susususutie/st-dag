@@ -1,6 +1,6 @@
 {
   "name": "st-dag",
-  "version": "0.0.2",
+  "version": "0.1.0",
   "description": "A React orthogonal canvas for single-source single-sink series-parallel stDAGs.",
   "homepage": "https://github.com/susususutie/st-dag#readme",
   "bugs": {
