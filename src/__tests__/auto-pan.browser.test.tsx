@@ -355,7 +355,7 @@ describe("节点拖动边缘自动平移（真实浏览器）", () => {
     fireEvent.keyDown(window, { key: "Escape" });
   });
 
-  it("autoPanSpeed 非正数时不启动平移", async () => {
+  it("autoPanSpeed 非法值回退默认速度，仍正常平移", async () => {
     const ref = createRef<StDagHandle>();
     const { container } = render(
       <StDag
@@ -378,8 +378,9 @@ describe("节点拖动边缘自动平移（真实浏览器）", () => {
       clientX: rootRect.right - 2,
       clientY: rootRect.top + ROUTE_Y,
     });
-    await sleep(160);
-    expect(ref.current!.getViewport()).toEqual({ x: 0, y: 0, zoom: 1 });
+    await waitFor(() => expect(ref.current!.getViewport().x).toBeLessThan(-20), {
+      timeout: 2000,
+    });
     fireEvent.keyDown(window, { key: "Escape" });
   });
 

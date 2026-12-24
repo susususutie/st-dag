@@ -259,7 +259,7 @@ export interface StDagProps {
   movePreview?: false | StDagMovePreviewOptions;
   /** 节点拖动靠近画布边缘时自动平移视口；默认 true */
   autoPanOnNodeMove?: boolean;
-  /** 自动平移最大速度（屏幕像素/秒）；默认 900，非正数关闭自动平移 */
+  /** 自动平移最大速度（屏幕像素/秒）；默认 900，非法值回退默认；关闭请用 autoPanOnNodeMove */
   autoPanSpeed?: number;
   /** 内置移动落点提交事务后回调（含节点、点位与编辑结果） */
   onMove?: (event: StDagMoveEvent) => void;

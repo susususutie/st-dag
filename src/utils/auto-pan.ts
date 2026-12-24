@@ -101,8 +101,9 @@ export function getAutoPanVelocity(
   return { x, y };
 }
 
-/** 未配置时使用默认速度；非正数或非法值视为关闭平移 */
+/** 仅控制速度：未配置或非法值（非正数、非有限值）回退默认速度；开启/关闭由 autoPanOnNodeMove 决定 */
 export function resolveAutoPanSpeed(speed: number | undefined): number {
-  if (speed === undefined) return DEFAULT_AUTO_PAN_SPEED;
-  return Number.isFinite(speed) && speed > 0 ? speed : 0;
+  return typeof speed === "number" && Number.isFinite(speed) && speed > 0
+    ? speed
+    : DEFAULT_AUTO_PAN_SPEED;
 }

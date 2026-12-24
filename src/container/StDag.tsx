@@ -771,7 +771,6 @@ function StDagInner({
       const scheduleAutoPan = () => {
         if (!session.active || session.autoPanFrame !== null) return;
         if (!session.bounds || !autoPanOnNodeMoveRef.current) return;
-        if (resolveAutoPanSpeed(autoPanSpeedRef.current) <= 0) return;
         session.autoPanLastTime = performance.now();
         session.autoPanFrame = requestAnimationFrame(stepAutoPan);
       };

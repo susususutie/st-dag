@@ -59,12 +59,13 @@ describe("getAutoPanVelocity", () => {
 });
 
 describe("resolveAutoPanSpeed", () => {
-  it("未配置取默认值，非正数或非法值视为关闭", () => {
+  it("仅控制速度：未配置或非法值回退默认值", () => {
     expect(resolveAutoPanSpeed(undefined)).toBe(DEFAULT_AUTO_PAN_SPEED);
     expect(resolveAutoPanSpeed(240)).toBe(240);
-    expect(resolveAutoPanSpeed(0)).toBe(0);
-    expect(resolveAutoPanSpeed(-1)).toBe(0);
-    expect(resolveAutoPanSpeed(Number.NaN)).toBe(0);
+    expect(resolveAutoPanSpeed(0)).toBe(DEFAULT_AUTO_PAN_SPEED);
+    expect(resolveAutoPanSpeed(-1)).toBe(DEFAULT_AUTO_PAN_SPEED);
+    expect(resolveAutoPanSpeed(Number.NaN)).toBe(DEFAULT_AUTO_PAN_SPEED);
+    expect(resolveAutoPanSpeed(Number.POSITIVE_INFINITY)).toBe(DEFAULT_AUTO_PAN_SPEED);
   });
 });
 

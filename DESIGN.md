@@ -192,7 +192,7 @@
 
 ### 6.2 链式节点移动
 
-- 画布提供节点移动的指针拖拽源与内置目标渲染：默认 `moveSource="node"` 由 `NodeWrapper` 整节点拖拽，`moveSource="handle"` 由 `NodeDragHandle` / `useNodeDragHandle` 拖拽；指针移动超过阈值后渲染独立预览（视口层、随画布缩放、默认由节点轮廓收成圆形（先保持轮廓再收拢并淡入填充，无高光/阴影），直径默认取 `min(节点短边, 落点标记尺寸)` 且全局可用 `StDag.movePreview.size` 覆盖，`StDag.movePreview.render` 或 `NodeDragHandle.preview` 可自定义并接收解析后的 `size`），不写入 DataTransfer；移动落点由 `getMoveSites` 定位、经 `DropTargetsLayer` 渲染、指针命中高亮并通过 `moveNodeToSite` 提交；`StDag.moveSites` 可关停或定制启用过滤/标记/尺寸，`StDag.onMove` 回调提交结果与落点。拖动期间支持边缘自动平移视口：`autoPanOnNodeMove` 默认开启，边带 32px、速度随压入深度线性增长，最大速度为 `autoPanSpeed`（屏幕像素/秒，默认 900，按 rAF 时间间隔推进并按对角合成限幅），指针离开边带、松手、取消或窗口失焦即停止；平移范围限制在当前内容包围盒（节点矩形与边路由点）外扩 64px 屏幕余量内（不复用 fitView padding），每个方向到达对应边界时只停止该方向，无位移时停止循环，已在边界外时不强制拉回；每帧用新视口重算指针图坐标与落点命中，预览保持跟随指针，视口变化不进入几何历史。
+- 画布提供节点移动的指针拖拽源与内置目标渲染：默认 `moveSource="node"` 由 `NodeWrapper` 整节点拖拽，`moveSource="handle"` 由 `NodeDragHandle` / `useNodeDragHandle` 拖拽；指针移动超过阈值后渲染独立预览（视口层、随画布缩放、默认由节点轮廓收成圆形（先保持轮廓再收拢并淡入填充，无高光/阴影），直径默认取 `min(节点短边, 落点标记尺寸)` 且全局可用 `StDag.movePreview.size` 覆盖，`StDag.movePreview.render` 或 `NodeDragHandle.preview` 可自定义并接收解析后的 `size`），不写入 DataTransfer；移动落点由 `getMoveSites` 定位、经 `DropTargetsLayer` 渲染、指针命中高亮并通过 `moveNodeToSite` 提交；`StDag.moveSites` 可关停或定制启用过滤/标记/尺寸，`StDag.onMove` 回调提交结果与落点。拖动期间支持边缘自动平移视口：开启/关闭仅由 `autoPanOnNodeMove` 控制（默认开启），边带 32px、速度随压入深度线性增长，最大速度由 `autoPanSpeed` 控制（屏幕像素/秒，默认 900，非法值回退默认，按 rAF 时间间隔推进并按对角合成限幅），指针离开边带、松手、取消或窗口失焦即停止；平移范围限制在当前内容包围盒（节点矩形与边路由点）外扩 64px 屏幕余量内（不复用 fitView padding），每个方向到达对应边界时只停止该方向，无位移时停止循环，已在边界外时不强制拉回；每帧用新视口重算指针图坐标与落点命中，预览保持跟随指针，视口变化不进入几何历史。
 
 - 仅允许入度=出度=1 的节点。
 - 先从原位置摘除并修复 predecessor→successor，再插入目标边。
