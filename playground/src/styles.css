@@ -351,14 +351,6 @@ body {
   }
 }
 
-/* 放大拖动目标的命中区域（视觉不变），小圆点在缩放后的画布上更容易命中 */
-.st__drop-target::before {
-  content: "";
-  position: absolute;
-  inset: -22px;
-  border-radius: 50%;
-}
-
 .demo-step-drag {
   position: absolute;
   top: 12px;
