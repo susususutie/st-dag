@@ -39,7 +39,7 @@ function HandleNode({ id, data }: StDagNodeProps) {
   );
 }
 
-const NODE_TYPES = { default: HandleNode, source: HandleNode, target: HandleNode };
+const NODE_TYPES = { default: HandleNode };
 
 /** NodeDragHandle：自定义 preview 与 children */
 export default function DragMoveHandleDemo() {
