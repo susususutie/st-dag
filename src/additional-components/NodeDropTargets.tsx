@@ -24,9 +24,9 @@ export interface NodeDropTargetsProps {
   sites: StDagSite[];
   /** 落点用途；外部拖入新增固定为 insert（默认） */
   mode?: NodeDropTargetsMode;
-  /** 受控高亮落点 key；缺省时由拖拽事件自动维护悬停高亮 */
+  /** 受控高亮落点 key；未传入时由拖拽事件自动维护悬停高亮 */
   activeKey?: string | null;
-  /** 按落点种类过滤；缺省仅显示主轴落点 */
+  /** 按落点种类过滤；默认仅显示主轴落点 */
   enabled?: NodeDropTargetEnabled;
   markerSize?: number;
   renderMarker?: DropTargetRenderMarker;

@@ -1,6 +1,6 @@
 import type { NodeDropTargetEnabled, NodeDropTargetsMode, StDagSite } from "../types/canvas.ts";
 
-/** 把启用配置折算成主轴/交叉轴落点范围；缺省只启用主轴串行落点 */
+/** 把启用配置折算成主轴/交叉轴落点范围；默认只启用主轴串行落点 */
 export function dropTargetEnabledTokens(value: NodeDropTargetEnabled | undefined) {
   if (value === undefined) return { serial: true, cross: false };
   if (value === true) return { serial: true, cross: true };

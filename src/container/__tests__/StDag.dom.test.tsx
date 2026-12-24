@@ -262,7 +262,7 @@ describe("StDag 渲染", () => {
 });
 
 describe("StDag 校验与错误态", () => {
-  it("缺省使用内置平面性检查器与布局引擎", async () => {
+  it("默认使用内置平面性检查器与布局引擎", async () => {
     const { container } = render(<StDag nodes={nodes} edges={edges} width={800} height={400} />);
 
     await waitFor(() => expect(container.querySelector('[data-edge-id="a->t"]')).toBeTruthy());

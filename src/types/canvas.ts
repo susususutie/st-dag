@@ -175,7 +175,7 @@ export interface StDagMoveEvent {
 }
 
 export interface StDagMoveSitesOptions {
-  /** 过滤可落点目标；缺省仅启用 serial 主轴落点 */
+  /** 过滤可落点目标；默认仅启用 serial 主轴落点 */
   enabled?: NodeDropTargetEnabled;
   /** 目标标记直径（图坐标像素），同时决定指针命中半径 */
   markerSize?: number;
@@ -197,9 +197,9 @@ export interface StDagMovePreviewInfo {
 export type StDagMovePreview = ReactNode | ((info: StDagMovePreviewInfo) => ReactNode);
 
 export interface StDagMovePreviewOptions {
-  /** 全局默认预览圆形直径（图坐标像素，随画布缩放）；缺省取 min(节点短边, moveSites.markerSize ?? 24) */
+  /** 全局默认预览圆形直径（图坐标像素，随画布缩放）；未设置时取 min(节点短边, moveSites.markerSize ?? 24) */
   size?: number;
-  /** 自定义预览内容；缺省为节点轮廓收成圆形的默认预览 */
+  /** 自定义预览内容；未提供时为节点轮廓收成圆形的默认预览 */
   render?: StDagMovePreview;
 }
 
@@ -235,13 +235,13 @@ export interface StDagProps {
   align?: StDagAlign;
   /** 主轴（并行分支落位）对齐，类比 flex box 的 justify-content；默认 start */
   justify?: StDagJustify;
-  /** 缺省使用内置 stDAG 正交布局引擎 */
+  /** 默认使用内置 stDAG 正交布局引擎 */
   layoutEngine?: StDagLayoutEngine;
-  /** 缺省使用内置平面性检查器 */
+  /** 默认使用内置平面性检查器 */
   planarity?: PlanarityChecker;
-  /** 画布宽度；缺省时由 ResizeObserver 测量容器 */
+  /** 画布宽度；未提供时由 ResizeObserver 测量容器 */
   width?: number;
-  /** 画布高度；缺省时由 ResizeObserver 测量容器 */
+  /** 画布高度；未提供时由 ResizeObserver 测量容器 */
   height?: number;
   minZoom?: number;
   maxZoom?: number;

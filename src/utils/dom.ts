@@ -272,7 +272,7 @@ export interface CanvasGeometryOptions {
   nodeSelector?: string;
   /** 边选择器，默认 "[data-edge-id]"；命中元素内部取第一个 path */
   edgeSelector?: string;
-  /** 显式视口；缺省时从 viewportSelector 命中元素的 transform 反解 */
+  /** 显式视口；未提供时从 viewportSelector 命中元素的 transform 反解 */
   viewport?: Viewport;
   /** viewport 元素选择器，默认 ".st__viewport" */
   viewportSelector?: string;

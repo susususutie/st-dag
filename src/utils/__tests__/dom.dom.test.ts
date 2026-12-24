@@ -69,7 +69,7 @@ describe("extractCanvasGeometry", () => {
     expect(geometry.strokeWidths).toEqual({});
   });
 
-  it("缺省 viewport 时从 viewport 元素 transform 反解", () => {
+  it("未提供 viewport 时从 viewport 元素 transform 反解", () => {
     const root = createRoot(`
       <div class="st__viewport" style="transform: matrix(2, 0, 0, 2, 40, -25)">
         <div data-node-id="a"></div>

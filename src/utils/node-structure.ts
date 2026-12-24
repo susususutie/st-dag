@@ -2,7 +2,7 @@ import type { StDagBranchOrder } from "../types/layout.ts";
 import type { StDagGraph, StDagNode, StDagNodeStructure } from "../types/st.ts";
 import { buildLayoutStructure } from "./layout/structure.ts";
 
-/** 结构信息缺省值：用于图不满足串并联布局结构时保持策略判定与节点 props 一致。 */
+/** 结构信息默认值：用于图不满足串并联布局结构时保持策略判定与节点 props 一致。 */
 export function createNodeStructureFallback(node: StDagNode): StDagNodeStructure {
   return {
     parallel: false,

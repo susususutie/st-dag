@@ -8,9 +8,9 @@ export interface NodeDragHandleProps {
   disabled?: boolean;
   /** 悬停提示，默认“拖动节点” */
   title?: string;
-  /** 自定义拖拽预览；缺省使用 StDag 的 movePreview 或默认圆形动画 */
+  /** 自定义拖拽预览；未提供时使用 StDag 的 movePreview 或默认圆形动画 */
   preview?: StDagMovePreview;
-  /** 自定义抓手内容；缺省显示六点抓手图标 */
+  /** 自定义抓手内容；未提供时显示六点抓手图标 */
   children?: ReactNode;
 }
 

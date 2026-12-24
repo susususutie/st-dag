@@ -19,9 +19,9 @@ import type {
 } from "../../types/st.ts";
 
 export interface TrunkEngineOptions {
-  /** 主轴连接段长度；缺省使用画布 rankGap */
+  /** 主轴连接段长度；默认使用画布 rankGap */
   hGap?: number;
-  /** 并行分支间距；缺省使用画布 nodeGap */
+  /** 并行分支间距；默认使用画布 nodeGap */
   vGap?: number;
 }
 

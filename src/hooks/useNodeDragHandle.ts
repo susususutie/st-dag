@@ -8,7 +8,7 @@ export interface UseNodeDragHandleOptions {
   nodeId: string;
   /** 为 true 时不启动拖拽 */
   disabled?: boolean;
-  /** 自定义拖拽预览；缺省使用 StDag 的 movePreview 或默认圆形动画 */
+  /** 自定义拖拽预览；未提供时使用 StDag 的 movePreview 或默认圆形动画 */
   preview?: StDagMovePreview;
 }
 

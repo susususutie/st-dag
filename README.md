@@ -51,13 +51,13 @@ interface StDagNode<T = Record<string, unknown>> {
   id: string;
   type?: string;
   data?: T;
-  /** 可选；缺省由渲染层测量 */
+  /** 可选；未配置时由渲染层测量 */
   width?: number;
   height?: number;
 }
 
 interface StDagEdge<T = Record<string, unknown>> {
-  /** 缺省为 `${source}->${target}` */
+  /** 默认值为 `${source}->${target}` */
   id?: string;
   source: string;
   target: string;
@@ -262,7 +262,7 @@ playground 的「节点删除」示例演示了非受控模式下的内置节点
 - 自定义抓手：`useNodeDragHandle({ nodeId, disabled?, preview? })` 返回 `onPointerDown` 与 `data-st-drag-handle`，展开到任意元素上即可。
 - 移动使用指针事件，不写 `DataTransfer`，也不设置原生 `draggable`；`pointerdown` 后移动超过阈值才激活拖拽，`Escape` / `pointercancel` 取消，`pointerup` 在命中落点时提交事务。
 - 拖拽预览渲染在画布视口层（图坐标），平稳跟随指针且尺寸随画布 `zoom` 缩放。默认预览无高光与阴影，仅描边与填充：出现时先短暂保持节点尺寸的矩形轮廓，再收拢成圆形并让背景由透明淡入（`prefers-reduced-motion` 下跳过动画直接显示圆形）。
-- `movePreview` 与 `moveSites` 一样使用对象配置：`false` 关闭预览，或 `{ size?, render? }`。默认气泡直径为 `min(节点短边, 落点标记尺寸)`（图坐标像素，随缩放变化），避免预览遮挡落点；落点标记尺寸取 `moveSites.markerSize`，缺省 24。`movePreview.size` 可全局覆盖直径，不提供按节点细分尺寸配置。
+- `movePreview` 与 `moveSites` 一样使用对象配置：`false` 关闭预览，或 `{ size?, render? }`。默认气泡直径为 `min(节点短边, 落点标记尺寸)`（图坐标像素，随缩放变化），避免预览遮挡落点；落点标记尺寸取 `moveSites.markerSize`，默认 24。`movePreview.size` 可全局覆盖直径，不提供按节点细分尺寸配置。
 - `movePreview.render` 设置整节点默认预览内容，`NodeDragHandle.preview`（或 `useNodeDragHandle({ preview })`）按抓手覆盖内容、共用全局 `movePreview.size`；两者都接受 ReactNode 或 `({ node, width, height, size, overTarget }) => ReactNode`，其中 `width` / `height` 为节点图坐标尺寸，`size` 为解析后的圆形直径（与 `movePreview.size` / 默认规则一致），可据此编写自定义尺寸/缩放动画，并通过 `overTarget` 感知是否命中落点。预览外层 `.st__move-preview` 带 `data-over-target`（`"true"` / `"false"`）、`--st-move-preview-width` / `--st-move-preview-height`（节点图坐标尺寸）与 `--st-move-preview-diameter`（解析后的圆形直径）；默认预览颜色由 `--st-move-preview-border` / `--st-move-preview-background` 控制。
 
 ```tsx
@@ -296,7 +296,7 @@ function CardNode({ id, movable, moveSource }: StDagNodeProps) {
 
 开启 `movable` 后无需挂载额外组件：拖拽激活时自动用 `getMoveSites` 计算移动落点，经共用显示层渲染；指针进入标记范围后高亮，松开时调用 `moveNodeToSite` 提交。`StDag` 的 `moveSites` 可关闭（`false`）或定制：
 
-- `enabled`：`boolean | NodeDropTarget | NodeDropTarget[] | (target, mode) => boolean` 过滤落点；缺省仅启用 `serial` 主轴落点。
+- `enabled`：`boolean | NodeDropTarget | NodeDropTarget[] | (target, mode) => boolean` 过滤落点；默认仅启用 `serial` 主轴落点。
 - `markerSize`：标记直径（图坐标像素，默认 24），同时决定指针命中半径。
 - `renderMarker(target, { active, mode, markerProps })`：替换 `+` 标记内容（`markerProps` 已包含定位、样式与状态属性）。
 - `StDag.onMove`：移动提交后回调 `{ nodeId, site, result }`。
@@ -543,7 +543,7 @@ const nodeTypes: StDagNodeTypes = { card: CardNode };
 
 未注册 `type` 时使用默认节点，渲染 `data.label`；缺少 `label` 时显示节点 id。节点尺寸由 `ResizeObserver` 实测，也可以在节点数据里提供 `width` / `height` 作为固定尺寸；不设默认尺寸，未测量且未配置时节点不参与布局。尺寸与测量都以外层 `NodeWrapper`（节点盒）为准。
 
-外层 `NodeWrapper` 统一承载定位、尺寸、交互状态与整节点拖拽源（`moveSource="node"` 时）：class 为 `st__node st__node--<type>`（`type` 缺省为 `default`），并暴露 `data-selected`（`"true"` / `"false"`）、`data-interactive`、`data-draggable`（整节点可拖时为 `"true"`）以及原生的 `:hover` / `:active`。`NodeWrapper` 不设置 `role="button"` 或 `tabIndex`，节点选中由点击触发，点击节点内交互控件、拖拽抓手或 `[data-st-no-select]` 区域不会选中节点。基类 `.st__node` 不附加任何选中样式；状态样式由各类型自行实现（内置类型通过 `st__node--<type>`，自定义节点通过 `selected` prop 或类型选择器）。状态样式只做不改变盒子尺寸的反馈（如 `outline`、`box-shadow`、`border-color`，不改 `border-width`）。
+外层 `NodeWrapper` 统一承载定位、尺寸、交互状态与整节点拖拽源（`moveSource="node"` 时）：class 为 `st__node st__node--<type>`（`type` 默认为 `default`），并暴露 `data-selected`（`"true"` / `"false"`）、`data-interactive`、`data-draggable`（整节点可拖时为 `"true"`）以及原生的 `:hover` / `:active`。`NodeWrapper` 不设置 `role="button"` 或 `tabIndex`，节点选中由点击触发，点击节点内交互控件、拖拽抓手或 `[data-st-no-select]` 区域不会选中节点。基类 `.st__node` 不附加任何选中样式；状态样式由各类型自行实现（内置类型通过 `st__node--<type>`，自定义节点通过 `selected` prop 或类型选择器）。状态样式只做不改变盒子尺寸的反馈（如 `outline`、`box-shadow`、`border-color`，不改 `border-width`）。
 
 内置类型 `default` / `source` / `target` 相当于内置的“自定义节点”：边框、背景、内边距、最小尺寸（`80×36`）、文字样式（12px 居中）等默认皮肤直接作用于 wrapper 的类型 class，不引入额外节点内容 class；悬停、选中状态也按类型 class 实现；这些类型名视为内置保留名，皮肤不属于公共 API，自定义类型不会命中。内置节点默认皮肤的颜色、圆角与阴影由 `--st-node-*` 变量驱动，可按需在 `.st-dag` 上覆盖。
 
