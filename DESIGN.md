@@ -192,7 +192,7 @@
 
 ### 6.2 链式节点移动
 
-- 画布提供节点移动的指针拖拽源与内置目标渲染：默认 `moveSource="node"` 由 `NodeWrapper` 整节点拖拽，`moveSource="handle"` 由 `NodeDragHandle` / `useNodeDragHandle` 拖拽；指针移动超过阈值后渲染独立预览（视口层、随画布缩放、默认由节点轮廓收成圆形（先保持轮廓再收拢并淡入填充，无高光/阴影），直径默认取 `min(节点短边, 落点标记尺寸)` 且全局可用 `StDag.movePreview.size` 覆盖，`StDag.movePreview.render` 或 `NodeDragHandle.preview` 可自定义并接收解析后的 `size`），不写入 DataTransfer；移动落点由 `getMoveSites` 定位、经 `DropTargetsLayer` 渲染、指针命中高亮并通过 `moveNodeToSite` 提交；`StDag.moveSites` 可关停或定制启用过滤/标记/尺寸，`StDag.onMove` 回调提交结果与落点。
+- 画布提供节点移动的指针拖拽源与内置目标渲染：默认 `moveSource="node"` 由 `NodeWrapper` 整节点拖拽，`moveSource="handle"` 由 `NodeDragHandle` / `useNodeDragHandle` 拖拽；指针移动超过阈值后渲染独立预览（视口层、随画布缩放、默认由节点轮廓收成圆形（先保持轮廓再收拢并淡入填充，无高光/阴影），直径默认取 `min(节点短边, 落点标记尺寸)` 且全局可用 `StDag.movePreview.size` 覆盖，`StDag.movePreview.render` 或 `NodeDragHandle.preview` 可自定义并接收解析后的 `size`），不写入 DataTransfer；移动落点由 `getMoveSites` 定位、经 `DropTargetsLayer` 渲染、指针命中高亮并通过 `moveNodeToSite` 提交；`StDag.moveSites` 可关停或定制启用过滤/标记/尺寸，`StDag.onMove` 回调提交结果与落点。拖动期间支持边缘自动平移视口：`autoPanOnNodeMove` 默认开启，边带 32px、速度随压入深度线性增长，最大速度为 `autoPanSpeed`（屏幕像素/秒，默认 900，按 rAF 时间间隔推进并按对角合成限幅），指针离开边带、松手、取消或窗口失焦即停止；平移范围限制在当前内容包围盒（节点矩形与边路由点）外扩 64px 屏幕余量内（不复用 fitView padding），每个方向到达对应边界时只停止该方向，无位移时停止循环，已在边界外时不强制拉回；每帧用新视口重算指针图坐标与落点命中，预览保持跟随指针，视口变化不进入几何历史。
 
 - 仅允许入度=出度=1 的节点。
 - 先从原位置摘除并修复 predecessor→successor，再插入目标边。
@@ -356,7 +356,7 @@ nodes/edges
 ## 8. 架构与 API 约束
 
 - 公共 API 以 `nodes/edges/nodeTypes/edgeStates/direction/rankGap/nodeGap/align/justify/layoutEngine/planarity/onInvalid/onLayoutStatus/onGraphChange` 为核心；`getLayoutSnapshot()` 提供 graph/positions/dimensions/edgeRoutes。
-- 拖拽组件：`NodeDropTargets`（受控落点显示，接收 `sites` / `mode` / `enabled` / `markerSize` / `activeKey` / 事件回调）、`NodeDragHandle`、`useNodeDragHandle`、`useInsertionTargets`、`StDag.moveSites` / `movePreview` / `onMove`。
+- 拖拽组件：`NodeDropTargets`（受控落点显示，接收 `sites` / `mode` / `enabled` / `markerSize` / `activeKey` / 事件回调）、`NodeDragHandle`、`useNodeDragHandle`、`useInsertionTargets`、`StDag.moveSites` / `movePreview` / `autoPanOnNodeMove` / `autoPanSpeed` / `onMove`。
 - 图状态由画布内部状态管理，并同步到 `StDagProvider` 的可订阅 store；edges 是一等数据；编辑失败保持原图。
 - 实例方法包括：`fitView`、`zoomIn`、`zoomOut`、`getViewport`、`getGraph`、`getNodes`、`getNode`、`getEdges`、`getEdge`、`selectNode`、`clearSelection`、`getLayoutStatus`、`getLayoutSnapshot`、`insertNodeOnEdge`、`insertNodeAfterNode`、`insertNodeBeforeNode`、`moveNodeToEdge`。
 - 落点定位导出 `getInsertionSites(snapshot, { markerSize?, branchSlots? })` 与 `getMoveSites(snapshot, nodeId, options?)`，返回边目标、节点端口与分支槽位（含受影响 `edgeIds`），不返回无法定位、间距不足或无效移动目标；落点映射 `dag.moveNodeToSite` / `dag.insertNodeAtSite` 集中在 `utils/drop-actions.ts`；内置移动与外部拖入共用 `DropTargetsLayer` 渲染目标。
@@ -419,14 +419,14 @@ nodes/edges
 - 初始分层正交布局引擎 `stDagLayoutEngine`，输出 positions/routes/ports，并自认证。
 - `StDag` 骨架：nodes/edges 渲染、校验、默认/注入布局引擎、pan/zoom/fitView、编辑事务。
 - 插入节点：拆边/扇出后/扇入前事务、校验/布局/回滚；链式节点移动 API；布局快照公开 `edgeRoutes`，`getInsertionSites` / `getMoveSites` 提供目标定位；`moveNodeToSite` / `insertNodeAtSite` 集中落点映射；内置 `StDag.moveSites` 渲染移动目标，外部拖入由业务用 `useInsertionTargets` + 受控 `NodeDropTargets` 编排。
-- 节点拖拽：内置指针拖拽会话与独立预览（视口层随画布缩放、默认轮廓动画收圆、支持自定义 preview）；`NodeDragHandle` / `useNodeDragHandle` 功能与渲染分离、`moveSource` 抓手/整节点模式、节点内交互与选中/拖拽冲突协调；移动不使用 DataTransfer。
+- 节点拖拽：内置指针拖拽会话与独立预览（视口层随画布缩放、默认轮廓动画收圆、支持自定义 preview）；`NodeDragHandle` / `useNodeDragHandle` 功能与渲染分离、`moveSource` 抓手/整节点模式、节点内交互与选中/拖拽冲突协调；移动不使用 DataTransfer；拖动边缘自动平移（`autoPanOnNodeMove` / `autoPanSpeed`，rAF 按时间推进，按内容包围盒外扩 64px 余量按轴限位，平移后重算预览与落点命中）。
 - 最终 DOM/SVG 几何提取 `extractCanvasGeometry` 与 `M/L/Q` 解析；jsdom 集成测试把实际渲染路径送入独立几何校验器。
 - 当前串并联 golden fixture 通过默认校验与内置布局认证；三路连续并行组生成 K3,3 的输入被拒绝。
 - 主干布局已复现旧版流程画布的中央主干/分叉汇合视觉；编辑后重新构建串并联分解，支持 LR/RL/TB/BT，不存在通用分层回退。
 - 全项目重构完成：旧 DagFlow/store/hooks/additional-components 已删除，新实现按 types/utils/container/components/hooks/styles 分层；包名统一为 `st-dag`，主组件 `StDag`。
 - 内置 Controls、ControlButton、Background、MiniMap、NodeToolbar、OverlayPortal、ViewportPortal 与 `StDagContext`；`StDagProvider` + hooks 提供外部状态读取。
 - playground 覆盖基础布局、可布局的串并联、方向、间距对齐、自定义节点、画布内拖拽移动（内置落点与自定义预览/落点）、外部拖入新增（业务编排）、非法图诊断、画布层与附加组件。
-- 当前全量 27 个测试文件、225 个测试通过。
+- 当前全量 48 个测试文件、345 个测试通过。
 
 待完成：
 

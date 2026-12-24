@@ -39,6 +39,14 @@ import type {
 } from "../types/layout.ts";
 import type { StDagGraph, StDagNode, StDagValidation } from "../types/st.ts";
 import { stDagLayoutEngine } from "../utils/layout/default.ts";
+import {
+  AUTO_PAN_EDGE_THRESHOLD,
+  clampAutoPanViewport,
+  DEFAULT_AUTO_PAN_SPEED,
+  getAutoPanVelocity,
+  resolveAutoPanSpeed,
+  type AutoPanBounds,
+} from "../utils/auto-pan.ts";
 import { collectNodeStructures, createNodeStructureFallback } from "../utils/node-structure.ts";
 import { createPlanarityChecker } from "../utils/planarity.ts";
 import { validateStDag } from "../utils/validate.ts";
@@ -67,6 +75,7 @@ const DEFAULT_MAX_ZOOM = 2;
 const DEFAULT_FIT_PADDING = 32;
 const DEFAULT_MARKER_SIZE = 24;
 const NODE_DRAG_THRESHOLD = 4;
+const AUTO_PAN_MAX_FRAME_DELTA = 0.05;
 const WHEEL_ZOOM_SPEED = 0.0015;
 const CENTER_ZOOM_STEP = 1.2;
 const ZOOM_PRECISION = 1e4;
@@ -93,17 +102,23 @@ interface NodeDragSession {
   pointerId: number;
   startClientX: number;
   startClientY: number;
+  lastClientX: number;
+  lastClientY: number;
   active: boolean;
   preview?: StDagMovePreview;
   width: number;
   height: number;
   hitRadius: number;
   sites: StDagSite[];
+  bounds: AutoPanBounds | null;
+  autoPanFrame: number | null;
+  autoPanLastTime: number | null;
   onActivate?: () => void;
   handleMove: (event: PointerEvent) => void;
   handleUp: (event: PointerEvent) => void;
   handleCancel: (event: PointerEvent) => void;
   handleKeyDown: (event: KeyboardEvent) => void;
+  handleBlur: () => void;
 }
 
 interface MoveDragState {
@@ -210,6 +225,8 @@ function StDagInner({
   moveSource = "node",
   moveSites,
   movePreview,
+  autoPanOnNodeMove = true,
+  autoPanSpeed = DEFAULT_AUTO_PAN_SPEED,
   children,
   id,
   style,
@@ -277,6 +294,8 @@ function StDagInner({
   const onGraphChangeRef = useLatestRef(onGraphChange);
   const onMoveRef = useLatestRef(onMove);
   const moveSitesRef = useLatestRef(moveSites);
+  const autoPanOnNodeMoveRef = useLatestRef(autoPanOnNodeMove);
+  const autoPanSpeedRef = useLatestRef(autoPanSpeed);
 
   // 受控模式（nodes/edges）下引用变化时同步；非受控模式（defaultNodes/defaultEdges）仅初始化。
   const propsGraphRef = useRef({ nodes: nodesProp, edges: edgesProp });
@@ -546,10 +565,16 @@ function StDagInner({
       const session = dragSessionRef.current;
       if (!session) return;
       dragSessionRef.current = null;
+      if (session.autoPanFrame !== null) {
+        cancelAnimationFrame(session.autoPanFrame);
+        session.autoPanFrame = null;
+      }
+      session.autoPanLastTime = null;
       window.removeEventListener("pointermove", session.handleMove);
       window.removeEventListener("pointerup", session.handleUp);
       window.removeEventListener("pointercancel", session.handleCancel);
       window.removeEventListener("keydown", session.handleKeyDown);
+      window.removeEventListener("blur", session.handleBlur);
       const activeSite = activeSiteRef.current;
       activeSiteRef.current = null;
       dragStateRef.current = null;
@@ -582,17 +607,23 @@ function StDagInner({
         pointerId: event.pointerId,
         startClientX: event.clientX,
         startClientY: event.clientY,
+        lastClientX: event.clientX,
+        lastClientY: event.clientY,
         active: false,
         preview: options?.preview,
         width: size.width,
         height: size.height,
         hitRadius: DEFAULT_MARKER_SIZE / 2,
         sites: [],
+        bounds: null,
+        autoPanFrame: null,
+        autoPanLastTime: null,
         onActivate: options?.onActivate,
         handleMove: () => {},
         handleUp: () => {},
         handleCancel: () => {},
         handleKeyDown: () => {},
+        handleBlur: () => {},
       };
 
       const resolveSites = () => {
@@ -610,11 +641,41 @@ function StDagInner({
         return filterDropTargetSites(raw, enabled, "move");
       };
 
-      const applyPointer = (clientX: number, clientY: number) => {
+      const resolveContentBounds = (): AutoPanBounds | null => {
+        const active = layoutRef.current;
+        if (!active || !active.result.status.certified) return null;
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const node of active.graph.nodes) {
+          const position = active.result.positions.get(node.id);
+          const size = active.dimensions.get(node.id) ?? configuredDimensions(node);
+          if (!position || !size) continue;
+          minX = Math.min(minX, position.x);
+          minY = Math.min(minY, position.y);
+          maxX = Math.max(maxX, position.x + size.width);
+          maxY = Math.max(maxY, position.y + size.height);
+        }
+        for (const route of active.result.routes.values()) {
+          for (const point of route) {
+            minX = Math.min(minX, point.x);
+            minY = Math.min(minY, point.y);
+            maxX = Math.max(maxX, point.x);
+            maxY = Math.max(maxY, point.y);
+          }
+        }
+        return Number.isFinite(minX) ? { minX, minY, maxX, maxY } : null;
+      };
+
+      const applyPointer = (
+        clientX: number,
+        clientY: number,
+        currentViewport: StDagViewport = viewportRef.current,
+      ) => {
         const root = rootRef.current;
         if (!root) return;
         const rect = root.getBoundingClientRect();
-        const currentViewport = viewportRef.current;
         const zoom = currentViewport.zoom || 1;
         const point = {
           x: (clientX - rect.left - currentViewport.x) / zoom,
@@ -645,17 +706,91 @@ function StDagInner({
         setDragState(nextState);
       };
 
+      const stopAutoPan = () => {
+        if (session.autoPanFrame !== null) {
+          cancelAnimationFrame(session.autoPanFrame);
+          session.autoPanFrame = null;
+        }
+        session.autoPanLastTime = null;
+      };
+
+      const stepAutoPan = (now: number) => {
+        session.autoPanFrame = null;
+        if (dragSessionRef.current !== session || !autoPanOnNodeMoveRef.current) {
+          session.autoPanLastTime = null;
+          return;
+        }
+        const root = rootRef.current;
+        if (!root) return;
+        const rect = root.getBoundingClientRect();
+        const velocity = getAutoPanVelocity(
+          { x: session.lastClientX - rect.left, y: session.lastClientY - rect.top },
+          { width: rect.width, height: rect.height },
+          resolveAutoPanSpeed(autoPanSpeedRef.current),
+          AUTO_PAN_EDGE_THRESHOLD,
+        );
+        if (velocity.x === 0 && velocity.y === 0) {
+          session.autoPanLastTime = null;
+          return;
+        }
+        const delta =
+          session.autoPanLastTime === null
+            ? 0
+            : Math.min(
+                Math.max((now - session.autoPanLastTime) / 1000, 0),
+                AUTO_PAN_MAX_FRAME_DELTA,
+              );
+        session.autoPanLastTime = now;
+        if (delta > 0) {
+          const current = viewportRef.current;
+          const next: StDagViewport = session.bounds
+            ? {
+                ...current,
+                ...clampAutoPanViewport(
+                  current,
+                  { x: velocity.x * delta, y: velocity.y * delta },
+                  session.bounds,
+                  current.zoom || 1,
+                  { width: rect.width, height: rect.height },
+                ),
+              }
+            : current;
+          if (next.x === current.x && next.y === current.y) {
+            // 到达内容边界（或没有可用边界）时停止循环，避免空转
+            session.autoPanLastTime = null;
+            return;
+          }
+          viewportRef.current = next;
+          setViewport(next);
+          // 视口平移后指针下的图坐标和落点命中都变了，用新视口重算预览与高亮
+          applyPointer(session.lastClientX, session.lastClientY, next);
+        }
+        session.autoPanFrame = requestAnimationFrame(stepAutoPan);
+      };
+
+      const scheduleAutoPan = () => {
+        if (!session.active || session.autoPanFrame !== null) return;
+        if (!session.bounds || !autoPanOnNodeMoveRef.current) return;
+        if (resolveAutoPanSpeed(autoPanSpeedRef.current) <= 0) return;
+        session.autoPanLastTime = performance.now();
+        session.autoPanFrame = requestAnimationFrame(stepAutoPan);
+      };
+
       session.handleMove = (moveEvent: PointerEvent) => {
         if (moveEvent.pointerId !== session.pointerId) return;
+        session.lastClientX = moveEvent.clientX;
+        session.lastClientY = moveEvent.clientY;
         if (!session.active) {
           const dx = moveEvent.clientX - session.startClientX;
           const dy = moveEvent.clientY - session.startClientY;
           if (dx * dx + dy * dy < NODE_DRAG_THRESHOLD * NODE_DRAG_THRESHOLD) return;
           session.active = true;
+          session.bounds = resolveContentBounds();
           session.sites = resolveSites();
           session.onActivate?.();
         }
         applyPointer(moveEvent.clientX, moveEvent.clientY);
+        scheduleAutoPan();
       };
       session.handleUp = (upEvent: PointerEvent) => {
         if (upEvent.pointerId !== session.pointerId) return;
@@ -668,12 +803,14 @@ function StDagInner({
       session.handleKeyDown = (keyEvent: KeyboardEvent) => {
         if (keyEvent.key === "Escape") finishNodeDrag(false);
       };
+      session.handleBlur = () => stopAutoPan();
 
       dragSessionRef.current = session;
       window.addEventListener("pointermove", session.handleMove);
       window.addEventListener("pointerup", session.handleUp);
       window.addEventListener("pointercancel", session.handleCancel);
       window.addEventListener("keydown", session.handleKeyDown);
+      window.addEventListener("blur", session.handleBlur);
     },
     [finishNodeDrag, getLayoutSnapshot, moveSitesRef],
   );
@@ -683,10 +820,12 @@ function StDagInner({
       const session = dragSessionRef.current;
       if (!session) return;
       dragSessionRef.current = null;
+      if (session.autoPanFrame !== null) cancelAnimationFrame(session.autoPanFrame);
       window.removeEventListener("pointermove", session.handleMove);
       window.removeEventListener("pointerup", session.handleUp);
       window.removeEventListener("pointercancel", session.handleCancel);
       window.removeEventListener("keydown", session.handleKeyDown);
+      window.removeEventListener("blur", session.handleBlur);
     };
   }, []);
 

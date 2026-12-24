@@ -261,6 +261,7 @@ playground 的「节点删除」示例演示了非受控模式下的内置节点
 - `moveSource="handle"`：整节点不作为拖拽源，由自定义节点在 `movable` 为 true 时渲染 `<NodeDragHandle nodeId={id} />`；只有抓手可拖。`NodeDragHandle` 可传 `disabled`、`title`、`children` 与 `preview`。
 - 自定义抓手：`useNodeDragHandle({ nodeId, disabled?, preview? })` 返回 `onPointerDown` 与 `data-st-drag-handle`，展开到任意元素上即可。
 - 移动使用指针事件，不写 `DataTransfer`，也不设置原生 `draggable`；`pointerdown` 后移动超过阈值才激活拖拽，`Escape` / `pointercancel` 取消，`pointerup` 在命中落点时提交事务。
+- 边缘自动平移：`autoPanOnNodeMove` 默认开启，拖拽激活后指针进入画布四边的 32px 边带时按压入深度连续平移视口，到边缘达到 `autoPanSpeed`（屏幕像素/秒，默认 900，帧率无关；`0` 或非正数关闭，角落合成速度不超过上限）。平移范围限制在当前内容包围盒（节点矩形与边路由点）外扩 64px 屏幕余量内，到达某方向边界时只停止该方向（余量大于 fitView padding，避免边缘落点贴边不好操作）；已经在边界外时不强制拉回、朝内容方向仍可平移。指针滑出画布但在窗口内时保持最大速度；离开边带、`pointerup` / `pointercancel` / `Escape` / 窗口失焦即停止。平移期间每帧按新视口重算指针下的图坐标与落点命中：预览固定在指针下方，屏幕外落点滚入指针下即可高亮并松手提交；只改变视口，不进入几何历史。外部 HTML5 拖入新增由业务编排，不在该自动平移范围内。
 - 拖拽预览渲染在画布视口层（图坐标），平稳跟随指针且尺寸随画布 `zoom` 缩放。默认预览无高光与阴影，仅描边与填充：出现时先短暂保持节点尺寸的矩形轮廓，再收拢成圆形并让背景由透明淡入（`prefers-reduced-motion` 下跳过动画直接显示圆形）。
 - `movePreview` 与 `moveSites` 一样使用对象配置：`false` 关闭预览，或 `{ size?, render? }`。默认气泡直径为 `min(节点短边, 落点标记尺寸)`（图坐标像素，随缩放变化），避免预览遮挡落点；落点标记尺寸取 `moveSites.markerSize`，默认 24。`movePreview.size` 可全局覆盖直径，不提供按节点细分尺寸配置。
 - `movePreview.render` 设置整节点默认预览内容，`NodeDragHandle.preview`（或 `useNodeDragHandle({ preview })`）按抓手覆盖内容、共用全局 `movePreview.size`；两者都接受 ReactNode 或 `({ node, width, height, size, overTarget }) => ReactNode`，其中 `width` / `height` 为节点图坐标尺寸，`size` 为解析后的圆形直径（与 `movePreview.size` / 默认规则一致），可据此编写自定义尺寸/缩放动画，并通过 `overTarget` 感知是否命中落点。预览外层 `.st__move-preview` 带 `data-over-target`（`"true"` / `"false"`）、`--st-move-preview-width` / `--st-move-preview-height`（节点图坐标尺寸）与 `--st-move-preview-diameter`（解析后的圆形直径）；默认预览颜色由 `--st-move-preview-border` / `--st-move-preview-background` 控制。
@@ -612,7 +613,7 @@ const edges = [
 ## 公共导出
 
 - 组件：`StDag`（默认导出与命名导出同名）、`StDagProvider`、`NodeDragHandle`、`NodeDropTargets`
-- 拖拽：`useNodeDragHandle`、`useInsertionTargets`、`StDag.moveSites` / `movePreview` / `onMove`、`useStDag().moveNodeToSite` / `insertNodeAtSite`
+- 拖拽：`useNodeDragHandle`、`useInsertionTargets`、`StDag.moveSites` / `movePreview` / `autoPanOnNodeMove` / `autoPanSpeed` / `onMove`、`useStDag().moveNodeToSite` / `insertNodeAtSite`
 - 布局：`stDagLayoutEngine`、`createStDagLayoutEngine`
 - 校验：`validateStDag`、`createPlanarityChecker`、`validateOrthogonalLayout`
 - DOM 几何：`extractCanvasGeometry`、`parseOrthogonalPath`、`normalizeViewportPoint`、`parseEdgeId`、`flattenQuadraticBezier`

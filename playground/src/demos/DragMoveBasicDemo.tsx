@@ -5,7 +5,13 @@ import { BASIC_GRAPH, DemoScene } from "./shared.tsx";
 export default function DragMoveBasicDemo() {
   return (
     <DemoScene>
-      <StDag defaultNodes={BASIC_GRAPH.nodes} defaultEdges={BASIC_GRAPH.edges} movable fitView />
+      <StDag
+        defaultNodes={BASIC_GRAPH.nodes}
+        defaultEdges={BASIC_GRAPH.edges}
+        movable
+        fitView
+        autoPanSpeed={1500}
+      />
     </DemoScene>
   );
 }

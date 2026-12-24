@@ -257,6 +257,10 @@ export interface StDagProps {
   moveSites?: false | StDagMoveSitesOptions;
   /** 移动预览：false 关闭；默认为节点轮廓收成圆形的默认预览，可配置全局直径与自定义渲染 */
   movePreview?: false | StDagMovePreviewOptions;
+  /** 节点拖动靠近画布边缘时自动平移视口；默认 true */
+  autoPanOnNodeMove?: boolean;
+  /** 自动平移最大速度（屏幕像素/秒）；默认 900，非正数关闭自动平移 */
+  autoPanSpeed?: number;
   /** 内置移动落点提交事务后回调（含节点、点位与编辑结果） */
   onMove?: (event: StDagMoveEvent) => void;
   /** 附加组件（Background/Controls/MiniMap/NodeToolbar 等），以子节点形式渲染 */
