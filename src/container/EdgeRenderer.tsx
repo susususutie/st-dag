@@ -1,6 +1,8 @@
-import { useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import EdgeWrapper from "../components/EdgeWrapper.tsx";
+import useData from "../hooks/useData.ts";
+import useDispatch from "../hooks/useDispatch.ts";
+import useReactive from "../hooks/useReactive.ts";
 import type { Edge } from "../types/st.ts";
 import type { XYPosition } from "../types/general.ts";
 import { findEdgeIdAt } from "../utils/edge-hit.ts";
@@ -8,41 +10,37 @@ import { orderEdgesForPaint } from "../utils/edge-order.ts";
 import { getEdgeId } from "../utils/editing.ts";
 import { getRoundedPath } from "../utils/paths.ts";
 
-interface EdgeRendererProps {
-  edges: Edge[];
-  routes: ReadonlyMap<string, XYPosition[]>;
-  edgeStates?: Record<string, string>;
-  structuralRoutes?: XYPosition[][];
-}
-
 interface RenderableEdge {
   id: string;
   edge: Edge;
   points: XYPosition[];
 }
 
-/** 边渲染器：结构段 + 按绘制顺序排列的每条逻辑边。 */
-export default function EdgeRenderer({
-  edges,
-  routes,
-  edgeStates,
-  structuralRoutes,
-}: EdgeRendererProps) {
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
+/** 边渲染器：结构段 + 按绘制顺序排列的每条逻辑边；直接消费 Data/Reactive 层 */
+export default function EdgeRenderer() {
+  const data = useData();
+  const dispatch = useDispatch();
+  const { hoveredEdgeId } = useReactive();
+  const layout = data.certifiedLayout;
 
-  const renderable = edges.flatMap((edge): RenderableEdge[] => {
+  if (!data.validation.ok || !layout) return null;
+
+  const renderable = data.graph.edges.flatMap((edge): RenderableEdge[] => {
     const id = getEdgeId(edge);
-    const points = routes.get(id);
+    const points = layout.routes.get(id);
     return points && points.length >= 2 ? [{ id, edge, points }] : [];
   });
-  const ordered = orderEdgesForPaint(renderable, hoveredId);
+  const ordered = orderEdgesForPaint(renderable, hoveredEdgeId);
 
   const handlePointerOver = (event: ReactPointerEvent<SVGSVGElement>) => {
-    setHoveredId(findEdgeIdAt(event.target));
+    dispatch({ type: "setReactive", payload: { hoveredEdgeId: findEdgeIdAt(event.target) } });
   };
 
   const handlePointerOut = (event: ReactPointerEvent<SVGSVGElement>) => {
-    setHoveredId(findEdgeIdAt(event.relatedTarget));
+    dispatch({
+      type: "setReactive",
+      payload: { hoveredEdgeId: findEdgeIdAt(event.relatedTarget) },
+    });
   };
 
   return (
@@ -52,7 +50,7 @@ export default function EdgeRenderer({
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
     >
-      {structuralRoutes?.map((points, index) => (
+      {layout.structuralRoutes?.map((points, index) => (
         <path key={`structural-${index}`} className="st__edge-path" d={getRoundedPath(points)} />
       ))}
       {ordered.map(({ id, edge, points }) => (
@@ -61,7 +59,7 @@ export default function EdgeRenderer({
           id={id}
           edge={edge}
           points={points}
-          state={edgeStates?.[id] ?? "default"}
+          state={data.edgeStates?.[id] ?? "default"}
         />
       ))}
     </svg>

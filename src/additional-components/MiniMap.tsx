@@ -5,7 +5,8 @@ import type {
   WheelEvent as ReactWheelEvent,
 } from "react";
 import { useEffect, useRef } from "react";
-import { useStDagContext } from "../contexts/StDagContext.tsx";
+import { useStDagCapabilities } from "../contexts/StDagContext.tsx";
+import useViewport from "../hooks/useViewport.ts";
 import type { LayoutSnapshot, PanelPosition } from "../types/canvas.ts";
 
 export interface MiniMapProps {
@@ -115,8 +116,9 @@ export default function MiniMap({
   zoomable = false,
   autoShow = false,
 }: MiniMapProps) {
-  const { viewport, canvasSize, minZoom, maxZoom, getLayoutSnapshot, getViewport, setViewport } =
-    useStDagContext();
+  const viewport = useViewport();
+  const { canvasSize, minZoom, maxZoom, getLayoutSnapshot, getViewport, setViewport } =
+    useStDagCapabilities();
   const safePadding = Math.max(0, padding);
   const innerWidth = Math.max(0, width - safePadding * 2);
   const innerHeight = Math.max(0, height - safePadding * 2);

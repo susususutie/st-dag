@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { PanelPosition } from "../types/canvas.ts";
-import { useStDagContext } from "../contexts/StDagContext.tsx";
+import { useStDagCapabilities } from "../contexts/StDagContext.tsx";
+import useViewport from "../hooks/useViewport.ts";
 import ControlButton from "./ControlButton.tsx";
 
 export interface ControlsProps {
@@ -34,8 +35,9 @@ export default function Controls({
   orientation = "vertical",
   children,
 }: ControlsProps) {
-  const { viewport, canvasSize, minZoom, maxZoom, setViewport, fitView, zoomIn, zoomOut } =
-    useStDagContext();
+  const viewport = useViewport();
+  const { canvasSize, minZoom, maxZoom, setViewport, fitView, zoomIn, zoomOut } =
+    useStDagCapabilities();
 
   const scalePercent = Math.round(viewport.zoom * 100);
   const minPercent = Math.round(minZoom * 100);

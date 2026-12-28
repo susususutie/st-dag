@@ -1,12 +1,4 @@
-import type {
-  ComponentType,
-  CSSProperties,
-  DragEvent as ReactDragEvent,
-  MouseEvent as ReactMouseEvent,
-  PointerEvent as ReactPointerEvent,
-  ReactNode,
-  Ref,
-} from "react";
+import type { ComponentType, CSSProperties, ReactNode, Ref } from "react";
 import type { Viewport, XYPosition } from "./general.ts";
 import type { CrossAlign, Dimensions, LayoutEngine, LayoutStatus, MainAlign } from "./layout.ts";
 import type {
@@ -82,17 +74,17 @@ export interface FitViewOptions {
 
 export type NodeDropTarget = "serial" | "branch-edge" | "branch-middle";
 
-export type NodeDropTargetsMode = "move" | "insert";
+export type NodeDropTargetMode = "move" | "insert";
 
 export type NodeDropTargetEnabled =
   | boolean
   | NodeDropTarget
   | NodeDropTarget[]
-  | ((target: Site, mode: NodeDropTargetsMode) => boolean);
+  | ((target: Site, mode: NodeDropTargetMode) => boolean);
 
 export interface SiteOptions {
-  /** 目标标记直径（图坐标像素），间距或可用线段不足的目标会被省略；默认 24 */
-  markerSize?: number;
+  /** 点位整体尺寸（图坐标像素），间距或可用线段不足的目标会被省略；默认 24 */
+  size?: number;
   /** 是否生成并行分支新增槽位；默认 false */
   branchSlots?: boolean;
 }
@@ -146,67 +138,109 @@ export interface SitesInput {
   edgeRoutes: ReadonlyMap<string, XYPosition[]>;
 }
 
-export interface NodeDropTargetsMarkerProps {
-  className: string;
-  "data-testid": string;
-  "data-st-drop-target": string;
-  "data-kind": string;
-  "data-mode": NodeDropTargetsMode;
-  "data-active": "true" | "false";
-  style: CSSProperties;
-  onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => void;
-  onClick: (event: ReactMouseEvent<HTMLDivElement>) => void;
-  onDragOver: (event: ReactDragEvent<HTMLDivElement>) => void;
-  onDragLeave: (event: ReactDragEvent<HTMLDivElement>) => void;
-  onDrop: (event: ReactDragEvent<HTMLDivElement>) => void;
-}
-
-export interface NodeDropTargetsRenderState {
+/** 内置移动点位自定义渲染状态 */
+export interface DragSiteRenderState {
+  /** 当前点位是否被指针命中高亮 */
   active: boolean;
-  mode: NodeDropTargetsMode;
-  key: string;
-  markerProps: NodeDropTargetsMarkerProps;
-  Marker: (props: { children?: ReactNode }) => ReactNode;
+  /** 解析后的点位整体尺寸（图坐标像素） */
+  size: number;
 }
 
-/** 内置节点移动落点提交后的事件；外部拖入新增由业务自行处理结果 */
+/** 内置 + 点位标记样式（颜色同时作用于边框与图标）；renderSite 自定义内容自行实现样式 */
+export interface BuildInSiteRendererStyle {
+  /** 默认态背景色 */
+  background?: string;
+  /** 默认态边框与图标颜色 */
+  color?: string;
+  /** 指针命中高亮时的覆盖样式 */
+  active?: {
+    /** 激活态背景色 */
+    background?: string;
+    /** 激活态图标颜色 */
+    color?: string;
+  };
+}
+
+export interface DropSiteLineActiveStyle {
+  /** 激活态线颜色 */
+  color?: string;
+  /** 激活态线宽（像素） */
+  width?: number;
+  /** 激活态虚线样式（CSS stroke-dasharray）；"none" 表示实线 */
+  dash?: string;
+}
+
+export interface DropSiteLineStyle {
+  /** 默认态线颜色；缺省取点位颜色 */
+  color?: string;
+  /** 默认态线宽（像素） */
+  width?: number;
+  /** 默认态虚线样式（CSS stroke-dasharray）；"none" 表示实线 */
+  dash?: string;
+  /** 点位激活时的覆盖样式 */
+  active?: DropSiteLineActiveStyle;
+}
+
+export interface DropSitesStyleOptions {
+  /** 内置 + 点位标记样式（renderSite 自定义内容自行实现样式） */
+  site?: BuildInSiteRendererStyle;
+  /** 并行分支辅助线样式 */
+  line?: DropSiteLineStyle;
+}
+
+export interface DropSitesOptions {
+  /** 过滤移动落点；默认等同 `["serial"]`（主轴与分支内串行落点）；函数形式可逐 Site 精细控制 */
+  enabled?: NodeDropTargetEnabled;
+  /** 点位整体尺寸（图坐标像素），同时决定命中半径、落点间距与默认预览直径；缺省或非法值回退 24 */
+  size?: number;
+  /** 自定义渲染整个点位内容；外层定位、尺寸与激活态由点位层统一管理 */
+  renderSite?: (site: Site, state: DragSiteRenderState) => ReactNode;
+  /** 点位与辅助线样式选项 */
+  options?: DropSitesStyleOptions;
+}
+
+/** 内置节点移动落点提交后的事件；调用方自定义 insert 流程由业务自行处理结果 */
 export interface MoveEvent {
   nodeId: string;
   site: Site;
   result: EditResult;
 }
 
-export interface MoveSitesOptions {
-  /** 过滤可落点目标；默认仅启用 serial 主轴落点 */
-  enabled?: NodeDropTargetEnabled;
-  /** 目标标记直径（图坐标像素），同时决定指针命中半径 */
-  markerSize?: number;
-  renderMarker?: (target: Site, state: NodeDropTargetsRenderState) => ReactNode;
-}
-
-export interface MovePreviewInfo {
-  node: Node;
-  /** 图坐标下的节点尺寸（预览随画布缩放） */
+export interface NodeGhostRenderProps {
+  /** 被拖拽节点；调试强制显示且未指定节点时为 null */
+  node: Node | null;
+  /** 解析后的幽灵尺寸（图坐标像素）：nodeGhost.size 或 min(节点短边, 落点标记尺寸) */
+  size: number;
+  /** 解析后的幽灵图坐标宽高 */
   width: number;
   height: number;
-  /** 解析后的默认预览圆形直径（图坐标像素）：movePreview.size 或 min(节点短边, 落点标记尺寸) */
-  size: number;
+  /** 幽灵中心图坐标（随画布缩放） */
+  left: number;
+  top: number;
   /** 当前指针是否命中可落点 */
   overTarget: boolean;
 }
 
-/** 移动预览内容：静态 ReactNode，或按节点信息渲染的回调 */
-export type MovePreview = ReactNode | ((info: MovePreviewInfo) => ReactNode);
+/** 幽灵内容：静态 ReactNode，或按节点信息渲染的回调；自定义 DOM 自行定位 */
+export type NodeGhostRender = ReactNode | ((info: NodeGhostRenderProps) => ReactNode);
 
-export interface MovePreviewOptions {
-  /** 全局默认预览圆形直径（图坐标像素，随画布缩放）；未设置时取 min(节点短边, moveSites.markerSize ?? 24) */
+export interface NodeGhostOptions {
+  /** 全局默认幽灵尺寸（图坐标像素，随画布缩放）；未设置时取 min(节点短边, dropSites.size ?? 24) */
   size?: number;
-  /** 自定义预览内容；未提供时为节点轮廓收成圆形的默认预览 */
-  render?: MovePreview;
+  /** 自定义幽灵内容；未提供时为节点轮廓收成圆形的默认元素 */
+  render?: NodeGhostRender;
+  /** 调试覆盖：传了优先于拖拽交互状态，便于强制显示/定位 */
+  isMoving?: boolean;
+  nodeGhostId?: string | null;
+  nodeGhostWidth?: number;
+  nodeGhostHeight?: number;
+  nodeGhostX?: number;
+  nodeGhostY?: number;
 }
 
 export interface StartNodeMoveOptions {
-  preview?: MovePreview;
+  /** 本次拖拽的手柄级幽灵覆盖；优先级高于 StDag.nodeGhost.render */
+  nodeGhost?: NodeGhostRender;
   onActivate?: () => void;
 }
 
@@ -253,20 +287,23 @@ export interface StDagProps {
   fitView?: boolean | FitViewOptions;
   /** 开启内置节点删除交互；true 使用默认规则，函数按节点/结构单独判定。默认 false */
   deletable?: boolean | ((node: Node, structure: NodeStructure) => boolean);
+
+  // 节点拖拽移动相关
   /** 开启节点移动交互；true 使用默认规则，函数按节点/结构单独判定。默认 false */
   movable?: boolean | ((node: Node, structure: NodeStructure) => boolean);
   /** movable 开启时的拖拽入口：node 为整节点拖拽（默认），handle 为仅抓手拖拽 */
   moveSource?: MoveSource;
-  /** 内置移动落点：false 关闭；默认仅显示主轴落点 */
-  moveSites?: false | MoveSitesOptions;
-  /** 移动预览：false 关闭；默认为节点轮廓收成圆形的默认预览，可配置全局直径与自定义渲染 */
-  movePreview?: false | MovePreviewOptions;
+  /** 内置移动点位：false 关闭；缺省启用默认配置（serial、尺寸 24、内置 + 标记） */
+  dropSites?: false | DropSitesOptions;
+  /** 节点幽灵：false 关闭；默认为节点轮廓收成圆形的默认元素，可配置全局尺寸与自定义渲染 */
+  nodeGhost?: false | NodeGhostOptions;
   /** 节点拖动靠近画布边缘时自动平移视口；默认 true */
   autoPanOnNodeMove?: boolean;
   /** 自动平移最大速度（屏幕像素/秒）；默认 900，非法值回退默认；关闭请用 autoPanOnNodeMove */
   autoPanSpeed?: number;
   /** 内置移动落点提交事务后回调（含节点、点位与编辑结果） */
   onMove?: (event: MoveEvent) => void;
+
   /** 附加组件（Background/Controls/MiniMap/NodeToolbar 等），以子节点形式渲染 */
   children?: ReactNode;
   /** 根节点 id；未传入时自动生成 stdag- 前缀 id */

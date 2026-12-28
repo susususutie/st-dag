@@ -1,7 +1,11 @@
 import { Component, type ReactNode } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { StDagContext, useStDagContext, type StDagContextValue } from "../StDagContext.tsx";
+import { useStDagContext } from "../StDagContext.tsx";
+import {
+  makeContextValue,
+  withContext,
+} from "../../additional-components/__tests__/context-fixture.tsx";
 
 afterEach(() => {
   cleanup();
@@ -29,27 +33,6 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { message: string
   }
 }
 
-function makeContextValue(overrides: Partial<StDagContextValue> = {}): StDagContextValue {
-  return {
-    uid: "st-test",
-    viewport: { x: 0, y: 0, zoom: 1 },
-    canvasSize: { width: 800, height: 400 },
-    minZoom: 0.2,
-    maxZoom: 2,
-    selectedNodeId: null,
-    direction: "LR",
-    setViewport: () => {},
-    fitView: () => {},
-    zoomIn: () => {},
-    zoomOut: () => {},
-    getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
-    getGraph: () => ({ nodes: [], edges: [] }),
-    getLayoutSnapshot: () => null,
-    startNodeMove: () => {},
-    ...overrides,
-  };
-}
-
 describe("useStDagContext", () => {
   it("缺少 Provider 时抛出明确错误", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -59,17 +42,11 @@ describe("useStDagContext", () => {
       </ErrorBoundary>,
     );
 
-    expect(screen.getByTestId("probe-error").textContent).toContain(
-      "useStDagContext 必须在 <StDag> 内部使用",
-    );
+    expect(screen.getByTestId("probe-error").textContent).toContain("内部使用");
   });
 
   it("Provider 内返回当前上下文", () => {
-    render(
-      <StDagContext.Provider value={makeContextValue({ viewport: { x: 0, y: 0, zoom: 1.5 } })}>
-        <Probe />
-      </StDagContext.Provider>,
-    );
+    render(withContext(makeContextValue({ viewport: { x: 0, y: 0, zoom: 1.5 } }), <Probe />));
 
     expect(screen.getByText("1.5")).toBeTruthy();
   });

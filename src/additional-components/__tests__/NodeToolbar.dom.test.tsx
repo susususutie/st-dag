@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { StDagContext } from "../../contexts/StDagContext.tsx";
 import type { StDagContextValue } from "../../contexts/StDagContext.tsx";
+import { withContext } from "./context-fixture.tsx";
 import NodeToolbar from "../NodeToolbar.tsx";
 
 function ctx(overrides: Partial<StDagContextValue> = {}): StDagContextValue {
@@ -25,6 +25,7 @@ function ctx(overrides: Partial<StDagContextValue> = {}): StDagContextValue {
       dimensions: new Map([["n1", { width: 80, height: 40 }]]),
       edgeRoutes: new Map(),
     }),
+    sites: [],
     startNodeMove: () => {},
     ...overrides,
   };
@@ -34,7 +35,7 @@ function renderToolbar(
   ui: import("react").ReactElement,
   overrides: Partial<StDagContextValue> = {},
 ) {
-  return render(<StDagContext.Provider value={ctx(overrides)}>{ui}</StDagContext.Provider>);
+  return render(withContext(ctx(overrides), ui));
 }
 
 describe("NodeToolbar", () => {
@@ -80,23 +81,11 @@ describe("NodeToolbar", () => {
     const { rerender } = renderToolbar(<NodeToolbar position="start" />, base);
     const s = (_pos: string) => (screen.getByTestId("st-node-toolbar") as HTMLElement).style;
     expect(s("start").top).toBe("40px"); // 50 - 10
-    rerender(
-      <StDagContext.Provider value={ctx(base)}>
-        <NodeToolbar position="end" />
-      </StDagContext.Provider>,
-    );
+    rerender(withContext(ctx(base), <NodeToolbar position="end" />));
     expect(s("end").top).toBe("100px"); // 50+40+10
-    rerender(
-      <StDagContext.Provider value={ctx(base)}>
-        <NodeToolbar position="source" />
-      </StDagContext.Provider>,
-    );
+    rerender(withContext(ctx(base), <NodeToolbar position="source" />));
     expect(s("source").left).toBe("90px"); // 100 - 10
-    rerender(
-      <StDagContext.Provider value={ctx(base)}>
-        <NodeToolbar position="target" />
-      </StDagContext.Provider>,
-    );
+    rerender(withContext(ctx(base), <NodeToolbar position="target" />));
     expect(s("target").left).toBe("190px"); // 100+80+10
   });
 
@@ -108,11 +97,7 @@ describe("NodeToolbar", () => {
     expect(bar().style.left).toBe("190px");
     expect(bar().style.top).toBe("50px"); // align start -> top edge
     expect(bar().style.transform).toBe("translate(0, 0)");
-    rerender(
-      <StDagContext.Provider value={ctx(base)}>
-        <NodeToolbar position="source" align="end" />
-      </StDagContext.Provider>,
-    );
+    rerender(withContext(ctx(base), <NodeToolbar position="source" align="end" />));
     expect(bar().style.left).toBe("190px");
     expect(bar().style.top).toBe("90px"); // align end -> bottom edge
     expect(bar().style.transform).toBe("translate(0, -100%)");
@@ -123,11 +108,7 @@ describe("NodeToolbar", () => {
     const { rerender } = renderToolbar(<NodeToolbar position="start" />, base);
     const bar = () => screen.getByTestId("st-node-toolbar") as HTMLElement;
     expect(bar().style.left).toBe("90px"); // left side
-    rerender(
-      <StDagContext.Provider value={ctx({ ...base, direction: "BT" })}>
-        <NodeToolbar position="end" />
-      </StDagContext.Provider>,
-    );
+    rerender(withContext(ctx({ ...base, direction: "BT" }), <NodeToolbar position="end" />));
     expect(bar().style.left).toBe("190px"); // right side
   });
 

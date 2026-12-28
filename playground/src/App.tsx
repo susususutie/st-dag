@@ -7,7 +7,6 @@ import DirectionDemo from "./demos/DirectionDemo.tsx";
 import SpacingDemo from "./demos/SpacingDemo.tsx";
 import CustomNodesDemo from "./demos/CustomNodesDemo.tsx";
 import DeletionDemo from "./demos/DeletionDemo.tsx";
-import EditingDemo from "./demos/EditingDemo.tsx";
 import DragMoveBasicDemo from "./demos/DragMoveBasicDemo.tsx";
 import DragMoveTargetsDemo from "./demos/DragMoveTargetsDemo.tsx";
 import DragMoveHandleDemo from "./demos/DragMoveHandleDemo.tsx";
@@ -47,7 +46,6 @@ const SCENES: Array<{ group: string; items: Scene[] }> = [
     items: [
       { key: "custom-nodes", label: "自定义节点", render: <CustomNodesDemo /> },
       { key: "deletion", label: "节点删除", render: <DeletionDemo /> },
-      { key: "editing", label: "外部拖入新增", render: <EditingDemo /> },
     ],
   },
   {

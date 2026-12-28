@@ -70,7 +70,12 @@ function StepNode({ id, data, deletable, movable, moveSource, deleteNode }: Node
       {data.desc ? <div className="desc">{data.desc}</div> : null}
       {movable && moveSource === "handle" && (
         <div className="demo-step-drag">
-          <NodeDragHandle nodeId={id} preview={<span className="demo-move-preview" />}>
+          <NodeDragHandle
+            nodeId={id}
+            nodeGhost={({ left, top }) => (
+              <span className="demo-node-ghost" style={{ left, top }} />
+            )}
+          >
             <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
               <path
                 d="M8 2.5v11M2.5 8h11M5.8 4.7L8 2.5l2.2 2.2M5.8 11.3L8 13.5l2.2-2.2M4.7 5.8L2.5 8l2.2 2.2M11.3 5.8L13.5 8l-2.2 2.2"
@@ -116,7 +121,7 @@ function StepNode({ id, data, deletable, movable, moveSource, deleteNode }: Node
 /** 拖动目标标记：圆环 + 中心点 + 四向短刻度；拖动悬停时中心点放大 */
 function DropTargetIcon({ active }: { active: boolean }) {
   return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false">
       <circle cx="8" cy="8" r="5.4" fill="none" stroke="currentColor" strokeWidth="1.5" />
       <circle cx="8" cy="8" r={active ? 2.1 : 1.5} fill="currentColor" />
       <path
@@ -240,11 +245,28 @@ export default function OrchestrationDemo() {
         deletable
         movable
         fitView
-        moveSites={{
-          markerSize: 30,
+        dropSites={{
+          size: 30,
           enabled: ["serial", "branch-edge", "branch-middle"],
-          renderMarker: (_, { active, markerProps }) => (
-            <div {...markerProps}>
+          options: {
+            line: { color: "#49b9ad", active: { color: "#49b9ad" } },
+          },
+          renderSite: (_, { active }) => (
+            <div
+              style={{
+                boxSizing: "border-box",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: "100%",
+                height: "100%",
+                border: "1px solid #49b9ad",
+                borderRadius: 999,
+                background: active ? "#49b9ad" : "#fff",
+                color: active ? "#fff" : "#49b9ad",
+                boxShadow: "0 1px 4px rgb(73 185 173 / 35%)",
+              }}
+            >
               <DropTargetIcon active={active} />
             </div>
           ),
@@ -257,11 +279,6 @@ export default function OrchestrationDemo() {
           ["--st-edge-stroke-hover" as string]: "#eaeaea",
           ["--st-edge-stroke-width" as string]: "2",
           ["--st-edge-stroke-width-hover" as string]: "2",
-          ["--st-drop-target-border" as string]: "#49b9ad",
-          ["--st-drop-target-color" as string]: "#49b9ad",
-          ["--st-drop-target-active-background" as string]: "#49b9ad",
-          ["--st-drop-target-shadow" as string]: "0 1px 4px rgb(73 185 173 / 35%)",
-          ["--st-drop-target-icon-size" as string]: "18px",
         }}
       >
         <Background variant="dots" gap={20} size={1} />

@@ -1,11 +1,11 @@
 import type { DropEndpoint, Site, SiteOptions, SitesInput } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
 import type { Edge, Graph } from "../types/st.ts";
+import { resolveSiteSize } from "./drop-targets.ts";
 import { getEdgeId } from "./editing.ts";
 import { buildLayoutStructure } from "./layout/structure.ts";
 
 const EPSILON = 1e-6;
-const DEFAULT_MARKER_SIZE = 24;
 
 interface Segment {
   horizontal: boolean;
@@ -352,7 +352,7 @@ function buildBranchEdgeInfos(graph: Graph, groups: GroupInfo[]): Map<string, Br
 
 function computeEdgePoint(
   entry: RouteEntry,
-  markerSize: number,
+  size: number,
   allSegments: Array<{ edgeId: string; segments: Segment[] }>,
 ): XYPosition | null {
   const blockers = allSegments
@@ -361,7 +361,7 @@ function computeEdgePoint(
   const approach = entry.segments[entry.segments.length - 1];
   const pick = (preferredHorizontal?: boolean) => {
     const candidate = longestExclusivePiece(entry.segments, blockers, preferredHorizontal);
-    return candidate && candidate.end - candidate.start + EPSILON >= markerSize ? candidate : null;
+    return candidate && candidate.end - candidate.start + EPSILON >= size ? candidate : null;
   };
   const piece = pick(approach?.horizontal) ?? pick();
   if (!piece) return null;
@@ -387,7 +387,7 @@ function compareOrder(first: number[], second: number[]): number {
 
 function edgeCandidates(
   entries: RouteEntry[],
-  markerSize: number,
+  size: number,
   allRoutes: ReadonlyMap<string, XYPosition[]>,
   edgeById: ReadonlyMap<string, Edge>,
   branchEdgeInfos: ReadonlyMap<string, BranchEdgeInfo>,
@@ -402,7 +402,7 @@ function edgeCandidates(
   for (const entry of entries) {
     const edge = edgeById.get(entry.edgeId);
     if (!edge) continue;
-    const point = computeEdgePoint(entry, markerSize, allSegments);
+    const point = computeEdgePoint(entry, size, allSegments);
     if (!point) continue;
     const info = branchEdgeInfos.get(entry.edgeId);
     if (info) {
@@ -435,7 +435,7 @@ function edgeCandidates(
 function nodePortCandidates(
   graph: Graph,
   entries: RouteEntry[],
-  markerSize: number,
+  size: number,
   groups: GroupInfo[],
   axis: AxisInfo,
 ): Site[] {
@@ -474,8 +474,8 @@ function nodePortCandidates(
     const inGroup = joinGroupBySink.get(node.id);
 
     if (junctionHelper && outAnchor && inAnchor) {
-      const outOk = outAnchor.length + EPSILON >= markerSize;
-      const inOk = inAnchor.length + EPSILON >= markerSize;
+      const outOk = outAnchor.length + EPSILON >= size;
+      const inOk = inAnchor.length + EPSILON >= size;
       if (outOk && inOk) {
         const from = inGroup ? groupEndpoint(inGroup.groupIndex) : portEndpoint("in");
         const to = outGroup ? groupEndpoint(outGroup.groupIndex) : portEndpoint("out");
@@ -497,7 +497,7 @@ function nodePortCandidates(
       }
     }
 
-    if (outAnchor && outAnchor.length + EPSILON >= markerSize) {
+    if (outAnchor && outAnchor.length + EPSILON >= size) {
       const from: DropEndpoint = node.id;
       const to: DropEndpoint = outGroup ? groupEndpoint(outGroup.groupIndex) : portEndpoint("out");
       sites.push({
@@ -511,7 +511,7 @@ function nodePortCandidates(
         point: polylinePointAt(outAnchor.points, outAnchor.length / 2),
       });
     }
-    if (inAnchor && inAnchor.length + EPSILON >= markerSize) {
+    if (inAnchor && inAnchor.length + EPSILON >= size) {
       const from: DropEndpoint = inGroup ? groupEndpoint(inGroup.groupIndex) : portEndpoint("in");
       const to: DropEndpoint = node.id;
       sites.push({
@@ -718,13 +718,6 @@ function mainSortKey(
   return Math.max(endpointOrder(site.endpoints.from), endpointOrder(site.endpoints.to));
 }
 
-function resolveMarkerSize(value: number | undefined): number {
-  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
-    return DEFAULT_MARKER_SIZE;
-  }
-  return value;
-}
-
 /**
  * 全量落点（唯一模型）。输出按分组顺序排列：
  * 1. main 主轴点位（沿主轴结构顺序）
@@ -733,7 +726,7 @@ function resolveMarkerSize(value: number | undefined): number {
  * 4. branch 分支内点位（fork->节点 / 节点->join / 节点->节点）
  */
 export function getInsertionSites(input: SitesInput, options: SiteOptions = {}): Site[] {
-  const markerSize = resolveMarkerSize(options.markerSize);
+  const size = resolveSiteSize(options.size);
   const built = buildLayoutStructure(input.graph);
   const groups = collectGroups(input.graph, built);
   const axis = buildAxisInfo(input.graph, built, groups);
@@ -751,13 +744,13 @@ export function getInsertionSites(input: SitesInput, options: SiteOptions = {}):
   const entries = routeEntries(input.graph, input.edgeRoutes);
   const { main: mainEdges, inner } = edgeCandidates(
     entries,
-    markerSize,
+    size,
     input.edgeRoutes,
     edgeById,
     branchEdgeInfos,
     axis,
   );
-  const mainPorts = nodePortCandidates(input.graph, entries, markerSize, groups, axis);
+  const mainPorts = nodePortCandidates(input.graph, entries, size, groups, axis);
   const mainSites = [...mainEdges, ...mainPorts].sort(
     (first, second) =>
       mainSortKey(first, stepByNode, stepByGroup) - mainSortKey(second, stepByNode, stepByGroup),
@@ -811,7 +804,7 @@ export function getInsertionSites(input: SitesInput, options: SiteOptions = {}):
     const collides = accepted.some(
       (existing) =>
         Math.hypot(existing.point.x - site.point.x, existing.point.y - site.point.y) <
-        markerSize - EPSILON,
+        size - EPSILON,
     );
     if (!collides) accepted.push(site);
   }
@@ -823,10 +816,9 @@ export function getInsertionSiteKey(site: Site): string {
   return site.key;
 }
 
-export function getMoveSites(input: SitesInput, nodeId: string, options: SiteOptions = {}): Site[] {
-  const { graph } = input;
+/** 从全量点位中过滤出某个节点可移动到的点位 */
+export function filterSitesByNodeId(sites: Site[], nodeId: string, graph: Graph): Site[] {
   if (!graph.nodes.some((node) => node.id === nodeId)) return [];
-  const sites = getInsertionSites(input, options);
   const groups = collectGroups(graph);
   let movedGroup: {
     sourceId: string;
@@ -873,4 +865,9 @@ export function getMoveSites(input: SitesInput, nodeId: string, options: SiteOpt
     }
     return true;
   });
+}
+
+export function getMoveSites(input: SitesInput, nodeId: string, options: SiteOptions = {}): Site[] {
+  const sites = getInsertionSites(input, options);
+  return filterSitesByNodeId(sites, nodeId, input.graph);
 }

@@ -102,7 +102,7 @@ async function beginDragAt(container: HTMLElement, clientX: number, clientY: num
     clientY: rect.top + rect.height / 2,
   });
   fireEvent.pointerMove(window, { pointerId: 1, clientX, clientY });
-  await waitFor(() => expect(container.querySelector("[data-st-move-preview]")).toBeTruthy());
+  await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeTruthy());
   await waitFor(() =>
     expect(container.querySelectorAll("[data-st-drop-target]").length).toBeGreaterThan(0),
   );
@@ -145,7 +145,7 @@ describe("节点拖动边缘自动平移（真实浏览器）", () => {
     // 指针不动，平移后预览的图坐标按 -viewport.x 变化，屏幕位置仍停在指针下
     await waitFor(() => {
       const vp = ref.current!.getViewport();
-      const preview = container.querySelector<HTMLElement>("[data-st-move-preview]");
+      const preview = container.querySelector<HTMLElement>("[data-st-node-ghost]");
       expect(Number.parseFloat(preview?.style.left ?? "NaN")).toBeCloseTo(
         pointerX - rootRect.left - vp.x,
         1,
@@ -164,7 +164,7 @@ describe("节点拖动边缘自动平移（真实浏览器）", () => {
     expect(ref.current!.getViewport()).toEqual(stopped);
 
     fireEvent.keyDown(window, { key: "Escape" });
-    await waitFor(() => expect(container.querySelector("[data-st-move-preview]")).toBeNull());
+    await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeNull());
   });
 
   it("平移到内容包围盒加余量处停止，内容较矮的轴向不移动", async () => {
@@ -198,7 +198,7 @@ describe("节点拖动边缘自动平移（真实浏览器）", () => {
     );
 
     const atBound = ref.current!.getViewport();
-    const preview = container.querySelector<HTMLElement>("[data-st-move-preview]");
+    const preview = container.querySelector<HTMLElement>("[data-st-node-ghost]");
     expect(Number.parseFloat(preview?.style.left ?? "NaN")).toBeCloseTo(
       pointerX - rootRect.left - atBound.x,
       1,
@@ -413,7 +413,7 @@ describe("节点拖动边缘自动平移（真实浏览器）", () => {
     const blurred = ref.current!.getViewport();
     await sleep(120);
     expect(ref.current!.getViewport()).toEqual(blurred);
-    expect(container.querySelector("[data-st-move-preview]")).toBeTruthy();
+    expect(container.querySelector("[data-st-node-ghost]")).toBeTruthy();
 
     fireEvent.pointerMove(window, { pointerId: 1, clientX: edgeX, clientY: edgeY });
     await waitFor(() => expect(ref.current!.getViewport().x).toBeLessThan(blurred.x - 20), {
@@ -421,7 +421,7 @@ describe("节点拖动边缘自动平移（真实浏览器）", () => {
     });
 
     fireEvent.keyDown(window, { key: "Escape" });
-    await waitFor(() => expect(container.querySelector("[data-st-move-preview]")).toBeNull());
+    await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeNull());
     const cancelled = ref.current!.getViewport();
     await sleep(120);
     expect(ref.current!.getViewport()).toEqual(cancelled);

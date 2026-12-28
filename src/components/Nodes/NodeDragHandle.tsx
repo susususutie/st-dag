@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import useNodeDragHandle from "../../hooks/useNodeDragHandle.ts";
-import type { MovePreview } from "../../types/canvas.ts";
+import type { NodeGhostRender } from "../../types/canvas.ts";
 
 export interface NodeDragHandleProps {
   nodeId: string;
@@ -8,8 +8,8 @@ export interface NodeDragHandleProps {
   disabled?: boolean;
   /** 悬停提示，默认“拖动节点” */
   title?: string;
-  /** 自定义拖拽预览；未提供时使用 StDag 的 movePreview 或默认圆形动画 */
-  preview?: MovePreview;
+  /** 自定义节点幽灵；未提供时使用 StDag 的 nodeGhost 或默认圆形动画 */
+  nodeGhost?: NodeGhostRender;
   /** 自定义抓手内容；未提供时显示六点抓手图标 */
   children?: ReactNode;
 }
@@ -22,10 +22,10 @@ export default function NodeDragHandle({
   nodeId,
   disabled = false,
   title = "拖动节点",
-  preview,
+  nodeGhost,
   children,
 }: NodeDragHandleProps) {
-  const handle = useNodeDragHandle<HTMLSpanElement>({ nodeId, disabled, preview });
+  const handle = useNodeDragHandle<HTMLSpanElement>({ nodeId, disabled, nodeGhost });
   return (
     <span
       {...handle}

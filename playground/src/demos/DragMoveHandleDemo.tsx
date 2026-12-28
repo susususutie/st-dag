@@ -7,9 +7,14 @@ function HandleNode({ id, data }: NodeProps) {
     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
       <NodeDragHandle
         nodeId={id}
-        preview={
+        nodeGhost={({ left, top }) => (
           <div
             style={{
+              position: "absolute",
+              left,
+              top,
+              transform: "translate(-50%, -50%)",
+              pointerEvents: "none",
               padding: "6px 10px",
               borderRadius: 8,
               background: "#1d4ed8",
@@ -19,7 +24,7 @@ function HandleNode({ id, data }: NodeProps) {
           >
             移动
           </div>
-        }
+        )}
       >
         <span
           style={{
@@ -41,7 +46,7 @@ function HandleNode({ id, data }: NodeProps) {
 
 const NODE_TYPES = { default: HandleNode };
 
-/** NodeDragHandle：自定义 preview 与 children */
+/** NodeDragHandle：自定义节点幽灵与 children */
 export default function DragMoveHandleDemo() {
   return (
     <DemoScene>

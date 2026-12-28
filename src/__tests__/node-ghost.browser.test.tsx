@@ -32,8 +32,8 @@ function startDrag(nodeId: string, clientX: number, clientY: number) {
   fireEvent.pointerMove(window, { pointerId: 1, clientX: clientX + 8, clientY });
 }
 
-describe("节点移动预览（真实浏览器）", () => {
-  it("默认预览从节点轮廓动画成圆形，尺寸随画布缩放并跟随指针", async () => {
+describe("NodeGhost（真实浏览器）", () => {
+  it("默认幽灵从节点轮廓动画成圆形，尺寸随画布缩放、跟随指针并位于点位层之上", async () => {
     const ref = createRef<StDagHandle>();
     const { container } = render(
       <StDag
@@ -56,28 +56,42 @@ describe("节点移动预览（真实浏览器）", () => {
     const pointerY = nodeRect.top + nodeRect.height / 2;
 
     startDrag("a", pointerX, pointerY);
-    await waitFor(() => expect(container.querySelector("[data-st-move-preview]")).toBeTruthy());
-    const preview = container.querySelector<HTMLElement>("[data-st-move-preview]")!;
-    const shape = preview.querySelector<HTMLElement>(".st__move-preview-default")!;
-    expect(getComputedStyle(shape).animationName).toContain("st-move-preview-morph");
-    expect(preview.style.getPropertyValue("--st-move-preview-size")).toBe("24px");
+    await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeTruthy());
+    await waitFor(() =>
+      expect(container.querySelectorAll("[data-st-drop-target]").length).toBeGreaterThan(0),
+    );
+    const ghost = container.querySelector<HTMLElement>("[data-st-node-ghost]")!;
+    expect(ghost.className).toBe("st__node-ghost");
+    expect(ghost.querySelector("*")).toBeNull();
+    expect(getComputedStyle(ghost).animationName).toContain("st-node-ghost-morph");
+    expect(ghost.style.getPropertyValue("--st-node-ghost-size")).toBe("24px");
+    expect(ghost.style.getPropertyValue("--st-node-ghost-origin-width")).toBe("100px");
+    expect(ghost.style.getPropertyValue("--st-node-ghost-origin-height")).toBe("40px");
+
+    const viewport = container.querySelector<HTMLElement>(".st__viewport")!;
+    const siteLayer = container.querySelector<HTMLElement>(".st__drag-sites-layer")!;
+    expect(ghost.parentElement).toBe(viewport);
+    expect(
+      siteLayer.compareDocumentPosition(ghost) & globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
     await waitFor(
       () => {
-        const rect = shape.getBoundingClientRect();
+        const rect = ghost.getBoundingClientRect();
         expect(rect.width).toBeCloseTo(24 * zoom, 0);
         expect(rect.height).toBeCloseTo(24 * zoom, 0);
       },
       { timeout: 1500 },
     );
-    const previewRect = shape.getBoundingClientRect();
-    expect(previewRect.left + previewRect.width / 2).toBeCloseTo(pointerX + 8, 0);
-    expect(previewRect.top + previewRect.height / 2).toBeCloseTo(pointerY, 0);
+    const ghostRect = ghost.getBoundingClientRect();
+    expect(ghostRect.left + ghostRect.width / 2).toBeCloseTo(pointerX + 8, 0);
+    expect(ghostRect.top + ghostRect.height / 2).toBeCloseTo(pointerY, 0);
 
     const nextX = pointerX + 40;
     const nextY = pointerY + 30;
     fireEvent.pointerMove(window, { pointerId: 1, clientX: nextX, clientY: nextY });
     await waitFor(() => {
-      const rect = shape.getBoundingClientRect();
+      const rect = ghost.getBoundingClientRect();
       expect(rect.left + rect.width / 2).toBeCloseTo(nextX, 0);
       expect(rect.top + rect.height / 2).toBeCloseTo(nextY, 0);
     });
@@ -88,14 +102,15 @@ describe("节点移动预览（真实浏览器）", () => {
     const zoomed = ref.current!.getViewport().zoom;
     expect(zoomed).toBeGreaterThan(zoom);
     await waitFor(() => {
-      const rect = shape.getBoundingClientRect();
+      const rect = ghost.getBoundingClientRect();
       expect(rect.width).toBeCloseTo(24 * zoomed, 0);
       expect(rect.height).toBeCloseTo(24 * zoomed, 0);
     });
     fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeNull());
   });
 
-  it("自定义 preview 按图坐标渲染随画布缩放，并可感知指针是否命中落点", async () => {
+  it("自定义 render 直接输出 DOM、自行定位并接收解析后的定位参数", async () => {
     const ref = createRef<StDagHandle>();
     const { container } = render(
       <StDag
@@ -107,15 +122,23 @@ describe("节点移动预览（真实浏览器）", () => {
         fitView
         width={800}
         height={400}
-        movePreview={{
+        nodeGhost={{
           size: 30,
-          render: ({ node, size, overTarget }) => (
+          render: ({ node, size, left, top, overTarget }) => (
             <div
-              data-testid="custom-preview"
-              data-node={node.id}
+              data-testid="custom-ghost"
+              data-node={node?.id}
               data-size={String(size)}
               data-over-target={String(overTarget)}
-              style={{ width: 80, height: 40 }}
+              style={{
+                position: "absolute",
+                left,
+                top,
+                width: 80,
+                height: 40,
+                transform: "translate(-50%, -50%)",
+                pointerEvents: "none",
+              }}
             />
           ),
         }}
@@ -128,13 +151,14 @@ describe("节点移动预览（真实浏览器）", () => {
     const nodeRect = node.getBoundingClientRect();
     startDrag("a", nodeRect.left + 10, nodeRect.top + 10);
     await waitFor(() =>
-      expect(container.querySelector('[data-testid="custom-preview"]')).toBeTruthy(),
+      expect(container.querySelector('[data-testid="custom-ghost"]')).toBeTruthy(),
     );
-    const custom = container.querySelector<HTMLElement>('[data-testid="custom-preview"]')!;
+    const custom = container.querySelector<HTMLElement>('[data-testid="custom-ghost"]')!;
     expect(custom.getAttribute("data-node")).toBe("a");
     expect(custom.getAttribute("data-size")).toBe("30");
     expect(custom.getAttribute("data-over-target")).toBe("false");
-    expect(container.querySelector(".st__move-preview-default")).toBeNull();
+    expect(container.querySelector("[data-st-node-ghost]")).toBeNull();
+    expect(custom.parentElement).toBe(container.querySelector(".st__viewport"));
     const customRect = custom.getBoundingClientRect();
     expect(customRect.width).toBeCloseTo(80 * zoom, 0);
     expect(customRect.height).toBeCloseTo(40 * zoom, 0);
@@ -156,11 +180,13 @@ describe("节点移动预览（真实浏览器）", () => {
         .querySelector(`[data-st-drop-target="${target.dataset.stDropTarget}"]`)
         ?.getAttribute("data-active"),
     ).toBe("true");
+    expect(custom.style.left).not.toBe("");
+    expect(custom.style.top).not.toBe("");
     fireEvent.keyDown(window, { key: "Escape" });
   });
 
-  it("默认直径取 min(节点短边, 落点标记尺寸)，全局 movePreview.size 可覆盖", async () => {
-    const renderWith = (props: { previewSize?: number; markerSize?: number }) =>
+  it("默认尺寸取 min(节点短边, 点位尺寸)，全局 nodeGhost.size 可覆盖", async () => {
+    const renderWith = (props: { ghostSize?: number; size?: number }) =>
       render(
         <StDag
           defaultNodes={nodes}
@@ -170,12 +196,8 @@ describe("节点移动预览（真实浏览器）", () => {
           fitView
           width={800}
           height={400}
-          movePreview={props.previewSize === undefined ? undefined : { size: props.previewSize }}
-          moveSites={
-            props.markerSize === undefined
-              ? undefined
-              : { markerSize: props.markerSize, enabled: true }
-          }
+          nodeGhost={props.ghostSize === undefined ? undefined : { size: props.ghostSize }}
+          dropSites={props.size === undefined ? undefined : { size: props.size, enabled: true }}
         />,
       );
     const startAndRead = async (view: ReturnType<typeof render>) => {
@@ -195,27 +217,25 @@ describe("节点移动预览（真实浏览器）", () => {
         clientY: nodeRect.top + 10,
       });
       await waitFor(() =>
-        expect(view.container.querySelector("[data-st-move-preview]")).toBeTruthy(),
+        expect(view.container.querySelector("[data-st-node-ghost]")).toBeTruthy(),
       );
-      const preview = view.container.querySelector<HTMLElement>("[data-st-move-preview]")!;
-      const shape = preview.querySelector<HTMLElement>(".st__move-preview-default")!;
+      const ghost = view.container.querySelector<HTMLElement>("[data-st-node-ghost]")!;
       const scaleMatch = view.container
         .querySelector<HTMLElement>(".st__viewport")!
         .style.transform.match(/scale\(([^)]+)\)/);
       return {
-        preview,
-        shape,
+        ghost,
         zoom: scaleMatch ? Number.parseFloat(scaleMatch[1]) : 1,
       };
     };
 
     // 节点短边 40，落点标记 30 => 30
-    const view30 = renderWith({ markerSize: 30 });
+    const view30 = renderWith({ size: 30 });
     const marker30 = await startAndRead(view30);
-    expect(marker30.preview.style.getPropertyValue("--st-move-preview-size")).toBe("30px");
+    expect(marker30.ghost.style.getPropertyValue("--st-node-ghost-size")).toBe("30px");
     await waitFor(
       () => {
-        const rect = marker30.shape.getBoundingClientRect();
+        const rect = marker30.ghost.getBoundingClientRect();
         expect(rect.width).toBeCloseTo(30 * marker30.zoom, 0);
         expect(rect.height).toBeCloseTo(30 * marker30.zoom, 0);
       },
@@ -225,19 +245,19 @@ describe("节点移动预览（真实浏览器）", () => {
     view30.unmount();
 
     // 节点短边 40，落点标记 60 => 取节点短边 40
-    const view60 = renderWith({ markerSize: 60 });
+    const view60 = renderWith({ size: 60 });
     const marker60 = await startAndRead(view60);
-    expect(marker60.preview.style.getPropertyValue("--st-move-preview-size")).toBe("40px");
+    expect(marker60.ghost.style.getPropertyValue("--st-node-ghost-size")).toBe("40px");
     fireEvent.keyDown(window, { key: "Escape" });
     view60.unmount();
 
     // 全局显式配置优先
-    const viewExplicit = renderWith({ previewSize: 28, markerSize: 24 });
+    const viewExplicit = renderWith({ ghostSize: 28, size: 24 });
     const explicit = await startAndRead(viewExplicit);
-    expect(explicit.preview.style.getPropertyValue("--st-move-preview-size")).toBe("28px");
+    expect(explicit.ghost.style.getPropertyValue("--st-node-ghost-size")).toBe("28px");
     await waitFor(
       () => {
-        const rect = explicit.shape.getBoundingClientRect();
+        const rect = explicit.ghost.getBoundingClientRect();
         expect(rect.width).toBeCloseTo(28 * explicit.zoom, 0);
         expect(rect.height).toBeCloseTo(28 * explicit.zoom, 0);
       },

@@ -37,7 +37,7 @@ export default function DragMoveDropPointsDemo() {
         defaultNodes={COMPLEX_GRAPH.nodes}
         defaultEdges={COMPLEX_GRAPH.edges}
         movable
-        moveSites={{ enabled }}
+        dropSites={{ enabled }}
       />
     </DemoScene>
   );

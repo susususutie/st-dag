@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { useStDagContext } from "../contexts/StDagContext.tsx";
+import useViewport from "../hooks/useViewport.ts";
 
 export interface BackgroundProps {
   /** 背景纹理，默认 "dots" */
@@ -12,7 +12,7 @@ export interface BackgroundProps {
 
 /** 随视口平移/缩放的背景层，只通过 StDag 的 background prop 使用 */
 export default function Background({ variant = "dots", gap = 20, size = 1 }: BackgroundProps) {
-  const { viewport } = useStDagContext();
+  const viewport = useViewport();
   const zoom = viewport.zoom > 0 ? viewport.zoom : 1;
   const step = Math.max(1, gap * zoom);
   const thickness = Math.max(0.5, size * zoom);

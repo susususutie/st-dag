@@ -140,12 +140,12 @@ describe("getInsertionSites", () => {
     }
   });
 
-  it("间距不足时省略目标，markerSize 可调整阈值", () => {
+  it("间距不足时省略目标，size 可调整阈值", () => {
     const tight = layoutGraph(COMPLEX_GRAPH, { rankGap: 16, nodeGap: 4 });
     const defaultSites = getInsertionSites({ graph: COMPLEX_GRAPH, edgeRoutes: tight.routes });
     const smallSites = getInsertionSites(
       { graph: COMPLEX_GRAPH, edgeRoutes: tight.routes },
-      { markerSize: 8 },
+      { size: 8 },
     );
 
     expect(defaultSites.length).toBeLessThan(smallSites.length);
@@ -184,7 +184,7 @@ describe("getInsertionSites", () => {
     const edgeRoutes = new Map([["a->b", route]]);
 
     expect(getInsertionSites({ graph, edgeRoutes })).toEqual([]);
-    expect(getInsertionSites({ graph, edgeRoutes }, { markerSize: 8 })).toEqual([
+    expect(getInsertionSites({ graph, edgeRoutes }, { size: 8 })).toEqual([
       {
         key: "main:Source->Target",
         kind: "main",
@@ -307,7 +307,7 @@ describe("getInsertionSites", () => {
       },
     });
     if (!result.status.certified) throw new Error(result.status.reason ?? "布局未认证");
-    const sites = getInsertionSites({ graph, edgeRoutes: result.routes }, { markerSize: 30 });
+    const sites = getInsertionSites({ graph, edgeRoutes: result.routes }, { size: 30 });
 
     const jSites = sites.filter(
       (site) =>
@@ -350,7 +350,7 @@ describe("getInsertionSites", () => {
     const result = layoutGraph(graph, { rankGap: 120 });
     const sites = getInsertionSites(
       { graph, edgeRoutes: result.routes },
-      { markerSize: 30, branchSlots: true },
+      { size: 30, branchSlots: true },
     );
     const slots = sites.filter((s) => s.kind === "branch" && s.relation.scope !== "branch-inner");
     expect(slots).toHaveLength(4);
@@ -386,7 +386,7 @@ describe("getInsertionSites", () => {
     const result = layoutGraph(graph, { rankGap: 120 });
     const sites = getInsertionSites(
       { graph, edgeRoutes: result.routes },
-      { markerSize: 30, branchSlots: true },
+      { size: 30, branchSlots: true },
     );
     const slots = sites.filter((s) => s.kind === "branch");
     expect(slots).toHaveLength(2);
@@ -410,7 +410,7 @@ describe("getInsertionSites", () => {
     const fanOutResult = layoutGraph(fanOut, { rankGap: 120 });
     const fanOutSlots = getInsertionSites(
       { graph: fanOut, edgeRoutes: fanOutResult.routes },
-      { markerSize: 30, branchSlots: true },
+      { size: 30, branchSlots: true },
     ).filter((s) => s.kind === "branch" && s.relation.anchorNodeId === "a");
     expect(fanOutSlots).toHaveLength(2);
 
@@ -427,7 +427,7 @@ describe("getInsertionSites", () => {
     const fanInResult = layoutGraph(fanIn, { rankGap: 120 });
     const fanInSlots = getInsertionSites(
       { graph: fanIn, edgeRoutes: fanInResult.routes },
-      { markerSize: 30, branchSlots: true },
+      { size: 30, branchSlots: true },
     ).filter((s) => s.kind === "branch" && s.relation.anchorNodeId === "a");
     expect(fanInSlots).toHaveLength(2);
   });
@@ -567,7 +567,7 @@ describe("getMoveSites", () => {
     );
     const result = layoutGraph(graph, { rankGap: 120 });
     const sites = getMoveSites({ graph, edgeRoutes: result.routes }, "x", {
-      markerSize: 30,
+      size: 30,
       branchSlots: true,
     });
     const slots = sites.filter((s) => s.kind === "branch");

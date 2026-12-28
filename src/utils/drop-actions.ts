@@ -62,7 +62,7 @@ export function moveNodeToSiteWith(
   );
 }
 
-/** 把落点映射为新增事务；外部拖入业务与自定义落点 UI 共用同一映射 */
+/** 把落点映射为新增事务；供自定义落点 UI 与业务编排共用 */
 export function insertNodeAtSiteWith(
   api: SiteEditApi,
   target: Site,

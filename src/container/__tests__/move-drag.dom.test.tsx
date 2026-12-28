@@ -101,10 +101,10 @@ describe("画布内置节点移动", () => {
       expect(target.getAttribute("data-mode")).toBe("move");
       expect(target.getAttribute("data-active")).toBe("false");
     }
-    const preview = container.querySelector<HTMLElement>("[data-st-move-preview]");
-    expect(preview).toBeTruthy();
-    expect(preview?.getAttribute("data-over-target")).toBe("false");
-    expect(preview?.querySelector(".st__move-preview-default")).toBeTruthy();
+    const ghost = container.querySelector<HTMLElement>("[data-st-node-ghost]");
+    expect(ghost).toBeTruthy();
+    expect(ghost?.className).toBe("st__node-ghost");
+    expect(ghost?.getAttribute("data-over-target")).toBe("false");
 
     const target = targets[0];
     const key = target.getAttribute("data-st-drop-target") ?? "";
@@ -113,10 +113,10 @@ describe("画布内置节点移动", () => {
       const active = container.querySelector<HTMLElement>(`[data-st-drop-target="${key}"]`);
       expect(active?.getAttribute("data-active")).toBe("true");
     });
-    expect(preview?.getAttribute("data-over-target")).toBe("true");
+    expect(ghost?.getAttribute("data-over-target")).toBe("true");
 
     fireEvent.pointerUp(window, { pointerId: 1 });
-    await waitFor(() => expect(container.querySelector("[data-st-move-preview]")).toBeNull());
+    await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeNull());
     expect(container.querySelector("[data-st-drop-target]")).toBeNull();
     await waitFor(() => expect(onMove).toHaveBeenCalledTimes(1));
     const moveEvent = onMove.mock.calls[0][0];
@@ -153,19 +153,19 @@ describe("画布内置节点移动", () => {
     if (!wrapper) throw new Error("缺少节点 a");
     fireEvent.pointerDown(wrapper, { pointerId: 1, button: 0, clientX: 10, clientY: 20 });
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 12, clientY: 20 });
-    expect(document.querySelector("[data-st-move-preview]")).toBeNull();
+    expect(document.querySelector("[data-st-node-ghost]")).toBeNull();
     expect(document.querySelector("[data-st-drop-target]")).toBeNull();
     fireEvent.pointerUp(window, { pointerId: 1 });
 
     startNodeMove("a");
-    await waitFor(() => expect(document.querySelector("[data-st-move-preview]")).toBeTruthy());
+    await waitFor(() => expect(document.querySelector("[data-st-node-ghost]")).toBeTruthy());
     fireEvent.keyDown(window, { key: "Escape" });
-    await waitFor(() => expect(document.querySelector("[data-st-move-preview]")).toBeNull());
+    await waitFor(() => expect(document.querySelector("[data-st-node-ghost]")).toBeNull());
     expect(document.querySelector("[data-st-drop-target]")).toBeNull();
     fireEvent.pointerUp(window, { pointerId: 1 });
     expect(onMove).not.toHaveBeenCalled();
   });
-  it("movePreview=false 时关闭预览但保留拖拽与移动落点", async () => {
+  it("dropSites.renderSite 自定义整个点位，size 非法回退 24", async () => {
     const { container } = render(
       <StDag
         defaultNodes={nodes}
@@ -176,13 +176,81 @@ describe("画布内置节点移动", () => {
         width={800}
         height={400}
         movable
-        movePreview={false}
+        dropSites={{
+          enabled: ["serial"],
+          size: 0,
+          renderSite: (site, state) => (
+            <span data-testid="custom-site" data-size={state.size} data-active={state.active}>
+              {site.key}
+            </span>
+          ),
+        }}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector('[data-edge-id="b->t"]')).toBeTruthy());
+    startNodeMove("a");
+    await waitFor(() =>
+      expect(container.querySelector('[data-testid="custom-site"]')).toBeTruthy(),
+    );
+    expect(container.querySelector(".st__drag-site")).toBeTruthy();
+    const custom = container.querySelector<HTMLElement>('[data-testid="custom-site"]')!;
+    expect(custom.getAttribute("data-size")).toBe("24");
+    expect(custom.getAttribute("data-active")).toBe("false");
+    const box = container.querySelector<HTMLElement>(".st__drag-site")!;
+    expect(box.style.getPropertyValue("--st-site-size")).toBe("24px");
+    fireEvent.pointerMove(window, {
+      pointerId: 1,
+      clientX: Number.parseFloat(box.style.left),
+      clientY: Number.parseFloat(box.style.top),
+    });
+    await waitFor(() =>
+      expect(
+        container.querySelector('[data-testid="custom-site"]')?.getAttribute("data-active"),
+      ).toBe("true"),
+    );
+    fireEvent.keyDown(window, { key: "Escape" });
+  });
+
+  it("dropSites=false 时不渲染点位", async () => {
+    const { container } = render(
+      <StDag
+        defaultNodes={nodes}
+        defaultEdges={edges}
+        nodeTypes={{ card: CardNode }}
+        layoutEngine={makeEngine()}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        movable
+        dropSites={false}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector('[data-edge-id="b->t"]')).toBeTruthy());
+    startNodeMove("a");
+    await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeTruthy());
+    expect(container.querySelector("[data-st-drop-target]")).toBeNull();
+    expect(container.querySelector("[data-st-drop-target]")).toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
+  });
+
+  it("nodeGhost=false 时关闭幽灵但保留拖拽与移动落点", async () => {
+    const { container } = render(
+      <StDag
+        defaultNodes={nodes}
+        defaultEdges={edges}
+        nodeTypes={{ card: CardNode }}
+        layoutEngine={makeEngine()}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        movable
+        nodeGhost={false}
       />,
     );
     await waitFor(() => expect(container.querySelector('[data-edge-id="b->t"]')).toBeTruthy());
     startNodeMove("a");
     await waitFor(() => expect(container.querySelector("[data-st-drop-target]")).toBeTruthy());
-    expect(container.querySelector("[data-st-move-preview]")).toBeNull();
+    expect(container.querySelector("[data-st-node-ghost]")).toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => expect(container.querySelector("[data-st-drop-target]")).toBeNull());
   });

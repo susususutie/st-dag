@@ -3,7 +3,7 @@ import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import NodeDragHandle from "../Nodes/NodeDragHandle.tsx";
 import useNodeDragHandle from "../../hooks/useNodeDragHandle.ts";
-import type { MovePreview, NodeProps, StDagProps } from "../../types/canvas.ts";
+import type { NodeGhostRender, NodeProps, StDagProps } from "../../types/canvas.ts";
 import type { LayoutInput, LayoutResult } from "../../types/layout.ts";
 import type { PlanarityChecker, Edge, Node } from "../../types/st.ts";
 import StDag from "../../container/StDag.tsx";
@@ -39,14 +39,14 @@ const edges: Edge[] = [
   { source: "a", target: "t" },
 ];
 
-function makeDefaultCardNode(preview?: MovePreview) {
+function makeDefaultCardNode(nodeGhost?: NodeGhostRender) {
   return function CardNode(props: NodeProps) {
     const { id, movable, moveSource } = props;
     return (
       <div>
         <span data-testid={`label-${id}`}>{id}</span>
         {movable && moveSource === "handle" && (
-          <NodeDragHandle nodeId={id} disabled={!movable} title="移动节点" preview={preview} />
+          <NodeDragHandle nodeId={id} disabled={!movable} title="移动节点" nodeGhost={nodeGhost} />
         )}
       </div>
     );
@@ -57,7 +57,7 @@ function renderDag(
   options: {
     CardNode?: (props: NodeProps) => ReactNode;
     moveSource?: StDagProps["moveSource"];
-    movePreview?: StDagProps["movePreview"];
+    nodeGhost?: StDagProps["nodeGhost"];
   } = {},
 ) {
   const CardNode = options.CardNode ?? makeDefaultCardNode();
@@ -72,7 +72,7 @@ function renderDag(
       height={400}
       movable
       moveSource={options.moveSource ?? "handle"}
-      movePreview={options.movePreview}
+      nodeGhost={options.nodeGhost}
     />,
   );
 }
@@ -111,39 +111,45 @@ describe("NodeDragHandle", () => {
     expect(handle.querySelectorAll("svg circle")).toHaveLength(6);
 
     startHandleDrag(handle, { x: 100, y: 100 }, { x: 120, y: 104 });
-    await waitFor(() => expect(container.querySelector("[data-st-move-preview]")).toBeTruthy());
-    const preview = container.querySelector<HTMLElement>("[data-st-move-preview]");
-    if (!preview) throw new Error("缺少拖拽预览");
-    expect(preview.getAttribute("data-node-id")).toBe("a");
-    expect(preview.getAttribute("data-over-target")).toBe("false");
-    expect(preview.querySelector(".st__move-preview-default")).toBeTruthy();
-    expect(preview.style.left).toBe("120px");
-    expect(preview.style.top).toBe("104px");
-    expect(preview.style.getPropertyValue("--st-move-preview-width")).toBe("120px");
-    expect(preview.style.getPropertyValue("--st-move-preview-height")).toBe("48px");
-    expect(preview.style.getPropertyValue("--st-move-preview-size")).toBe("24px");
-    // 预览位于 .st__viewport 内，尺寸随画布 transform scale(zoom) 一起缩放
-    expect(preview.closest(".st__viewport")).toBeTruthy();
+    await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeTruthy());
+    const ghost = container.querySelector<HTMLElement>("[data-st-node-ghost]");
+    if (!ghost) throw new Error("缺少节点幽灵");
+    expect(ghost.getAttribute("data-node-id")).toBe("a");
+    expect(ghost.getAttribute("data-over-target")).toBe("false");
+    expect(ghost.classList.contains("st__node-ghost")).toBe(true);
+    expect(ghost.style.left).toBe("120px");
+    expect(ghost.style.top).toBe("104px");
+    expect(ghost.style.getPropertyValue("--st-node-ghost-origin-width")).toBe("120px");
+    expect(ghost.style.getPropertyValue("--st-node-ghost-origin-height")).toBe("48px");
+    expect(ghost.style.getPropertyValue("--st-node-ghost-size")).toBe("24px");
+    // 幽灵位于 .st__viewport 内，尺寸随画布 transform scale(zoom) 一起缩放
+    expect(ghost.closest(".st__viewport")).toBeTruthy();
 
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 160, clientY: 80 });
-    await waitFor(() => expect(preview.style.left).toBe("160px"));
-    expect(preview.style.top).toBe("80px");
+    await waitFor(() => expect(ghost.style.left).toBe("160px"));
+    expect(ghost.style.top).toBe("80px");
 
     fireEvent.pointerUp(window, { pointerId: 1 });
-    await waitFor(() => expect(container.querySelector("[data-st-move-preview]")).toBeNull());
+    await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeNull());
   });
 
-  it("preview 支持自定义节点或按节点信息渲染的函数，并覆盖画布 movePreview", async () => {
+  it("nodeGhost 支持自定义节点或按节点信息渲染的函数，并覆盖画布 nodeGhost", async () => {
     const customPreview = <span data-testid="custom-preview">P</span>;
     const seen = vi.fn(
-      (info: { node: Node; width: number; height: number; size: number; overTarget: boolean }) => (
+      (info: {
+        node: Node | null;
+        width: number;
+        height: number;
+        size: number;
+        overTarget: boolean;
+      }) => (
         <span data-testid="fn-preview">
-          {info.node.id}:{info.width}x{info.height}:{info.size}:{String(info.overTarget)}
+          {info.node?.id}:{info.width}x{info.height}:{info.size}:{String(info.overTarget)}
         </span>
       ),
     );
     const customCard = makeDefaultCardNode(customPreview);
-    const view = renderDag({ CardNode: customCard, movePreview: { render: seen } });
+    const view = renderDag({ CardNode: customCard, nodeGhost: { render: seen } });
     await waitFor(() => expect(view.container.querySelector(".st__node-drag-handle")).toBeTruthy());
     const handle = view.container.querySelector<HTMLElement>(".st__node-drag-handle");
     if (!handle) throw new Error("缺少拖拽抓手");
@@ -151,12 +157,12 @@ describe("NodeDragHandle", () => {
     await waitFor(() =>
       expect(view.container.querySelector('[data-testid="custom-preview"]')).toBeTruthy(),
     );
-    expect(view.container.querySelector(".st__move-preview-default")).toBeNull();
+    expect(view.container.querySelector("[data-st-node-ghost]")).toBeNull();
     expect(seen).not.toHaveBeenCalled();
     fireEvent.pointerUp(window, { pointerId: 1 });
 
-    // 抓手未提供 preview 时回退到 StDag 的 movePreview.render
-    const second = renderDag({ movePreview: { render: seen } });
+    // 抓手未提供 nodeGhost 时回退到 StDag 的 nodeGhost.render
+    const second = renderDag({ nodeGhost: { render: seen } });
     await waitFor(() =>
       expect(second.container.querySelector(".st__node-drag-handle")).toBeTruthy(),
     );
@@ -167,7 +173,7 @@ describe("NodeDragHandle", () => {
       expect(second.container.querySelector('[data-testid="fn-preview"]')).toBeTruthy(),
     );
     expect(second.container.querySelector('[data-testid="fn-preview"]')?.textContent).toBe(
-      "a:120x48:24:false",
+      "a:24x24:24:false",
     );
     expect(seen).toHaveBeenCalledTimes(1);
     fireEvent.pointerUp(window, { pointerId: 1 });
@@ -201,7 +207,7 @@ describe("NodeDragHandle", () => {
     startHandleDrag(custom);
     expect(customHandleDown).toHaveBeenCalledWith(1);
     await waitFor(() =>
-      expect(customView.container.querySelector("[data-st-move-preview]")).toBeTruthy(),
+      expect(customView.container.querySelector("[data-st-node-ghost]")).toBeTruthy(),
     );
     fireEvent.pointerUp(window, { pointerId: 1 });
 
@@ -216,6 +222,6 @@ describe("NodeDragHandle", () => {
     if (!disabled) throw new Error("缺少禁用抓手");
     expect(disabled.getAttribute("data-disabled")).toBe("true");
     startHandleDrag(disabled);
-    expect(disabledView.container.querySelector("[data-st-move-preview]")).toBeNull();
+    expect(disabledView.container.querySelector("[data-st-node-ghost]")).toBeNull();
   });
 });

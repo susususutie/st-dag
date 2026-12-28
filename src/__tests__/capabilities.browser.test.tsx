@@ -32,7 +32,7 @@ describe("画布能力（真实浏览器）", () => {
     fireEvent.click(a);
     await saveScreenshot();
     expect(a.getAttribute("data-selected")).toBe("true");
-    fireEvent.click(container.querySelector(".st-dag")!);
+    fireEvent.click(container.querySelector(".st__pane")!);
     await saveScreenshot();
     expect(a.getAttribute("data-selected")).toBe("false");
   });

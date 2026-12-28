@@ -1,8 +1,23 @@
-import { useSyncExternalStore } from "react";
-import { useStDagStore } from "../contexts/StDagStoreContext.tsx";
-import type { StDagSnapshot } from "../store/StDagStore.ts";
+import { useMemo } from "react";
+import useData from "./useData.ts";
+import type { StDagSnapshot } from "../store/types.ts";
 
 export default function useStDagSnapshot(): StDagSnapshot {
-  const store = useStDagStore();
-  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const data = useData();
+  return useMemo(
+    () => ({
+      nodes: data.positionedNodes,
+      edges: data.graph.edges,
+      selectedNodeId: data.selectedNodeId,
+      layoutStatus: data.layoutStatus,
+      nodesInitialized: data.nodesInitialized,
+    }),
+    [
+      data.graph.edges,
+      data.layoutStatus,
+      data.nodesInitialized,
+      data.positionedNodes,
+      data.selectedNodeId,
+    ],
+  );
 }

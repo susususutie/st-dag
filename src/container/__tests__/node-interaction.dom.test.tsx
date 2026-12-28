@@ -125,7 +125,7 @@ describe("节点点击、拖拽与内部交互协调", () => {
     expect(wrapper.getAttribute("data-selected")).toBe("true");
     expect(onSelectionChange).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByTestId("st-dag"));
+    fireEvent.click(document.querySelector(".st__pane")!);
     await waitFor(() => expect(wrapper.getAttribute("data-selected")).toBe("false"));
     expect(onSelectionChange).toHaveBeenLastCalledWith(null);
 
@@ -154,14 +154,14 @@ describe("节点点击、拖拽与内部交互协调", () => {
     expect(wrapper.querySelector(".st__node-drag-handle")).toBeNull();
 
     fireEvent.pointerDown(wrapper, { pointerId: 1, button: 0, clientX: 10, clientY: 20 });
-    expect(container.querySelector("[data-st-move-preview]")).toBeNull();
+    expect(container.querySelector("[data-st-node-ghost]")).toBeNull();
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 30, clientY: 20 });
-    await waitFor(() => expect(container.querySelector("[data-st-move-preview]")).toBeTruthy());
+    await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeTruthy());
     expect(wrapper.getAttribute("data-selected")).toBe("false");
 
     // 拖拽结束后的 click 不误选中节点
     fireEvent.pointerUp(window, { pointerId: 1 });
-    await waitFor(() => expect(container.querySelector("[data-st-move-preview]")).toBeNull());
+    await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeNull());
     fireEvent.click(wrapper);
     expect(wrapper.getAttribute("data-selected")).toBe("false");
 
@@ -173,7 +173,7 @@ describe("节点点击、拖拽与内部交互协调", () => {
     for (const [target, pointerId] of blockedTargets) {
       fireEvent.pointerDown(target, { pointerId, button: 0, clientX: 10, clientY: 20 });
       fireEvent.pointerMove(window, { pointerId, clientX: 40, clientY: 20 });
-      expect(container.querySelector("[data-st-move-preview]")).toBeNull();
+      expect(container.querySelector("[data-st-node-ghost]")).toBeNull();
       fireEvent.pointerUp(window, { pointerId });
     }
     fireEvent.click(screen.getByTestId("inner-button-a"));
@@ -206,22 +206,22 @@ describe("节点点击、拖拽与内部交互协调", () => {
 
     fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 100, clientY: 50 });
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 130, clientY: 50 });
-    await waitFor(() => expect(container.querySelector("[data-st-move-preview]")).toBeTruthy());
-    const preview = container.querySelector<HTMLElement>("[data-st-move-preview]");
-    expect(preview?.style.getPropertyValue("--st-move-preview-width")).toBe("120px");
+    await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeTruthy());
+    const preview = container.querySelector<HTMLElement>("[data-st-node-ghost]");
+    expect(preview?.style.getPropertyValue("--st-node-ghost-origin-width")).toBe("120px");
     fireEvent.pointerUp(window, { pointerId: 1 });
-    await waitFor(() => expect(container.querySelector("[data-st-move-preview]")).toBeNull());
+    await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeNull());
 
     // 整节点按下不触发抓手模式拖拽
     fireEvent.pointerDown(wrapper, { pointerId: 2, button: 0, clientX: 100, clientY: 50 });
     fireEvent.pointerMove(window, { pointerId: 2, clientX: 130, clientY: 50 });
-    expect(container.querySelector("[data-st-move-preview]")).toBeNull();
+    expect(container.querySelector("[data-st-node-ghost]")).toBeNull();
     fireEvent.pointerUp(window, { pointerId: 2 });
 
     // 禁用的源节点抓手不启动拖拽
     fireEvent.pointerDown(sourceHandle, { pointerId: 3, button: 0, clientX: 10, clientY: 20 });
     fireEvent.pointerMove(window, { pointerId: 3, clientX: 40, clientY: 20 });
-    expect(container.querySelector("[data-st-move-preview]")).toBeNull();
+    expect(container.querySelector("[data-st-node-ghost]")).toBeNull();
     fireEvent.pointerUp(window, { pointerId: 3 });
   });
 
@@ -237,7 +237,7 @@ describe("节点点击、拖拽与内部交互协调", () => {
 
     fireEvent.pointerDown(wrapper, { pointerId: 1, button: 0, clientX: 10, clientY: 20 });
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 40, clientY: 20 });
-    expect(container.querySelector("[data-st-move-preview]")).toBeNull();
+    expect(container.querySelector("[data-st-node-ghost]")).toBeNull();
     fireEvent.pointerUp(window, { pointerId: 1 });
 
     cleanup();
@@ -254,7 +254,7 @@ describe("节点点击、拖拽与内部交互协调", () => {
 
     fireEvent.pointerDown(handle, { pointerId: 2, button: 0, clientX: 10, clientY: 20 });
     fireEvent.pointerMove(window, { pointerId: 2, clientX: 40, clientY: 20 });
-    expect(handleContainer.querySelector("[data-st-move-preview]")).toBeNull();
+    expect(handleContainer.querySelector("[data-st-node-ghost]")).toBeNull();
     fireEvent.pointerUp(window, { pointerId: 2 });
   });
 });

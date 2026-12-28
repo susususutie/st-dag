@@ -4,30 +4,9 @@ import DefaultNode from "../components/Nodes/DefaultNode.tsx";
 import SourceNode from "../components/Nodes/SourceNode.tsx";
 import TargetNode from "../components/Nodes/TargetNode.tsx";
 import JunctionNode from "../components/Nodes/JunctionNode.tsx";
-import type { EditResult, NodeProps, NodeTypes, StartNodeMoveOptions } from "../types/canvas.ts";
-import type { XYPosition } from "../types/general.ts";
-import type { Dimensions } from "../types/layout.ts";
-import type { Node, MoveSource, NodeStructure } from "../types/st.ts";
+import useData from "../hooks/useData.ts";
+import type { NodeProps } from "../types/canvas.ts";
 import { createNodeStructureFallback } from "../utils/node-structure.ts";
-
-interface NodeRendererProps {
-  nodes: Node[];
-  positions: ReadonlyMap<string, XYPosition> | undefined;
-  nodeTypes?: NodeTypes;
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-  onMeasure: (id: string, dimensions: Dimensions) => void;
-  deletable: boolean | ((node: Node, structure: NodeStructure) => boolean);
-  movable: boolean | ((node: Node, structure: NodeStructure) => boolean);
-  moveSource: MoveSource;
-  structures: ReadonlyMap<string, NodeStructure>;
-  onDeleteNode: (id: string) => Promise<EditResult>;
-  onNodeMoveStart?: (
-    nodeId: string,
-    event: { clientX: number; clientY: number; pointerId: number; button: number },
-    options?: StartNodeMoveOptions,
-  ) => void;
-}
 
 const BUILT_IN_NODE_TYPES: Record<string, ComponentType<NodeProps>> = {
   default: DefaultNode,
@@ -36,32 +15,25 @@ const BUILT_IN_NODE_TYPES: Record<string, ComponentType<NodeProps>> = {
   junction: JunctionNode,
 };
 
-/** 节点渲染器：选择 nodeTypes 组件后交给 NodeWrapper 定位与测量。 */
-export default function NodeRenderer({
-  nodes,
-  positions,
-  nodeTypes,
-  selectedId,
-  onSelect,
-  onMeasure,
-  deletable,
-  movable,
-  moveSource,
-  structures,
-  onDeleteNode,
-  onNodeMoveStart,
-}: NodeRendererProps) {
+/** 节点渲染器：读取 Data 层状态后交给 NodeWrapper 定位与测量 */
+export default function NodeRenderer() {
+  const data = useData();
+  if (!data.validation.ok) return null;
+
+  const positions = data.certifiedLayout?.positions;
+  const { deletable, movable, nodeTypes, selectedNodeId, nodeStructures, moveSource } = data;
   const deletePolicy = typeof deletable === "function" ? deletable : undefined;
   const deletableEnabled = !!deletable;
   const movePolicy = typeof movable === "function" ? movable : undefined;
   const movableEnabled = !!movable;
+
   return (
     <div className="st__nodes">
-      {nodes.map((node) => {
+      {data.graph.nodes.map((node) => {
         const nodeType = node.type ?? "default";
         const NodeComponent: ComponentType<NodeProps> =
           nodeTypes?.[nodeType] ?? BUILT_IN_NODE_TYPES[nodeType] ?? DefaultNode;
-        const structure = structures.get(node.id) ?? createNodeStructureFallback(node);
+        const structure = nodeStructures.get(node.id) ?? createNodeStructureFallback(node);
         const nodeDeletable =
           deletableEnabled &&
           node.interactive !== false &&
@@ -81,15 +53,15 @@ export default function NodeRenderer({
             node={node}
             NodeComponent={NodeComponent}
             position={positions?.get(node.id)}
-            selected={selectedId === node.id}
+            selected={selectedNodeId === node.id}
             deletable={nodeDeletable}
             movable={nodeMovable}
             moveSource={moveSource}
             structure={structure}
-            onSelect={onSelect}
-            onMeasure={onMeasure}
-            onDelete={onDeleteNode}
-            onNodeMoveStart={onNodeMoveStart}
+            onSelect={data.handleSelectNode}
+            onMeasure={data.handleMeasure}
+            onDelete={(nodeId) => data.handle.deleteNodes([nodeId])}
+            onNodeMoveStart={data.capabilities.startNodeMove}
           />
         );
       })}

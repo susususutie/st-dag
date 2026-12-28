@@ -1,7 +1,13 @@
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import NodeRenderer from "../NodeRenderer.tsx";
-import type { NodeStructure } from "../../types/st.ts";
+import type { NodeStructure, Node } from "../../types/st.ts";
+import type { StDagDataContextValue } from "../../store/types.ts";
+import type { NodeProps } from "../../types/canvas.ts";
+import {
+  makeContextValue,
+  withContext,
+} from "../../additional-components/__tests__/context-fixture.tsx";
 
 beforeEach(() => {
   (globalThis as any).ResizeObserver = class {
@@ -75,24 +81,37 @@ const structures = new Map<string, NodeStructure>([
   ],
 ]);
 
-const ok = { ok: true as const, graph: { nodes: [], edges: [] } };
+function renderRenderer(overrides: Partial<StDagDataContextValue> = {}) {
+  const graph = overrides.graph ?? { nodes, edges: [] };
+  const layoutPositions = overrides.certifiedLayout?.positions ?? positions;
+  return render(
+    withContext(
+      makeContextValue(),
+      <NodeRenderer />,
+      {},
+      {
+        graph,
+        certifiedLayout: {
+          positions: layoutPositions,
+          routes: new Map(),
+          status: { certified: true },
+        },
+        nodeStructures: structures,
+        ...overrides,
+      },
+    ),
+  );
+}
 
 describe("NodeRenderer", () => {
   it("渲染内置类型并应用选中态/位置", () => {
-    const { container } = render(
-      <NodeRenderer
-        nodes={nodes}
-        positions={positions}
-        selectedId="a"
-        onSelect={vi.fn()}
-        onMeasure={vi.fn()}
-        deletable={false}
-        movable={false}
-        moveSource="node"
-        structures={structures}
-        onDeleteNode={vi.fn(async () => ok)}
-      />,
-    );
+    const { container } = renderRenderer({
+      graph: {
+        nodes: nodes as Node[],
+        edges: [],
+      },
+      selectedNodeId: "a",
+    });
     expect(container.querySelectorAll("[data-st-node]").length).toBe(4);
     expect(container.querySelector('[data-node-id="a"]')?.getAttribute("data-selected")).toBe(
       "true",
@@ -106,64 +125,61 @@ describe("NodeRenderer", () => {
   });
 
   it("自定义 nodeTypes 覆盖同名类型，未知类型回退 DefaultNode", () => {
-    const { container } = render(
-      <NodeRenderer
-        nodes={[
-          { id: "x", type: "source", data: { label: "X" } },
-          { id: "y", type: "mystery", data: { label: "Y" } },
-        ]}
-        positions={
-          new Map([
-            ["x", { x: 0, y: 0 }],
-            ["y", { x: 1, y: 1 }],
-          ])
-        }
-        nodeTypes={{ source: ({ data }) => <span>custom-{String(data.label)}</span> }}
-        selectedId={null}
-        onSelect={vi.fn()}
-        onMeasure={vi.fn()}
-        deletable={false}
-        movable={false}
-        moveSource="node"
-        structures={new Map()}
-        onDeleteNode={vi.fn(async () => ok)}
-      />,
-    );
+    const customNodes = [
+      { id: "x", type: "source", data: { label: "X" } },
+      { id: "y", type: "mystery", data: { label: "Y" } },
+    ];
+    const { container } = renderRenderer({
+      graph: { nodes: customNodes as Node[], edges: [] },
+      certifiedLayout: {
+        positions: new Map([
+          ["x", { x: 0, y: 0 }],
+          ["y", { x: 1, y: 1 }],
+        ]),
+        routes: new Map(),
+        status: { certified: true },
+      },
+      nodeStructures: new Map(),
+      nodeTypes: { source: ({ data }: NodeProps) => <span>custom-{String(data.label)}</span> },
+      selectedNodeId: null,
+    });
     expect(container.textContent).toContain("custom-X");
     expect(container.textContent).toContain("Y");
   });
 
   it("deletable/movable：布尔开启时仅普通节点可用；source/target/junction/interactive=false 不可用", () => {
-    const { container } = render(
-      <NodeRenderer
-        nodes={[...nodes, { id: "x", type: "default", data: { label: "X" }, interactive: false }]}
-        positions={new Map([...positions, ["x", { x: 400, y: 0 }]])}
-        selectedId={null}
-        onSelect={vi.fn()}
-        onMeasure={vi.fn()}
-        deletable={true}
-        movable={true}
-        moveSource="node"
-        structures={
-          new Map([
-            ...structures,
-            [
-              "x",
-              {
-                parallel: false,
-                branchCount: 0,
-                branchIndex: null,
-                branchSize: null,
-                isSource: false,
-                isTarget: false,
-                interactive: true,
-              },
-            ],
-          ])
-        }
-        onDeleteNode={vi.fn(async () => ok)}
-      />,
-    );
+    const extraNode = {
+      id: "x",
+      type: "default",
+      data: { label: "X" },
+      interactive: false,
+    };
+    const { container } = renderRenderer({
+      graph: { nodes: [...nodes, extraNode] as Node[], edges: [] },
+      certifiedLayout: {
+        positions: new Map([...positions, ["x", { x: 400, y: 0 }]]),
+        routes: new Map(),
+        status: { certified: true },
+      },
+      nodeStructures: new Map([
+        ...structures,
+        [
+          "x",
+          {
+            parallel: false,
+            branchCount: 0,
+            branchIndex: null,
+            branchSize: null,
+            isSource: false,
+            isTarget: false,
+            interactive: true,
+          },
+        ],
+      ]),
+      deletable: true,
+      movable: true,
+      selectedNodeId: null,
+    });
     // moveSource=node（全局默认）时，普通可移动节点整节点可拖
     expect(container.querySelector('[data-node-id="a"]')?.getAttribute("data-draggable")).toBe(
       "true",
@@ -176,24 +192,16 @@ describe("NodeRenderer", () => {
   });
 
   it("deletable/movable 为函数时按节点/结构决策", () => {
-    const deletable = vi.fn((node: any) => node.id === "a");
-    const movable = vi.fn((node: any) => node.id === "a");
-    render(
-      <NodeRenderer
-        nodes={nodes}
-        positions={positions}
-        selectedId={null}
-        onSelect={vi.fn()}
-        onMeasure={vi.fn()}
-        deletable={deletable}
-        movable={movable}
-        moveSource="node"
-        structures={structures}
-        onDeleteNode={vi.fn(async () => ok)}
-      />,
-    );
+    const deletable = vi.fn((node: Node) => node.id === "a");
+    const movable = vi.fn((node: Node) => node.id === "a");
+    renderRenderer({
+      deletable,
+      movable,
+      nodeStructures: structures,
+      selectedNodeId: null,
+    });
     // deletable 对非 source/target 的可交互节点判定（a、j）；movable 还会排除 junction
-    expect(deletable.mock.calls.map((c: any[]) => c[0].id)).toEqual(["a", "j"]);
-    expect(movable.mock.calls.map((c: any[]) => c[0].id)).toEqual(["a"]);
+    expect(deletable.mock.calls.map((call) => call[0].id)).toEqual(["a", "j"]);
+    expect(movable.mock.calls.map((call) => call[0].id)).toEqual(["a"]);
   });
 });

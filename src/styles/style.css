@@ -1,5 +1,4 @@
 /** stDAG 画布样式：颜色、尺寸、状态统一由 .st-dag 上的 CSS 变量驱动。 */
-
 .st-dag {
   --st-background: #fafafa;
   --st-background-dot: #d4d4d8;
@@ -37,18 +36,9 @@
   --st-node-drag-handle-background-hover: #f4f4f5;
   --st-node-drag-handle-radius: 4px;
   --st-node-drag-handle-disabled-opacity: 0.4;
-  --st-drop-target-size: 24px;
-  --st-drop-target-icon-size: 12px;
-  --st-drop-target-radius: 999px;
-  --st-drop-target-background: #fff;
-  --st-drop-target-border: #2563eb;
-  --st-drop-target-color: #2563eb;
-  --st-drop-target-active-background: #2563eb;
-  --st-drop-target-active-color: #fff;
-  --st-drop-target-shadow: 0 1px 4px rgb(37 99 235 / 25%);
-  --st-drop-target-z-index: 2;
-  --st-move-preview-border: #2563eb;
-  --st-move-preview-background: #fff;
+
+  --st-node-ghost-border: #2563eb;
+  --st-node-ghost-background: #fff;
 
   --st-status-background: #eff6ff;
   --st-status-border: #bfdbfe;
@@ -88,6 +78,12 @@
 
 .st-dag[data-panning="true"] {
   cursor: grabbing;
+}
+
+.st__zoom,
+.st__pane {
+  position: absolute;
+  inset: 0;
 }
 
 .st__viewport {
@@ -166,21 +162,6 @@
   transform-origin: 0 0;
   pointer-events: auto;
   cursor: pointer;
-}
-
-.st__status {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  z-index: 10;
-  max-width: min(480px, calc(100% - 32px));
-  padding: 10px 12px;
-  border-radius: 6px;
-  border: 1px solid var(--st-status-border);
-  background: var(--st-status-background);
-  color: var(--st-status-color);
-  font-size: 12px;
-  line-height: 1.5;
 }
 
 /* ---------- 内置节点 ---------- */
@@ -321,60 +302,49 @@
   pointer-events: none;
 }
 
-/* 节点移动预览：挂在视口层图坐标中，尺寸随画布缩放；默认由节点轮廓收成圆形 */
-.st__move-preview {
-  --st-move-preview-diameter: var(--st-move-preview-size, 24px);
+/* 节点幽灵：挂在视口层图坐标中，尺寸随画布缩放；单元素由节点轮廓收成圆形 */
+.st__node-ghost {
   position: absolute;
-  z-index: calc(var(--st-drop-target-z-index) + 1);
-  pointer-events: none;
-}
-
-.st__move-preview-content {
-  position: absolute;
-  left: 0;
-  top: 0;
+  box-sizing: border-box;
+  width: var(--st-node-ghost-width, var(--st-node-ghost-size, 24px));
+  height: var(--st-node-ghost-height, var(--st-node-ghost-size, 24px));
+  border: 1.5px solid var(--st-node-ghost-border);
+  border-radius: 50%;
+  background: var(--st-node-ghost-background);
   transform: translate(-50%, -50%);
   pointer-events: none;
+  animation: st-node-ghost-morph 230ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.st__move-preview-default {
-  box-sizing: border-box;
-  width: var(--st-move-preview-diameter);
-  height: var(--st-move-preview-diameter);
-  border: 1.5px solid var(--st-move-preview-border);
-  border-radius: 50%;
-  background: var(--st-move-preview-background);
-  animation: st-move-preview-morph 230ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.st__move-preview[data-over-target="true"] .st__move-preview-default {
+.st__node-ghost[data-over-target="true"] {
+  --st-node-ghost-fill: var(--st-drop-target-active-background);
   border-color: var(--st-drop-target-active-background);
   background: var(--st-drop-target-active-background);
 }
 
-@keyframes st-move-preview-morph {
+@keyframes st-node-ghost-morph {
   0% {
-    width: var(--st-move-preview-width, 24px);
-    height: var(--st-move-preview-height, 24px);
+    width: var(--st-node-ghost-origin-width, 24px);
+    height: var(--st-node-ghost-origin-height, 24px);
     border-radius: var(--st-node-radius);
     background-color: transparent;
   }
   18% {
-    width: var(--st-move-preview-width, 24px);
-    height: var(--st-move-preview-height, 24px);
+    width: var(--st-node-ghost-origin-width, 24px);
+    height: var(--st-node-ghost-origin-height, 24px);
     border-radius: var(--st-node-radius);
     background-color: transparent;
   }
   100% {
-    width: var(--st-move-preview-diameter);
-    height: var(--st-move-preview-diameter);
+    width: var(--st-node-ghost-width, var(--st-node-ghost-size, 24px));
+    height: var(--st-node-ghost-height, var(--st-node-ghost-size, 24px));
     border-radius: 50%;
-    background-color: var(--st-move-preview-background);
+    background-color: var(--st-node-ghost-fill, var(--st-node-ghost-background));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .st__move-preview-default {
+  .st__node-ghost {
     animation: none;
   }
 }
@@ -384,71 +354,106 @@
   cursor: grabbing;
 }
 
-/* 内置拖拽目标：边 / 节点端口上的 + 标记 */
-.st__drop-target {
+/* ---------- 内置点位、预览线 ---------- */
+
+.st__drag-sites-layer {
   position: absolute;
-  z-index: var(--st-drop-target-z-index);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: var(--st-drop-target-size);
-  height: var(--st-drop-target-size);
-  border: 1px solid var(--st-drop-target-border);
-  border-radius: var(--st-drop-target-radius);
-  background: var(--st-drop-target-background);
-  color: var(--st-drop-target-color);
-  box-shadow: var(--st-drop-target-shadow);
-  cursor: pointer;
-  transform: translate(-50%, -50%);
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
-}
-
-.st__drop-target[data-mode="insert"] {
-  cursor: copy;
-}
-
-.st__drop-target[data-mode="move"] {
-  cursor: default;
+  inset: 0;
+  isolation: isolate;
   pointer-events: none;
+
+  --st-site-size: 24px;
+  --st-site-color: #2563eb;
+  --st-site-background: #fff;
+  --st-site-color-active: #fff;
+  --st-site-background-active: #2563eb;
+  --st-site-line-stroke: #2563eb;
+  --st-site-line-width: 1.5;
+  --st-site-line-dasharray: 4, 3;
+  --st-site-line-stroke-active: #2563eb;
+  --st-site-line-width-active: 2px;
+  --st-site-line-dasharray-active: none;
 }
 
-.st__drop-target[data-mode="move"] svg {
-  pointer-events: none;
-}
-
-.st__drop-target[data-active="true"] {
-  background: var(--st-drop-target-active-background);
-  color: var(--st-drop-target-active-color);
-}
-
-.st__drop-target svg {
-  display: block;
-  width: var(--st-drop-target-icon-size);
-  height: var(--st-drop-target-icon-size);
-  pointer-events: none;
-}
-
-/* 并行分支新增槽位预览线（仅覆盖层，不影响布局） */
-.st__branch-preview {
+.st__site-line {
   position: absolute;
   left: 0;
   top: 0;
   overflow: visible;
   pointer-events: none;
 }
-
-.st__branch-preview polyline {
+.st__site-line > polyline {
   fill: none;
-  stroke: var(--st-branch-preview-stroke, var(--st-drop-target-border));
-  stroke-width: var(--st-branch-preview-stroke-width, 1.5);
-  stroke-dasharray: var(--st-branch-preview-dasharray, 4 3);
+  stroke: var(--st-site-line-stroke);
+  stroke-width: var(--st-site-line-width);
+  stroke-dasharray: var(--st-site-line-dasharray);
+}
+.st__site-line > polyline[data-active="true"] {
+  stroke: var(--st-site-line-stroke-active);
+  stroke-width: var(--st-site-line-width-active);
+  stroke-dasharray: var(--st-site-line-dasharray-active);
 }
 
-.st__branch-preview[data-active="true"] polyline {
-  stroke: var(--st-branch-preview-stroke-active, var(--st-drop-target-active-background));
+.st__drag-site {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  width: var(--st-site-size, 24px);
+  height: var(--st-site-size, 24px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.st__site--default {
+  position: absolute;
+  z-index: 2;
+  width: var(--st-site-size);
+  height: var(--st-site-size);
+  box-sizing: border-box;
+  color: var(--st-site-color);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: color 120ms ease;
+
+  > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  circle {
+    fill: var(--st-site-background);
+    stroke: currentColor;
+    stroke-width: 1.5;
+    transition:
+      fill 120ms ease,
+      stroke 120ms ease;
+  }
+  path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+}
+.st__site--default[data-mode="insert"] {
+  cursor: copy;
+}
+.st__site--default[data-mode="move"] {
+  cursor: default;
+  pointer-events: none;
+}
+.st__site--default[data-mode="move"] > svg {
+  pointer-events: none;
+}
+.st__site--default[data-active="true"] {
+  color: var(--st-site-color-active);
+
+  circle {
+    fill: var(--st-site-background-active);
+    stroke: var(--st-site-background-active);
+  }
 }
 
 /* ---------- 附加组件 ---------- */

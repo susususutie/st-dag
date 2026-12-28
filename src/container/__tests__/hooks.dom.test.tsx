@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import StDag from "../StDag.tsx";
-import StDagProvider from "../../components/StDagProvider.tsx";
+import StDagProvider from "../StDagProvider.tsx";
 import useEdge from "../../hooks/useEdge.ts";
 import useEdges from "../../hooks/useEdges.ts";
 import useLayoutStatus from "../../hooks/useLayoutStatus.ts";

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import { useStDagContext } from "../contexts/StDagContext.tsx";
+import { useStDagCapabilities, useStDagSelection } from "../contexts/StDagContext.tsx";
+import useViewport from "../hooks/useViewport.ts";
 import type { Direction } from "../types/st.ts";
 
 /**
@@ -61,7 +62,9 @@ export default function NodeToolbar({
   offset = 10,
   children,
 }: NodeToolbarProps) {
-  const { viewport, getLayoutSnapshot, selectedNodeId, direction } = useStDagContext();
+  const viewport = useViewport();
+  const { getLayoutSnapshot, direction } = useStDagCapabilities();
+  const { selectedNodeId } = useStDagSelection();
   const targetId = nodeId ?? selectedNodeId;
   const snapshot = getLayoutSnapshot();
   const nodePos = targetId ? snapshot?.positions.get(targetId) : undefined;

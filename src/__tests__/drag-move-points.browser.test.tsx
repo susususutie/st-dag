@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { StDag, NodeDropTargets, useInsertionTargets } from "../index";
-import type { NodeDropTargetEnabled } from "../index";
+import { StDag } from "../index";
+import type { DropSitesOptions, NodeDropTargetEnabled } from "../index";
 import { COMPLEX_GRAPH } from "../../playground/src/demos/shared";
 import "../styles/style.css";
 import { saveScreenshot, waitFitView } from "./_helper.ts";
@@ -75,43 +75,51 @@ const excludedByNode: Record<string, string[]> = {
 
 const enabledAll: NodeDropTargetEnabled = ["serial", "branch-edge", "branch-middle"];
 
-/** 外部拖入新增的落点显示：业务侧提供激活状态，画布提供落点源与共用显示组件 */
-function InsertTargets({ enabled }: { enabled: NodeDropTargetEnabled }) {
-  const sites = useInsertionTargets(true, { enabled });
-  return <NodeDropTargets sites={sites} mode="insert" enabled={enabled} />;
+async function dragNodeTargets(nodeId: string, dropSites?: DropSitesOptions) {
+  const view = render(
+    <StDag
+      fitView
+      width={1024}
+      height={300}
+      defaultNodes={COMPLEX_GRAPH.nodes}
+      defaultEdges={COMPLEX_GRAPH.edges}
+      movable
+      {...(dropSites === undefined ? {} : { dropSites })}
+    />,
+  );
+  try {
+    await waitFor(() =>
+      expect(view.container.querySelector(`[data-node-id="${nodeId}"]`)).toBeTruthy(),
+    );
+    await waitFitView();
+    const node = view.container.querySelector<HTMLElement>(`[data-node-id="${nodeId}"]`);
+    if (!node) throw new Error(`缺少节点 ${nodeId}`);
+    const rect = node.getBoundingClientRect();
+    const startX = rect.left + rect.width / 2;
+    const startY = rect.top + rect.height / 2;
+    fireEvent.pointerDown(node, { pointerId: 1, button: 0, clientX: startX, clientY: startY });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: startX + 8, clientY: startY });
+    await expect
+      .poll(() => view.container.querySelectorAll<HTMLElement>("[data-st-drop-target]").length)
+      .toBeGreaterThan(0);
+    const size = view.container
+      .querySelector<HTMLElement>("[data-st-drag-sites]")
+      ?.style.getPropertyValue("--st-site-size");
+    return Array.from(view.container.querySelectorAll<HTMLElement>("[data-st-drop-target]")).map(
+      (el) => ({
+        key: el.dataset.stDropTarget,
+        left: Number.parseFloat(el.style.left),
+        top: Number.parseFloat(el.style.top),
+        size,
+      }),
+    );
+  } finally {
+    fireEvent.keyDown(window, { key: "Escape" });
+    view.unmount();
+  }
 }
 
 describe("drag move", () => {
-  it("all drag target points", async () => {
-    const { container } = render(
-      <StDag
-        fitView
-        width={1024}
-        height={300}
-        defaultNodes={COMPLEX_GRAPH.nodes}
-        defaultEdges={COMPLEX_GRAPH.edges}
-      >
-        <InsertTargets enabled={enabledAll} />
-      </StDag>,
-    );
-
-    await expect
-      .poll(() => container.querySelectorAll<HTMLElement>("[data-st-drop-target]").length)
-      .toBeGreaterThan(0);
-    await waitFitView();
-    await saveScreenshot();
-
-    const targets = Array.from(
-      container.querySelectorAll<HTMLElement>("[data-st-drop-target]"),
-    ).map((el) => ({
-      key: el.dataset.stDropTarget,
-      left: Number.parseFloat(el.style.left),
-      top: Number.parseFloat(el.style.top),
-    }));
-
-    expect(targets).toEqual(targetsAll);
-  });
-
   it.each(Object.entries(excludedByNode))(
     "move %s drag target points",
     async (nodeId, excludedKeys) => {
@@ -124,7 +132,7 @@ describe("drag move", () => {
           defaultNodes={COMPLEX_GRAPH.nodes}
           defaultEdges={COMPLEX_GRAPH.edges}
           movable
-          moveSites={{ enabled: enabledAll }}
+          dropSites={{ enabled: enabledAll }}
         />,
       );
       await waitFor(() =>
@@ -156,4 +164,97 @@ describe("drag move", () => {
       fireEvent.keyDown(window, { key: "Escape" });
     },
   );
+
+  it("dropSites 缺省等同默认配置并包含分支内串行落点", async () => {
+    const defaultTargets = await dragNodeTargets("A");
+    const explicitTargets = await dragNodeTargets("A", {
+      enabled: ["serial"],
+      size: 24,
+    });
+
+    expect(defaultTargets).toEqual(explicitTargets);
+    expect(defaultTargets.some((target) => target.key?.startsWith("inner:"))).toBe(true);
+    expect(
+      defaultTargets.every(
+        (target) => !target.key?.startsWith("side:") && !target.key?.startsWith("between:"),
+      ),
+    ).toBe(true);
+    expect(defaultTargets.every((target) => target.size === "24px")).toBe(true);
+  });
+
+  it("dropSites.styles 转换为 CSS 变量并作用于点位与辅助线默认/激活态", async () => {
+    const { container } = render(
+      <StDag
+        fitView
+        width={1024}
+        height={300}
+        defaultNodes={COMPLEX_GRAPH.nodes}
+        defaultEdges={COMPLEX_GRAPH.edges}
+        movable
+        dropSites={{
+          enabled: ["serial", "branch-edge"],
+          size: 28,
+          options: {
+            site: {
+              background: "#fff7ed",
+              color: "#ea580c",
+              active: { background: "#ea580c", color: "#fff" },
+            },
+            line: {
+              color: "#fb923c",
+              width: 2,
+              dash: "6 4",
+              active: { color: "#ea580c", width: 3, dash: "2 2" },
+            },
+          },
+        }}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector('[data-node-id="A"]')).toBeTruthy());
+    await waitFitView();
+    const node = container.querySelector<HTMLElement>('[data-node-id="A"]')!;
+    const nodeRect = node.getBoundingClientRect();
+    fireEvent.pointerDown(node, {
+      pointerId: 1,
+      button: 0,
+      clientX: nodeRect.left + nodeRect.width / 2,
+      clientY: nodeRect.top + nodeRect.height / 2,
+    });
+    fireEvent.pointerMove(window, {
+      pointerId: 1,
+      clientX: nodeRect.left + nodeRect.width / 2 + 8,
+      clientY: nodeRect.top + nodeRect.height / 2,
+    });
+    await expect
+      .poll(() => container.querySelectorAll("[data-st-drop-target]").length)
+      .toBeGreaterThan(0);
+    const marker = container.querySelector<HTMLElement>('[data-st-drop-target^="side:"]')!;
+    expect(marker).toBeTruthy();
+    const line = marker.parentElement?.querySelector(".st__site-line polyline") as SVGElement;
+    const circle = marker.querySelector("circle") as SVGElement;
+    const cross = marker.querySelector("path") as SVGElement;
+    expect(getComputedStyle(marker).width).toBe("28px");
+    expect(getComputedStyle(marker).height).toBe("28px");
+    expect(getComputedStyle(circle).fill).toBe("rgb(255, 247, 237)");
+    expect(getComputedStyle(circle).stroke).toBe("rgb(234, 88, 12)");
+    expect(getComputedStyle(cross).stroke).toBe("rgb(234, 88, 12)");
+    expect(getComputedStyle(line).stroke).toBe("rgb(251, 146, 60)");
+    expect(getComputedStyle(line).strokeWidth).toBe("2px");
+    expect(getComputedStyle(line).strokeDasharray).toBe("6px, 4px");
+
+    const rect = marker.getBoundingClientRect();
+    fireEvent.pointerMove(window, {
+      pointerId: 1,
+      clientX: rect.left + rect.width / 2,
+      clientY: rect.top + rect.height / 2,
+    });
+    await waitFor(() => expect(marker.dataset.active).toBe("true"));
+    await waitFor(() => expect(getComputedStyle(circle).fill).toBe("rgb(234, 88, 12)"));
+    await waitFor(() => expect(getComputedStyle(circle).stroke).toBe("rgb(234, 88, 12)"));
+    await waitFor(() => expect(getComputedStyle(cross).stroke).toBe("rgb(255, 255, 255)"));
+    expect(getComputedStyle(line).stroke).toBe("rgb(234, 88, 12)");
+    expect(getComputedStyle(line).strokeWidth).toBe("3px");
+    expect(getComputedStyle(line).strokeDasharray).toBe("2px, 2px");
+    fireEvent.keyDown(window, { key: "Escape" });
+  });
 });

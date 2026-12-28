@@ -203,7 +203,7 @@ describe("StDag 渲染", () => {
     fireEvent.click(node);
     await waitFor(() => expect(node.getAttribute("data-selected")).toBe("true"));
 
-    fireEvent.click(screen.getByTestId("st-dag"));
+    fireEvent.click(container.querySelector(".st__pane")!);
     await waitFor(() => expect(node.getAttribute("data-selected")).toBe("false"));
   });
 
