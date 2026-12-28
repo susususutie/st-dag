@@ -472,6 +472,11 @@
   pointer-events: none;
 }
 
+/* 盖住视口层(1)与 Controls/MiniMap(2)，低于 NodeToolbar(10) */
+.st__overlay-portal {
+  z-index: 3;
+}
+
 .st__overlay-portal > *,
 .st__viewport-portal > * {
   pointer-events: auto;

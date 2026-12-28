@@ -444,9 +444,7 @@ import { OverlayPortal, StDag, useViewport } from "st-dag";
 function ZoomHud() {
   const { zoom } = useViewport();
   return (
-    <div style={{ position: "absolute", right: 16, bottom: 16, zIndex: 2 }}>
-      {Math.round(zoom * 100)}%
-    </div>
+    <div style={{ position: "absolute", right: 16, bottom: 16 }}>{Math.round(zoom * 100)}%</div>
   );
 }
 
@@ -459,7 +457,7 @@ function ZoomHud() {
 
 光标跟随提示、通知和拖拽 DragOverlay 也在这一层实现。确实需要跟随节点、但 `NodeToolbar` 的放置侧/对齐不够用时，再把图坐标投影成屏幕坐标：`left = node.position.x * zoom + viewport.x`，`top = node.position.y * zoom + viewport.y`。
 
-覆盖层默认位于视口层（`z-index: 1`）之下，需要盖住节点时给内容设置 `z-index`；可交互内容要阻止 `pointerdown` / `click` / `wheel` 冒泡，否则会触发画布平移、清空选中或缩放。只读的图例、提示条设置 `pointer-events: none`，避免挡住画布拖拽。
+覆盖层默认位于视口层之上，内容无需再设置 `z-index`；可交互内容要阻止 `pointerdown` / `click` / `wheel` 冒泡，否则会触发画布平移、清空选中或缩放。只读的图例、提示条设置 `pointer-events: none`，避免挡住画布拖拽。
 
 ## Provider 与 hooks
 
