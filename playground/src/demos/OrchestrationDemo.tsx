@@ -13,26 +13,6 @@ import {
 } from "st-dag";
 import { DemoScene } from "./shared.tsx";
 
-/**
- * 
-1.初始布局，id排序，a,b在分支c前
-  —a-b-
--｜    |-
-  -c---
-2.节点a移动到c后，排序还是b分支在前，c,a分支在后
-  —b---
--｜    |-
-  -c-a-
-3.节点c移到b后，期待保持分支位置，b,c分支在前，a在后，
-  —b-c-
--｜    |-
-  -a---
-3.实际效果是拖动结束后，因为id排序，b,c分支被拍到后面，a分支排到前面。从2.步到3.步，显示效果上拖动完成后上面分支还是一个节点，下面分支还是两个节点
-  -a---
--｜    |-
-  —b-c-
- */
-
 function StartEndNode({ id, data }: NodeProps) {
   const label = typeof data.label === "string" ? data.label : id;
   return <div aria-label={label} title={label} />;
