@@ -18,6 +18,7 @@ export default function MiniMapDemo() {
   const [width, setWidth] = useState(180);
   const [height, setHeight] = useState(120);
   const [padding, setPadding] = useState(8);
+  const [maxScale, setMaxScale] = useState(0.08);
   const [pannable, setPannable] = useState(true);
   const [zoomable, setZoomable] = useState(true);
   const [autoShow, setAutoShow] = useState(false);
@@ -64,6 +65,15 @@ export default function MiniMapDemo() {
           value={padding}
           onChange={setPadding}
         />,
+        <DemoRange
+          key="maxScale"
+          label="maxScale"
+          min={0.04}
+          max={0.3}
+          step={0.01}
+          value={maxScale}
+          onChange={setMaxScale}
+        />,
         <DemoCheckbox key="pannable" label="pannable" checked={pannable} onChange={setPannable} />,
         <DemoCheckbox key="zoomable" label="zoomable" checked={zoomable} onChange={setZoomable} />,
         <DemoCheckbox key="autoShow" label="autoShow" checked={autoShow} onChange={setAutoShow} />,
@@ -105,6 +115,7 @@ export default function MiniMapDemo() {
           width={width}
           height={height}
           padding={padding}
+          maxScale={maxScale}
           pannable={pannable}
           zoomable={zoomable}
           autoShow={autoShow}

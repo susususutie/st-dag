@@ -56,14 +56,44 @@ describe("MiniMap", () => {
     expect(scene?.style.height).toBe("104px");
 
     const nodes = container.querySelectorAll<HTMLElement>(".st__minimap-node");
+    const firstLeft = Number.parseFloat(nodes[0].style.left);
     const firstTop = Number.parseFloat(nodes[0].style.top);
+    const secondRight =
+      Number.parseFloat(nodes[1].style.left) + Number.parseFloat(nodes[1].style.width);
     const secondBottom =
       Number.parseFloat(nodes[1].style.top) + Number.parseFloat(nodes[1].style.height);
-    expect(Number.parseFloat(nodes[0].style.left)).toBeCloseTo(0);
-    expect(
-      Number.parseFloat(nodes[1].style.left) + Number.parseFloat(nodes[1].style.width),
-    ).toBeCloseTo(164);
+    expect(Number.parseFloat(nodes[0].style.width)).toBeCloseTo((164 * 100) / 300);
+    expect(Number.parseFloat(nodes[0].style.height)).toBeCloseTo((164 * 40) / 300);
+    expect(firstLeft).toBeCloseTo(0);
+    expect(secondRight).toBeCloseTo(164);
     expect((firstTop + secondBottom) / 2).toBeCloseTo(104 / 2);
+    expect(firstTop).toBeGreaterThan(0);
+  });
+
+  it("maxScale 限制内容放大倍率，非法值忽略", () => {
+    const { container, rerender } = render(
+      withContext(
+        makeContextValue({ getLayoutSnapshot: () => snapshot }),
+        <MiniMap maxScale={0.2} />,
+      ),
+    );
+    const capped = container.querySelectorAll<HTMLElement>(".st__minimap-node");
+    expect(Number.parseFloat(capped[0].style.width)).toBeCloseTo(20);
+    expect(Number.parseFloat(capped[0].style.height)).toBeCloseTo(8);
+    const left = Number.parseFloat(capped[0].style.left);
+    const right =
+      Number.parseFloat(capped[1].style.left) + Number.parseFloat(capped[1].style.width);
+    expect((left + right) / 2).toBeCloseTo(164 / 2);
+    expect(left).toBeGreaterThan(0);
+
+    rerender(
+      withContext(
+        makeContextValue({ getLayoutSnapshot: () => snapshot }),
+        <MiniMap maxScale={0} />,
+      ),
+    );
+    const ignored = container.querySelector<HTMLElement>(".st__minimap-node");
+    expect(Number.parseFloat(ignored!.style.width)).toBeCloseTo((164 * 100) / 300);
   });
 
   it("视口框超出内容区时仍按比例渲染，交由整个小地图裁剪", () => {

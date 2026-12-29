@@ -177,6 +177,7 @@
 ### 5.2 MiniMap 内容与视口框
 
 - **内容区**：以认证布局的节点包围盒为内容范围，等比缩放后在小地图内完整展示并双向居中；`padding`（默认 8px）为内容区到小地图边框的统一留白，内容不越出带留白的内区。
+- **缩放**：先按内区对内容包围盒求 `fitScale`；可选 `maxScale`（图坐标到缩略图像素的最大比例，不传不限制，非正数或非法值忽略）提供上限：`scale = min(fitScale, maxScale)`。内容较小时可通过 `maxScale` 限制放大，节点只占中间一块、四周留白充足；内容较大时由 `fitScale` 决定并铺满内区。aidrx 传 `maxScale={0.08}` 以复现旧版小地图的留白效果。
 - **视口框**：按当前视口与小地图比例换算为内容区坐标下的矩形。
 - **裁剪**：视口框始终按比例完整渲染，不在内容区边界处隐藏或截断；内容区（`.st__minimap-scene`）不裁剪溢出，越界部分统一由整个小地图外框（`.st__minimap` 的 `overflow: hidden`）裁剪；`autoShow` 只负责整块小地图的显隐，与此规则独立。
 - **样式 props**：
@@ -185,7 +186,7 @@
 - **CSS 变量**：`MiniMap` 根节点只生成上述两个由 props 驱动的 `--st-minimap-viewport-*`；未传 props 时用默认值，传入时以 props 覆盖。其余 `--st-minimap-*` 静态 token 继续定义在 `.st-dag` 全局，`.st__minimap*` 规则统一消费这些变量；`.st-dag` 中不再保留 `--st-minimap-viewport-*` 定义。
 - **缺陷背景**：旧实现视口框随缩小放大后被内容区 `overflow: hidden` 提前截断，同时半透明填充盖住全部节点；按本条改为内容区不裁剪、由整个小地图统一裁剪。
 - **验收**：
-  - DOM 测试覆盖默认/覆盖的视口框 CSS 变量、视口框越界时仍保留并按比例渲染（包括缩小与平移越界）、内容居中与 `padding` 留白；
+  - DOM 测试覆盖默认/覆盖的视口框 CSS 变量、视口框越界时仍保留并按比例渲染（包括缩小与平移越界）、内容居中与 `padding` 留白、`maxScale` 限制放大倍率与非法值忽略、不传时仍按 `fitScale` 铺满内区；
   - browser 测试覆盖真实布局下缩小/平移画布后视口框仍存在并超出小地图外框、内容区 `overflow: visible`、小地图 `overflow: hidden` 且小地图内容仍居中完整；
   - 检查 `style.css` 的 `.st-dag` 不再定义 `--st-minimap-viewport-*`，其余静态 `--st-minimap-*` 保留。
 

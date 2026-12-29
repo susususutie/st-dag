@@ -29,6 +29,8 @@ export interface MiniMapProps {
   zoomable?: boolean;
   /** 内容超出视口时才显示，默认 false */
   autoShow?: boolean;
+  /** 图坐标到缩略图像素的最大缩放比例；不传不限制，非正数/非法值忽略 */
+  maxScale?: number;
   /** 视口框边框色，默认 #2563eb */
   viewportBorderColor?: string;
   /** 视口框背景色，默认 rgb(37 99 235 / 12%) */
@@ -65,6 +67,7 @@ function buildMiniMapModel(
   snapshot: LayoutSnapshot,
   innerWidth: number,
   innerHeight: number,
+  maxScale: number,
 ): MiniMapModel | null {
   if (innerWidth <= 0 || innerHeight <= 0) return null;
 
@@ -96,7 +99,8 @@ function buildMiniMapModel(
 
   const contentWidth = Math.max(1, maxX - minX);
   const contentHeight = Math.max(1, maxY - minY);
-  const scale = Math.min(innerWidth / contentWidth, innerHeight / contentHeight);
+  const fitScale = Math.min(innerWidth / contentWidth, innerHeight / contentHeight);
+  const scale = Math.min(fitScale, maxScale);
   const offsetX = (innerWidth - contentWidth * scale) / 2;
   const offsetY = (innerHeight - contentHeight * scale) / 2;
 
@@ -129,6 +133,7 @@ export default function MiniMap({
   pannable = false,
   zoomable = false,
   autoShow = false,
+  maxScale,
   viewportBorderColor = VIEWPORT_BORDER_COLOR,
   viewportBackgroundColor = VIEWPORT_BACKGROUND_COLOR,
 }: MiniMapProps) {
@@ -139,8 +144,12 @@ export default function MiniMap({
   const panelOffsetStyle = resolvePanelOffsetStyle(position, offsetX, offsetY);
   const innerWidth = Math.max(0, width - safePadding * 2);
   const innerHeight = Math.max(0, height - safePadding * 2);
+  const safeMaxScale =
+    maxScale !== undefined && Number.isFinite(maxScale) && maxScale > 0 ? maxScale : Infinity;
   const snapshot = getLayoutSnapshot();
-  const model = snapshot ? buildMiniMapModel(snapshot, innerWidth, innerHeight) : null;
+  const model = snapshot
+    ? buildMiniMapModel(snapshot, innerWidth, innerHeight, safeMaxScale)
+    : null;
   const zoom = viewport.zoom > 0 ? viewport.zoom : 1;
 
   const isDraggingRef = useRef(false);
