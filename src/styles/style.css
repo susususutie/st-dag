@@ -1,9 +1,5 @@
 /** stDAG 画布样式：颜色、尺寸、状态统一由 .st-dag 上的 CSS 变量驱动。 */
 .st-dag {
-  --st-background: #fafafa;
-  --st-background-dot: #d4d4d8;
-  --st-background-line: #e4e4e7;
-
   --st-edge-stroke: #94a3b8;
   --st-edge-stroke-width: 1.5;
   --st-edge-stroke-hover: #475569;
@@ -70,7 +66,8 @@
   height: 100%;
   overflow: hidden;
   isolation: isolate;
-  background: var(--st-background);
+  /* 底色统一由 Background 层绘制，根部固定透明 */
+  background: transparent;
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -462,6 +459,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
+  background: var(--st-background);
   pointer-events: none;
 }
 

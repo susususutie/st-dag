@@ -7,6 +7,8 @@ export default function BackgroundDemo() {
   const [variant, setVariant] = useState<"dots" | "grid">("dots");
   const [gap, setGap] = useState(20);
   const [size, setSize] = useState(1);
+  const [color, setColor] = useState("#d4d4d8");
+  const [backgroundColor, setBackgroundColor] = useState("#fafafa");
 
   return (
     <DemoScene
@@ -30,6 +32,18 @@ export default function BackgroundDemo() {
           value={size}
           onChange={setSize}
         />,
+        <label key="color">
+          color
+          <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
+        </label>,
+        <label key="backgroundColor">
+          backgroundColor
+          <input
+            type="color"
+            value={backgroundColor}
+            onChange={(e) => setBackgroundColor(e.target.value)}
+          />
+        </label>,
       ]}
     >
       <StDag
@@ -38,7 +52,13 @@ export default function BackgroundDemo() {
         fitView
         style={{ height: "100%" }}
       >
-        <Background variant={variant} gap={gap} size={size} />
+        <Background
+          variant={variant}
+          gap={gap}
+          size={size}
+          color={color}
+          backgroundColor={backgroundColor}
+        />
       </StDag>
     </DemoScene>
   );

@@ -387,7 +387,7 @@ import { Background, Controls, MiniMap, StDag } from "st-dag";
 </StDag>;
 ```
 
-- `Background`：`dots` 或 `grid`，随视口平移缩放。
+- `Background`：`dots` 或 `grid`，随视口平移缩放；同时绘制画布底色。`color` 设置纹理前景色（默认 `#d4d4d8`），`backgroundColor` 设置画布底色（默认 `transparent`），两者落入背景层自身的 CSS 变量；画布根部固定透明，不挂 `Background` 时底色由外部容器负责。
 - `Controls`：放大/缩小/重置为 100%/适配视口按钮，`position` 与 `showZoom` 等可按需配置。
 - `MiniMap`：缩略图，绘制节点与当前视口，点击可平移定位。
 - `NodeToolbar`：按 `selectedNodeId` 或显式 `nodeId` 定位到节点附近，`position` 按流向语义取 `source` / `target` / `start` / `end`，`align` 取 `start` / `center` / `end`；内容不随画布缩放。
@@ -599,7 +599,6 @@ const edges = [
 
 ```css
 .st-dag {
-  --st-background: #fafafa;
   --st-edge-stroke: #94a3b8;
   --st-edge-stroke-width: 1.5;
   --st-edge-stroke-hover: #475569;
