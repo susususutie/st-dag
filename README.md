@@ -396,7 +396,7 @@ import { Background, Controls, MiniMap, StDag } from "st-dag";
 
 - `Background`：`dots` 或 `grid`，随视口平移缩放；同时绘制画布底色。`color` 设置纹理前景色（默认 `#d4d4d8`），`backgroundColor` 设置画布底色（默认 `transparent`），两者落入背景层自身的 CSS 变量；画布根部固定透明，不挂 `Background` 时底色由外部容器负责。
 - `Controls`：放大/缩小/重置为 100%/适配视口按钮，`position` 与 `showZoom` 等可按需配置；重置为 100% 按全局 `fitView` 的 `padding` 对齐内容，与 sidebar 等避让区保持一致；`offsetX` / `offsetY` 设置面板相对所停靠边的距离（px，默认 16，如 `position="bottom-right"` 时 `offsetX: 240` 表示距右边 240px）。
-- `MiniMap`：缩略图，绘制节点与当前视口，点击可平移定位；同样支持 `offsetX` / `offsetY` 设置相对停靠边的距离（默认 16）。
+- `MiniMap`：缩略图，完整居中绘制节点与留白，视口框按比例绘制并由整个小地图边框统一裁剪，点击可平移定位；同样支持 `offsetX` / `offsetY` 设置相对停靠边的距离（默认 16）；`viewportBorderColor` / `viewportBackgroundColor` 分别设置视口框边框色与背景色（默认 `#2563eb` / `rgb(37 99 235 / 12%)`），通过小地图根节点 CSS 变量生效。
 - `NodeToolbar`：按 `selectedNodeId` 或显式 `nodeId` 定位到节点附近，`position` 按流向语义取 `source` / `target` / `start` / `end`，`align` 取 `start` / `center` / `end`；内容不随画布缩放。
 - `ControlButton`：可放进 `Controls` 的自定义按钮，复用控制按钮样式。
 - 自定义覆盖层可通过 `useStDagContext()` 读取 `viewport`、`canvasSize`、`selectedNodeId`、`direction`、`fitView`、`zoomIn`、`zoomOut`、`getLayoutSnapshot` 等能力。

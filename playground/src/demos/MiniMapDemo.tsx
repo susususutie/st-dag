@@ -4,6 +4,14 @@ import { BASIC_GRAPH, DemoCheckbox, DemoRange, DemoScene, DemoSelect } from "./s
 
 const POSITIONS: PanelPosition[] = ["top-left", "top-right", "bottom-left", "bottom-right", "none"];
 
+function hexToRgba(hex: string, opacity: number): string {
+  const value = hex.slice(1);
+  const r = Number.parseInt(value.slice(0, 2), 16);
+  const g = Number.parseInt(value.slice(2, 4), 16);
+  const b = Number.parseInt(value.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${opacity / 100})`;
+}
+
 /** MiniMap：缩略图视口导航 */
 export default function MiniMapDemo() {
   const [position, setPosition] = useState<PanelPosition>("bottom-right");
@@ -13,6 +21,9 @@ export default function MiniMapDemo() {
   const [pannable, setPannable] = useState(true);
   const [zoomable, setZoomable] = useState(true);
   const [autoShow, setAutoShow] = useState(false);
+  const [viewportBorderColor, setViewportBorderColor] = useState("#2563eb");
+  const [viewportBackgroundColor, setViewportBackgroundColor] = useState("#2563eb");
+  const [viewportBackgroundOpacity, setViewportBackgroundOpacity] = useState(12);
 
   return (
     <DemoScene
@@ -56,6 +67,31 @@ export default function MiniMapDemo() {
         <DemoCheckbox key="pannable" label="pannable" checked={pannable} onChange={setPannable} />,
         <DemoCheckbox key="zoomable" label="zoomable" checked={zoomable} onChange={setZoomable} />,
         <DemoCheckbox key="autoShow" label="autoShow" checked={autoShow} onChange={setAutoShow} />,
+        <label key="viewportBorderColor">
+          viewportBorderColor
+          <input
+            type="color"
+            value={viewportBorderColor}
+            onChange={(e) => setViewportBorderColor(e.target.value)}
+          />
+        </label>,
+        <label key="viewportBackgroundColor">
+          viewportBackgroundColor
+          <input
+            type="color"
+            value={viewportBackgroundColor}
+            onChange={(e) => setViewportBackgroundColor(e.target.value)}
+          />
+        </label>,
+        <DemoRange
+          key="viewportBackgroundOpacity"
+          label="不透明度"
+          min={0}
+          max={100}
+          suffix="%"
+          value={viewportBackgroundOpacity}
+          onChange={setViewportBackgroundOpacity}
+        />,
       ]}
     >
       <StDag
@@ -72,6 +108,8 @@ export default function MiniMapDemo() {
           pannable={pannable}
           zoomable={zoomable}
           autoShow={autoShow}
+          viewportBorderColor={viewportBorderColor}
+          viewportBackgroundColor={hexToRgba(viewportBackgroundColor, viewportBackgroundOpacity)}
         />
       </StDag>
     </DemoScene>

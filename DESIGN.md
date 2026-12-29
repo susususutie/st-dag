@@ -168,6 +168,27 @@
 - 拖拽目标与节点幽灵：内置移动点位经 `DragSitesLayer` 直接在 `.st__viewport` 渲染；`StDag.dropSites` 统一接收 `enabled` / `size` / `renderSite` / `options`，其中 `options.site` 由 `DragSitesLayer` 转换为层 CSS 变量、`options.line` 由 `SitePreviewPath` 转换为路径 CSS 变量作为唯一样式生效入口；内置移动在指针拖拽激活时按 `getMoveSites` 显示目标、按指针命中高亮并经 `moveNodeToSite` 提交；节点幽灵由 `NodeGhost` 在视口层按图坐标渲染、随画布缩放并跟随指针；默认单元素 `.st__node-ghost`，自定义 `render` 直接输出自有 DOM 与定位。
 - 叠加层：Controls、Background、MiniMap、NodeToolbar、OverlayPortal、ViewportPortal 由本包提供；NodeToolbar 按目标节点自动定位，两个 Portal 只提供图层挂载、内容自行定位；它们读取视口/布局快照，不参与布局几何。
 
+### 5.1 附加组件样式契约
+
+- 独立组件的大部分静态视觉样式依赖 `.st-dag` 上的全局 CSS 变量（如边框、圆角、阴影、节点色等默认 token）。
+- 允许通过组件 props 配置的少量样式，由 props 驱动：props 未传时使用组件内默认值，渲染时把解析后的值写到组件根节点的 CSS 变量上，组件样式规则消费该变量；变量作用域限定在对应组件根节点及其子树。
+- `style.css` 的 `.st-dag` 不定义可由组件 props 覆盖的变量（如 `--st-minimap-viewport-stroke` / `--st-minimap-viewport-fill`），其余组件静态 token 继续保留在 `.st-dag` 全局。
+
+### 5.2 MiniMap 内容与视口框
+
+- **内容区**：以认证布局的节点包围盒为内容范围，等比缩放后在小地图内完整展示并双向居中；`padding`（默认 8px）为内容区到小地图边框的统一留白，内容不越出带留白的内区。
+- **视口框**：按当前视口与小地图比例换算为内容区坐标下的矩形。
+- **裁剪**：视口框始终按比例完整渲染，不在内容区边界处隐藏或截断；内容区（`.st__minimap-scene`）不裁剪溢出，越界部分统一由整个小地图外框（`.st__minimap` 的 `overflow: hidden`）裁剪；`autoShow` 只负责整块小地图的显隐，与此规则独立。
+- **样式 props**：
+  - `viewportBorderColor?: string`，默认 `#2563eb`；
+  - `viewportBackgroundColor?: string`，默认 `rgb(37 99 235 / 12%)`。
+- **CSS 变量**：`MiniMap` 根节点只生成上述两个由 props 驱动的 `--st-minimap-viewport-*`；未传 props 时用默认值，传入时以 props 覆盖。其余 `--st-minimap-*` 静态 token 继续定义在 `.st-dag` 全局，`.st__minimap*` 规则统一消费这些变量；`.st-dag` 中不再保留 `--st-minimap-viewport-*` 定义。
+- **缺陷背景**：旧实现视口框随缩小放大后被内容区 `overflow: hidden` 提前截断，同时半透明填充盖住全部节点；按本条改为内容区不裁剪、由整个小地图统一裁剪。
+- **验收**：
+  - DOM 测试覆盖默认/覆盖的视口框 CSS 变量、视口框越界时仍保留并按比例渲染（包括缩小与平移越界）、内容居中与 `padding` 留白；
+  - browser 测试覆盖真实布局下缩小/平移画布后视口框仍存在并超出小地图外框、内容区 `overflow: visible`、小地图 `overflow: hidden` 且小地图内容仍居中完整；
+  - 检查 `style.css` 的 `.st-dag` 不再定义 `--st-minimap-viewport-*`，其余静态 `--st-minimap-*` 保留。
+
 ---
 
 ## 6. 编辑契约

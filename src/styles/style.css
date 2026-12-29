@@ -53,8 +53,6 @@
   --st-minimap-border: #d4d4d8;
   --st-minimap-radius: 6px;
   --st-minimap-node: #94a3b8;
-  --st-minimap-viewport-fill: rgb(37 99 235 / 12%);
-  --st-minimap-viewport-stroke: #2563eb;
   --st-minimap-shadow: 0 1px 2px rgb(15 23 42 / 8%);
   --st-minimap-empty-color: #71717a;
 
@@ -571,7 +569,7 @@
 
 .st__minimap-scene {
   position: absolute;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .st__minimap-node {

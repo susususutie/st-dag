@@ -22,9 +22,15 @@ const snapshot: LayoutSnapshot = {
 };
 
 describe("MiniMap", () => {
-  it("绘制认证布局的节点矩形与当前视口矩形", () => {
+  it("绘制认证布局的节点矩形与完整落在内容区内的视口矩形", () => {
     const { container } = render(
-      withContext(makeContextValue({ getLayoutSnapshot: () => snapshot }), <MiniMap />),
+      withContext(
+        makeContextValue({
+          getLayoutSnapshot: () => snapshot,
+          canvasSize: { width: 100, height: 60 },
+        }),
+        <MiniMap />,
+      ),
     );
 
     const nodes = container.querySelectorAll<HTMLElement>(".st__minimap-node");
@@ -36,6 +42,90 @@ describe("MiniMap", () => {
     const viewport = screen.getByTestId("st-minimap-viewport");
     expect(Number.parseFloat(viewport.style.width)).toBeGreaterThan(0);
     expect(Number.parseFloat(viewport.style.height)).toBeGreaterThan(0);
+  });
+
+  it("内容等比居中并保留 padding 留白", () => {
+    const { container } = render(
+      withContext(makeContextValue({ getLayoutSnapshot: () => snapshot }), <MiniMap />),
+    );
+
+    const scene = container.querySelector<HTMLElement>(".st__minimap-scene");
+    expect(scene?.style.left).toBe("8px");
+    expect(scene?.style.top).toBe("8px");
+    expect(scene?.style.width).toBe("164px");
+    expect(scene?.style.height).toBe("104px");
+
+    const nodes = container.querySelectorAll<HTMLElement>(".st__minimap-node");
+    const firstTop = Number.parseFloat(nodes[0].style.top);
+    const secondBottom =
+      Number.parseFloat(nodes[1].style.top) + Number.parseFloat(nodes[1].style.height);
+    expect(Number.parseFloat(nodes[0].style.left)).toBeCloseTo(0);
+    expect(
+      Number.parseFloat(nodes[1].style.left) + Number.parseFloat(nodes[1].style.width),
+    ).toBeCloseTo(164);
+    expect((firstTop + secondBottom) / 2).toBeCloseTo(104 / 2);
+  });
+
+  it("视口框超出内容区时仍按比例渲染，交由整个小地图裁剪", () => {
+    const { container, unmount } = render(
+      withContext(
+        makeContextValue({
+          getLayoutSnapshot: () => snapshot,
+          canvasSize: { width: 800, height: 400 },
+        }),
+        <MiniMap />,
+      ),
+    );
+    const oversized = screen.getByTestId("st-minimap-viewport");
+    expect(Number.parseFloat(oversized.style.width)).toBeGreaterThan(164);
+    expect(Number.parseFloat(oversized.style.height)).toBeGreaterThan(104);
+    expect(container.querySelectorAll(".st__minimap-node")).toHaveLength(2);
+    unmount();
+
+    render(
+      withContext(
+        makeContextValue({
+          getLayoutSnapshot: () => snapshot,
+          canvasSize: { width: 100, height: 60 },
+          viewport: { x: 10, y: 0, zoom: 1 },
+        }),
+        <MiniMap />,
+      ),
+    );
+    const panned = screen.getByTestId("st-minimap-viewport");
+    expect(Number.parseFloat(panned.style.left)).toBeLessThan(0);
+  });
+
+  it("视口框颜色默认生成在小地图根节点 CSS 变量上", () => {
+    const { container } = render(
+      withContext(makeContextValue({ getLayoutSnapshot: () => snapshot }), <MiniMap />),
+    );
+    const minimap = container.querySelector<HTMLElement>(".st__minimap");
+
+    expect(minimap?.style.getPropertyValue("--st-minimap-viewport-stroke")).toBe("#2563eb");
+    expect(minimap?.style.getPropertyValue("--st-minimap-viewport-fill")).toBe(
+      "rgb(37 99 235 / 12%)",
+    );
+  });
+
+  it("视口框颜色 props 覆盖小地图根节点 CSS 变量", () => {
+    const { container, rerender } = render(
+      withContext(
+        makeContextValue({ getLayoutSnapshot: () => snapshot }),
+        <MiniMap viewportBorderColor="#ff0000" viewportBackgroundColor="#00ff0080" />,
+      ),
+    );
+    const minimap = container.querySelector<HTMLElement>(".st__minimap");
+
+    expect(minimap?.style.getPropertyValue("--st-minimap-viewport-stroke")).toBe("#ff0000");
+    expect(minimap?.style.getPropertyValue("--st-minimap-viewport-fill")).toBe("#00ff0080");
+
+    rerender(withContext(makeContextValue({ getLayoutSnapshot: () => snapshot }), <MiniMap />));
+    const resetMinimap = container.querySelector<HTMLElement>(".st__minimap");
+    expect(resetMinimap?.style.getPropertyValue("--st-minimap-viewport-stroke")).toBe("#2563eb");
+    expect(resetMinimap?.style.getPropertyValue("--st-minimap-viewport-fill")).toBe(
+      "rgb(37 99 235 / 12%)",
+    );
   });
 
   it("offsetX/offsetY 设置相对停靠边的距离", () => {

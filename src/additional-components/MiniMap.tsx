@@ -29,7 +29,14 @@ export interface MiniMapProps {
   zoomable?: boolean;
   /** 内容超出视口时才显示，默认 false */
   autoShow?: boolean;
+  /** 视口框边框色，默认 #2563eb */
+  viewportBorderColor?: string;
+  /** 视口框背景色，默认 rgb(37 99 235 / 12%) */
+  viewportBackgroundColor?: string;
 }
+
+const VIEWPORT_BORDER_COLOR = "#2563eb";
+const VIEWPORT_BACKGROUND_COLOR = "rgb(37 99 235 / 12%)";
 
 interface MiniMapRect {
   id: string;
@@ -122,6 +129,8 @@ export default function MiniMap({
   pannable = false,
   zoomable = false,
   autoShow = false,
+  viewportBorderColor = VIEWPORT_BORDER_COLOR,
+  viewportBackgroundColor = VIEWPORT_BACKGROUND_COLOR,
 }: MiniMapProps) {
   const viewport = useViewport();
   const { canvasSize, minZoom, maxZoom, getLayoutSnapshot, getViewport, setViewport } =
@@ -157,6 +166,7 @@ export default function MiniMap({
     model.minY + model.contentHeight <= visibleTop + canvasSize.height / zoom;
   if (autoShow && fullyVisible) return null;
 
+  // 视口框始终按比例渲染，越界部分由整个小地图外框统一裁剪
   const viewportStyle: CSSProperties | null = model
     ? {
         left: (-viewport.x / zoom - model.minX) * model.scale + model.offsetX,
@@ -245,17 +255,21 @@ export default function MiniMap({
     });
   };
 
+  const rootStyle: CSSProperties & Record<`--${string}`, string> = {
+    "--st-minimap-viewport-stroke": viewportBorderColor,
+    "--st-minimap-viewport-fill": viewportBackgroundColor,
+    width,
+    height,
+    cursor: pannable ? "move" : "crosshair",
+    ...panelOffsetStyle,
+  };
+
   return (
     <div
       className="st__minimap"
       data-position={position}
       data-testid="st-minimap"
-      style={{
-        width,
-        height,
-        cursor: pannable ? "move" : "crosshair",
-        ...panelOffsetStyle,
-      }}
+      style={rootStyle}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
       onWheel={handleWheel}
