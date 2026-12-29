@@ -48,6 +48,8 @@ export interface StDagCapabilitiesContextValue {
   canvasSize: Dimensions;
   minZoom: number;
   maxZoom: number;
+  /** 全局状态中校验后的 fitView 默认参数；未传对象时为 {} */
+  fitViewOptions: FitViewOptions;
   /** 画布主方向 */
   direction: Direction;
   /** 替换视口或按旧视口更新；供 MiniMap、图层缩放/平移使用 */

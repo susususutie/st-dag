@@ -29,6 +29,7 @@ export function makeContextValue(overrides: Partial<StDagContextValue> = {}): St
     canvasSize: { width: 800, height: 400 },
     minZoom: 0.2,
     maxZoom: 2,
+    fitViewOptions: {},
     selectedNodeId: null,
     direction: "LR",
     setViewport: () => {},

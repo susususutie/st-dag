@@ -8,10 +8,15 @@ import { useEffect, useRef } from "react";
 import { useStDagCapabilities } from "../contexts/StDagContext.tsx";
 import useViewport from "../hooks/useViewport.ts";
 import type { LayoutSnapshot, PanelPosition } from "../types/canvas.ts";
+import { DEFAULT_PANEL_OFFSET, resolvePanelOffsetStyle } from "../utils/panel-offset.ts";
 
 export interface MiniMapProps {
   /** 画布内停靠位置，默认 "bottom-right" */
   position?: PanelPosition;
+  /** 相对停靠边（左/右）的距离 px，正数远离停靠边，默认 16；position="none" 忽略 */
+  offsetX?: number;
+  /** 相对停靠边（上/下）的距离 px，正数远离停靠边，默认 16；position="none" 忽略 */
+  offsetY?: number;
   /** 小地图宽度，默认 180 */
   width?: number;
   /** 小地图高度，默认 120 */
@@ -109,6 +114,8 @@ function buildMiniMapModel(
 /** 缩略图：绘制认证布局的节点与当前视口矩形，点击/拖拽可平移视口 */
 export default function MiniMap({
   position = "bottom-right",
+  offsetX = DEFAULT_PANEL_OFFSET,
+  offsetY = DEFAULT_PANEL_OFFSET,
   width = 180,
   height = 120,
   padding = 8,
@@ -120,6 +127,7 @@ export default function MiniMap({
   const { canvasSize, minZoom, maxZoom, getLayoutSnapshot, getViewport, setViewport } =
     useStDagCapabilities();
   const safePadding = Math.max(0, padding);
+  const panelOffsetStyle = resolvePanelOffsetStyle(position, offsetX, offsetY);
   const innerWidth = Math.max(0, width - safePadding * 2);
   const innerHeight = Math.max(0, height - safePadding * 2);
   const snapshot = getLayoutSnapshot();
@@ -242,7 +250,12 @@ export default function MiniMap({
       className="st__minimap"
       data-position={position}
       data-testid="st-minimap"
-      style={{ width, height, cursor: pannable ? "move" : "crosshair" }}
+      style={{
+        width,
+        height,
+        cursor: pannable ? "move" : "crosshair",
+        ...panelOffsetStyle,
+      }}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
       onWheel={handleWheel}

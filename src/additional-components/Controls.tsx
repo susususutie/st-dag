@@ -2,11 +2,17 @@ import type { ReactNode } from "react";
 import type { PanelPosition } from "../types/canvas.ts";
 import { useStDagCapabilities } from "../contexts/StDagContext.tsx";
 import useViewport from "../hooks/useViewport.ts";
+import { computeContentViewport, getContentBounds } from "../utils/fit-view.ts";
+import { DEFAULT_PANEL_OFFSET, resolvePanelOffsetStyle } from "../utils/panel-offset.ts";
 import ControlButton from "./ControlButton.tsx";
 
 export interface ControlsProps {
   /** 画布内停靠位置，默认 "bottom-left" */
   position?: PanelPosition;
+  /** 相对停靠边（左/右）的距离 px，正数远离停靠边，默认 16；position="none" 忽略 */
+  offsetX?: number;
+  /** 相对停靠边（上/下）的距离 px，正数远离停靠边，默认 16；position="none" 忽略 */
+  offsetY?: number;
   /** 是否显示缩放按钮（放大/缩小/重置为 100%），默认 true */
   showZoom?: boolean;
   /** 缩放步进百分比；传入时按固定百分比步进，不传时复用 context 的 zoomIn/zoomOut */
@@ -26,9 +32,11 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-/** 缩放控制按钮组：围绕画布中心放大/缩小/重置 100%，或适配当前认证布局 */
+/** 缩放控制按钮组：围绕画布中心放大/缩小，1:1 按 fitView padding 对齐内容，或适配认证布局 */
 export default function Controls({
   position = "bottom-left",
+  offsetX = DEFAULT_PANEL_OFFSET,
+  offsetY = DEFAULT_PANEL_OFFSET,
   showZoom = true,
   zoomStep,
   showFitView = true,
@@ -36,8 +44,19 @@ export default function Controls({
   children,
 }: ControlsProps) {
   const viewport = useViewport();
-  const { canvasSize, minZoom, maxZoom, setViewport, fitView, zoomIn, zoomOut } =
-    useStDagCapabilities();
+  const {
+    canvasSize,
+    minZoom,
+    maxZoom,
+    fitViewOptions,
+    direction,
+    setViewport,
+    fitView,
+    zoomIn,
+    zoomOut,
+    getLayoutSnapshot,
+  } = useStDagCapabilities();
+  const panelStyle = resolvePanelOffsetStyle(position, offsetX, offsetY);
 
   const scalePercent = Math.round(viewport.zoom * 100);
   const minPercent = Math.round(minZoom * 100);
@@ -61,11 +80,29 @@ export default function Controls({
   const resetZoomTarget = clamp(RESET_ZOOM, minZoom, maxZoom);
   const atResetZoom = Math.abs(viewport.zoom - resetZoomTarget) < ZOOM_EPSILON;
 
+  const resetZoom = () => {
+    const snapshot = getLayoutSnapshot();
+    if (!snapshot) return;
+    const bounds = getContentBounds(snapshot);
+    if (!bounds) return;
+    const nextViewport = computeContentViewport({
+      canvasSize,
+      bounds,
+      direction,
+      defaults: fitViewOptions,
+      globalMinZoom: minZoom,
+      globalMaxZoom: maxZoom,
+      zoom: resetZoomTarget,
+    });
+    if (nextViewport) setViewport(nextViewport);
+  };
+
   return (
     <div
       className="st__controls"
       data-position={position}
       data-orientation={orientation}
+      style={panelStyle}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
     >
@@ -101,11 +138,7 @@ export default function Controls({
               />
             </svg>
           </ControlButton>
-          <ControlButton
-            title="重置为 100%"
-            disabled={atResetZoom}
-            onClick={() => zoomTo(RESET_ZOOM * 100)}
-          >
+          <ControlButton title="重置为 100%" disabled={atResetZoom} onClick={resetZoom}>
             <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
               <text x="8" y="12" textAnchor="middle" fill="currentColor" fontSize="13px">
                 1:1

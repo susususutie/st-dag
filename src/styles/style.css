@@ -47,8 +47,6 @@
   --st-control-focus: #2563eb;
   --st-control-radius: 4px;
   --st-control-size: 28px;
-  --st-control-gap: 4px;
-  --st-control-offset: 16px;
   --st-control-shadow: 0 1px 2px rgb(15 23 42 / 8%);
 
   --st-minimap-background: #fff;
@@ -57,7 +55,6 @@
   --st-minimap-node: #94a3b8;
   --st-minimap-viewport-fill: rgb(37 99 235 / 12%);
   --st-minimap-viewport-stroke: #2563eb;
-  --st-minimap-offset: 16px;
   --st-minimap-shadow: 0 1px 2px rgb(15 23 42 / 8%);
   --st-minimap-empty-color: #71717a;
 
@@ -499,26 +496,6 @@
   align-items: stretch;
 }
 
-.st__controls[data-position="top-left"] {
-  top: var(--st-control-offset);
-  left: var(--st-control-offset);
-}
-
-.st__controls[data-position="top-right"] {
-  top: var(--st-control-offset);
-  right: var(--st-control-offset);
-}
-
-.st__controls[data-position="bottom-left"] {
-  bottom: var(--st-control-offset);
-  left: var(--st-control-offset);
-}
-
-.st__controls[data-position="bottom-right"] {
-  right: var(--st-control-offset);
-  bottom: var(--st-control-offset);
-}
-
 .st__controls[data-position="none"] {
   position: static;
 }
@@ -586,26 +563,6 @@
   box-shadow: var(--st-minimap-shadow);
   pointer-events: auto;
   cursor: crosshair;
-}
-
-.st__minimap[data-position="top-left"] {
-  top: var(--st-minimap-offset);
-  left: var(--st-minimap-offset);
-}
-
-.st__minimap[data-position="top-right"] {
-  top: var(--st-minimap-offset);
-  right: var(--st-minimap-offset);
-}
-
-.st__minimap[data-position="bottom-left"] {
-  bottom: var(--st-minimap-offset);
-  left: var(--st-minimap-offset);
-}
-
-.st__minimap[data-position="bottom-right"] {
-  right: var(--st-minimap-offset);
-  bottom: var(--st-minimap-offset);
 }
 
 .st__minimap[data-position="none"] {

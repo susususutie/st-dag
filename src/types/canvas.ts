@@ -70,6 +70,17 @@ export interface Padding {
 export interface FitViewOptions {
   /** 四向留白；传数字表示四向使用同一值 */
   padding?: Padding | number;
+  /**
+   * 拟合缩放下限，只在 fitView 时约束计算结果，与全局 minZoom 取交集，默认沿用全局下限。
+   * 注意：下限高于自然拟合缩放时会被迫放大，内容溢出、无法保证全览；主轴溢出时优先对齐 source 侧，交叉轴居中。
+   * 需要保证全览时不要调高该值，并确保全局 minZoom 足够小。
+   */
+  minZoom?: number;
+  /**
+   * 拟合缩放上限，只在 fitView 时约束计算结果，与全局 maxZoom 取交集，默认沿用全局上限。
+   * 上限低于自然拟合缩放时只会把内容缩得更小，仍完整可见，可能增加周围留白。
+   */
+  maxZoom?: number;
 }
 
 export type NodeDropTarget = "serial" | "branch-edge" | "branch-middle";

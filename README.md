@@ -113,12 +113,19 @@ interface Edge<T = Record<string, unknown>> {
 
 `crossAlign` / `mainAlign` 对应 flexbox 的 `align-items` / `justify-content`：`crossAlign` 以主干为基准，`start` 让首条分支端口落在主干上、`end` 贴末条分支，`center` 让主干穿过中间分支（偶数条分支时为中间两条之间）；`mainAlign` 在组内主轴跨度内移动整条分支，`source` / `center` / `target` 分别对齐分支头、居中、对齐分支尾，`space-between` 则拉大多节点分支的内部间距，使各分支首尾同时对齐。`space-between` 下单节点分支保持在组起点，`rankGap` 成为最小间距。两者只影响位置，不改变节点尺寸。
 
-`fitView` 支持对象形式配置 `Padding`，四向均使用流向语义：`source` / `target` 对应主轴上游/下游，`start` / `end` 对应交叉轴起始/末尾侧（横向图为上/下，纵向图为左/右）。未提供的方向默认 32，显式写 `0` 才清零；`padding` 也可直接传数字，表示四向使用同一值。`StDagProps.fitView` 的对象会作为 `fitView()` 的默认参数，实例方法显式传入的字段按字段覆盖：
+`fitView` 支持对象形式配置 `Padding` 与拟合缩放范围 `minZoom` / `maxZoom`。`Padding` 四向均使用流向语义：`source` / `target` 对应主轴上游/下游，`start` / `end` 对应交叉轴起始/末尾侧（横向图为上/下，纵向图为左/右）。未提供的方向默认 32，显式写 `0` 才清零；`padding` 也可直接传数字，表示四向使用同一值。
+
+拟合缩放范围只作用于 `fitView` 计算结果（首次自动 fit 与手动 `fitView()`），与全局 `minZoom` / `maxZoom` 取交集、只能收紧，不影响滚轮和缩放按钮。`StDagProps.fitView` 的对象会作为 `fitView()` 的默认参数，实例方法显式传入的字段按字段覆盖。
+
+注意 fit 是“约束范围内的最佳拟合”，不保证一定全览：
+
+- `maxZoom` 是安全的：低于自然拟合缩放时只会把内容缩得更小，仍完整可见，只是周围留白变大。
+- `minZoom` **不安全**：高于自然拟合缩放时会被迫放大到内容溢出画布，无法保证全览，超出部分只能平移查看。溢出时主轴优先对齐 `source` 侧（LR 左、RL 右、TB 上、BT 下），交叉轴保持居中；`fitView`、自动 fit 与 Controls 1:1 共用该策略。需要点击适配后一定全览时，不要调高 `fitView.minZoom`，并确保全局 `minZoom` 足够小。
 
 ```tsx
-<StDag fitView={{ padding: { source: 64, start: 24 } }} ... />
+<StDag fitView={{ padding: { source: 64, start: 24 }, minZoom: 0.6, maxZoom: 1 }} ... />
 ref.current?.fitView({ padding: { target: 16 } });
-ref.current?.fitView({ padding: 10 });
+ref.current?.fitView({ padding: 10, maxZoom: 1.2 });
 ```
 
 布局认证失败时不会降级为交叉布局：`onLayoutStatus` 会收到 `certified: false` 与原因，画布显示“布局未通过认证”。
@@ -388,8 +395,8 @@ import { Background, Controls, MiniMap, StDag } from "st-dag";
 ```
 
 - `Background`：`dots` 或 `grid`，随视口平移缩放；同时绘制画布底色。`color` 设置纹理前景色（默认 `#d4d4d8`），`backgroundColor` 设置画布底色（默认 `transparent`），两者落入背景层自身的 CSS 变量；画布根部固定透明，不挂 `Background` 时底色由外部容器负责。
-- `Controls`：放大/缩小/重置为 100%/适配视口按钮，`position` 与 `showZoom` 等可按需配置。
-- `MiniMap`：缩略图，绘制节点与当前视口，点击可平移定位。
+- `Controls`：放大/缩小/重置为 100%/适配视口按钮，`position` 与 `showZoom` 等可按需配置；重置为 100% 按全局 `fitView` 的 `padding` 对齐内容，与 sidebar 等避让区保持一致；`offsetX` / `offsetY` 设置面板相对所停靠边的距离（px，默认 16，如 `position="bottom-right"` 时 `offsetX: 240` 表示距右边 240px）。
+- `MiniMap`：缩略图，绘制节点与当前视口，点击可平移定位；同样支持 `offsetX` / `offsetY` 设置相对停靠边的距离（默认 16）。
 - `NodeToolbar`：按 `selectedNodeId` 或显式 `nodeId` 定位到节点附近，`position` 按流向语义取 `source` / `target` / `start` / `end`，`align` 取 `start` / `center` / `end`；内容不随画布缩放。
 - `ControlButton`：可放进 `Controls` 的自定义按钮，复用控制按钮样式。
 - 自定义覆盖层可通过 `useStDagContext()` 读取 `viewport`、`canvasSize`、`selectedNodeId`、`direction`、`fitView`、`zoomIn`、`zoomOut`、`getLayoutSnapshot` 等能力。
@@ -399,7 +406,7 @@ import { Background, Controls, MiniMap, StDag } from "st-dag";
 定位分两类，避免把“随画布方向变化”和“固定屏幕方位”混在一起：
 
 - **流向语义**（相对节点/主轴）：用于 `NodeToolbar.position` 与 `Padding`。`source/target` 表示主轴上游/下游，随 `direction` 翻转；`start/end` 表示交叉轴两侧（横向图为上/下，纵向图为左/右），不随 `direction` 翻转。切换 `LR/TB/...` 时字段含义不变。
-- **视口语义**（相对画布角落）：用于 `Controls` / `MiniMap` 的 `position`（如 `bottom-left`）。固定屏幕方位，不随 `direction` 变化。
+- **视口语义**（相对画布角落）：用于 `Controls` / `MiniMap` 的 `position`（如 `bottom-left`）与 `offsetX` / `offsetY`。固定屏幕方位，不随 `direction` 变化；`offsetX` / `offsetY` 是相对所停靠边的距离（px，默认 16，正数远离停靠边），只影响面板摆放，不参与视口计算；`position="none"` 时由外部定位，忽略这两个参数。
 
 ## 画布层
 

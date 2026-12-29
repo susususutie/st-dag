@@ -308,6 +308,58 @@ describe("StDag 渲染", () => {
     expect(viewport?.y).toBeCloseTo(169.6, 2);
   });
 
+  it("fitView 选项 minZoom/maxZoom 约束自动与手动拟合，并可被调用参数覆盖", async () => {
+    const ref = createRef<StDagHandle>();
+    render(
+      <StDag
+        ref={ref}
+        nodes={nodes}
+        edges={edges}
+        layoutEngine={makeEngine()}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        fitView={{ maxZoom: 1 }}
+      />,
+    );
+    await waitFor(() => expect(ref.current?.getViewport().x).toBeCloseTo(150, 5));
+    expect(ref.current?.getViewport().zoom).toBe(1);
+    expect(ref.current?.getViewport().y).toBeCloseTo(180, 5);
+
+    act(() => ref.current?.fitView({ maxZoom: 1.2 }));
+    expect(ref.current?.getViewport().zoom).toBeCloseTo(1.2, 5);
+    expect(ref.current?.getViewport().x).toBeCloseTo(100, 5);
+    expect(ref.current?.getViewport().y).toBeCloseTo(176, 5);
+
+    act(() => ref.current?.fitView());
+    expect(ref.current?.getViewport().zoom).toBe(1);
+  });
+
+  it("fitView 选项范围与全局 minZoom/maxZoom 取交集，非法值回退默认", async () => {
+    const ref = createRef<StDagHandle>();
+    render(
+      <StDag
+        ref={ref}
+        nodes={nodes}
+        edges={edges}
+        layoutEngine={makeEngine()}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        minZoom={0.5}
+        maxZoom={1.1}
+        fitView={{ minZoom: 0.2, maxZoom: 1.5 }}
+      />,
+    );
+    await waitFor(() => expect(ref.current?.getViewport().zoom).toBe(1.1));
+
+    act(() => ref.current?.fitView({ minZoom: Number.NaN, maxZoom: 0 }));
+    expect(ref.current?.getViewport().zoom).toBe(1.1);
+
+    act(() => ref.current?.fitView({ maxZoom: 1 }));
+    expect(ref.current?.getViewport().zoom).toBe(1);
+  });
+
   it("默认缩放范围为 0.5 ~ 2", async () => {
     const ref = createRef<StDagHandle>();
     render(

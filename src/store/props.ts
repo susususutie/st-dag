@@ -2,6 +2,7 @@ import type { StDagProps } from "../types/canvas.ts";
 import type { CrossAlign, MainAlign } from "../types/layout.ts";
 import type { Direction, Edge, Graph, Node } from "../types/st.ts";
 import { DEFAULT_AUTO_PAN_SPEED } from "../utils/auto-pan.ts";
+import { normalizeFitViewOptions } from "../utils/fit-view.ts";
 import { stDagLayoutEngine } from "../utils/layout/default.ts";
 import { createPlanarityChecker } from "../utils/planarity.ts";
 import type { StDagData } from "./types.ts";
@@ -89,7 +90,10 @@ export function resolveStDagConfig(props: StDagProps): StDagResolvedConfig {
     planarity: props.planarity ?? defaultPlanarityChecker,
     width: props.width,
     height: props.height,
-    fitView: props.fitView ?? false,
+    fitView:
+      props.fitView && typeof props.fitView === "object"
+        ? normalizeFitViewOptions(props.fitView)
+        : (props.fitView ?? false),
     deletable: props.deletable ?? false,
     movable: props.movable ?? false,
     moveSource: props.moveSource ?? "node",

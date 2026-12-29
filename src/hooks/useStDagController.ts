@@ -5,6 +5,7 @@ import useNodeGhost from "./useNodeGhost.ts";
 import useStDagCanvas from "./useStDagCanvas.ts";
 import useStDagEditing from "./useStDagEditing.ts";
 import useStDagViewport from "./useStDagViewport.ts";
+import { EMPTY_FIT_VIEW_OPTIONS } from "../utils/fit-view.ts";
 import type {
   StDagAction,
   StDagCapabilitiesContextValue,
@@ -89,6 +90,7 @@ export default function useStDagController(
       canvasSize: canvas.canvasSize,
       minZoom: data.minZoom,
       maxZoom: data.maxZoom,
+      fitViewOptions: typeof data.fitView === "object" ? data.fitView : EMPTY_FIT_VIEW_OPTIONS,
       direction: data.direction,
       setViewport: viewport.setViewport,
       fitView: viewport.fitView,
@@ -104,6 +106,7 @@ export default function useStDagController(
       canvas.getGraph,
       canvas.getLayoutSnapshot,
       data.direction,
+      data.fitView,
       data.maxZoom,
       data.minZoom,
       startNodeMove,

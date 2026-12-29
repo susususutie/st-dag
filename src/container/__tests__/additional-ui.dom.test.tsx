@@ -122,6 +122,31 @@ describe("StDag 附加组件集成", () => {
     ).toBe(true);
   });
 
+  it("Controls 1:1 复用全局 fitView padding 对齐内容", async () => {
+    const ref = createRef<StDagHandle>();
+    render(
+      <StDag
+        ref={ref}
+        nodes={nodes}
+        edges={edges}
+        layoutEngine={makeEngine()}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        fitView={{ padding: { source: 100 } }}
+      >
+        <Controls />
+      </StDag>,
+    );
+    await waitFor(() => expect(ref.current?.getViewport().zoom).toBeCloseTo(1.336, 3));
+
+    fireEvent.click(screen.getByRole("button", { name: "重置为 100%" }));
+    const viewport = ref.current?.getViewport();
+    expect(viewport?.zoom).toBe(1);
+    expect(viewport?.x).toBeCloseTo(184, 5);
+    expect(viewport?.y).toBeCloseTo(180, 5);
+  });
+
   it("未认证布局下 getLayoutSnapshot 返回 null", async () => {
     const ref = createRef<StDagHandle>();
     const onLayoutStatus = vi.fn();

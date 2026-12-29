@@ -63,6 +63,8 @@ export default function ControlsDemo() {
       >
         <Controls
           position={position}
+          offsetX={24}
+          offsetY={24}
           showZoom={showZoom}
           zoomStep={zoomStep}
           showFitView={showFitView}

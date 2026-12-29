@@ -38,6 +38,23 @@ describe("MiniMap", () => {
     expect(Number.parseFloat(viewport.style.height)).toBeGreaterThan(0);
   });
 
+  it("offsetX/offsetY 设置相对停靠边的距离", () => {
+    const { container, rerender } = render(withContext(makeContextValue(), <MiniMap />));
+    const minimap = container.querySelector<HTMLElement>(".st__minimap");
+    expect(minimap?.style.right).toBe("16px");
+    expect(minimap?.style.bottom).toBe("16px");
+
+    rerender(withContext(makeContextValue(), <MiniMap offsetX={240} offsetY={48} />));
+    expect(minimap?.style.right).toBe("240px");
+    expect(minimap?.style.bottom).toBe("48px");
+
+    rerender(
+      withContext(makeContextValue(), <MiniMap position="top-left" offsetX={240} offsetY={48} />),
+    );
+    expect(minimap?.style.left).toBe("240px");
+    expect(minimap?.style.top).toBe("48px");
+  });
+
   it("空布局显示空状态", () => {
     const { container } = render(withContext(makeContextValue(), <MiniMap />));
 
