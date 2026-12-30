@@ -160,6 +160,8 @@ export interface StDagData {
 /** 高频交互层：帧级变化只更新这一层 */
 export interface StDagReactive {
   viewport: Viewport;
+  /** 首次自动 fitView 是否已应用；fitView 开启时视口内容在应用前隐藏，避免先按默认视口显示 */
+  initialFitDone: boolean;
   isPanning: boolean;
   isMoving: boolean;
   nodeGhostId: string | null;

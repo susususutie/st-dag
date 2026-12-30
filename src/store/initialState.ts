@@ -5,6 +5,7 @@ import type { StDagReactive, StDagState } from "./types.ts";
 export function createInitialReactive(): StDagReactive {
   return {
     viewport: { x: 0, y: 0, zoom: 1 },
+    initialFitDone: false,
     isPanning: false,
     isMoving: false,
     nodeGhostId: null,

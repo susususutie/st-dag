@@ -231,6 +231,30 @@ describe("StDag 渲染", () => {
     expect(viewport?.y).toBeCloseTo(170.56, 2);
   });
 
+  it("fitView 开启时初始适配完成前隐藏视口内容，首次显示即为适配后视口", async () => {
+    const ref = createRef<StDagHandle>();
+    const props = {
+      ref,
+      nodes,
+      edges,
+      layoutEngine: makeEngine(),
+      planarity: alwaysPlanar,
+      fitView: true,
+    };
+    const { container, rerender } = render(<StDag {...props} />);
+    await waitFor(() => expect(ref.current?.getLayoutStatus()?.certified).toBe(true));
+
+    const viewport = container.querySelector<HTMLElement>(".st__viewport")!;
+    // 未提供画布尺寸时 fit 尚无法计算，内容保持隐藏而不是先按默认视口露出
+    expect(viewport.style.visibility).toBe("hidden");
+    expect(ref.current?.getViewport()).toEqual({ x: 0, y: 0, zoom: 1 });
+
+    rerender(<StDag {...props} width={800} height={400} />);
+    await waitFor(() => expect(viewport.style.visibility).not.toBe("hidden"));
+    expect(ref.current?.getViewport().zoom).toBeCloseTo(1.472, 3);
+    expect(ref.current?.getViewport().x).toBeCloseTo(32, 3);
+  });
+
   it("fitView 按 direction 解析四向 padding，并自动应用 prop 对象默认参数", async () => {
     const cases = [
       { direction: "LR", x: 100, y: 189.8, zoom: 1.26 },

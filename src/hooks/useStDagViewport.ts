@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import type { Dispatch } from "react";
 import useLatestRef from "./useLatestRef.ts";
 import type { FitViewOptions, LayoutSnapshot } from "../types/canvas.ts";
@@ -59,14 +59,14 @@ export default function useStDagViewport({
     [dispatch],
   );
 
-  const fitViewInternal = useCallback(
-    (options: FitViewOptions = {}): boolean => {
+  const computeFitViewport = useCallback(
+    (options: FitViewOptions = {}): Viewport | null => {
       const snapshot = getLayoutSnapshot();
-      if (!snapshot) return false;
+      if (!snapshot) return null;
       const bounds = getContentBounds(snapshot);
-      if (!bounds) return false;
+      if (!bounds) return null;
 
-      const nextViewport = computeContentViewport({
+      return computeContentViewport({
         canvasSize,
         bounds,
         direction: data.direction,
@@ -76,19 +76,18 @@ export default function useStDagViewport({
         globalMaxZoom: data.maxZoom,
         zoom: "fit",
       });
+    },
+    [canvasSize, data.direction, data.maxZoom, data.minZoom, fitViewDefaultsRef, getLayoutSnapshot],
+  );
+
+  const fitViewInternal = useCallback(
+    (options: FitViewOptions = {}): boolean => {
+      const nextViewport = computeFitViewport(options);
       if (!nextViewport) return false;
       setViewport(nextViewport);
       return true;
     },
-    [
-      canvasSize,
-      data.direction,
-      data.maxZoom,
-      data.minZoom,
-      fitViewDefaultsRef,
-      getLayoutSnapshot,
-      setViewport,
-    ],
+    [computeFitViewport, setViewport],
   );
 
   const fitView = useCallback(
@@ -121,11 +120,18 @@ export default function useStDagViewport({
   const getViewport = useCallback(() => viewportRef.current, []);
 
   const didInitialFitRef = useRef(false);
-  useEffect(() => {
+  // 初始 fit 放在绘制前，与布局首帧同一次提交，避免先按默认视口画一帧再跳变
+  useLayoutEffect(() => {
     if (!data.fitView || didInitialFitRef.current || !certifiedLayout) return;
-    if (!fitViewInternal()) return;
+    const nextViewport = computeFitViewport();
+    if (!nextViewport) return;
     didInitialFitRef.current = true;
-  }, [certifiedLayout, data.fitView, fitViewInternal]);
+    viewportRef.current = nextViewport;
+    dispatch({
+      type: "setReactive",
+      payload: { viewport: nextViewport, initialFitDone: true },
+    });
+  }, [certifiedLayout, computeFitViewport, data.fitView, dispatch]);
 
   return {
     setViewport,
