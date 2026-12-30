@@ -26,7 +26,7 @@
 - 固定正交连线；间距、对齐可配置。
 - 保留 React 原生、节点即组件、SVG 连线、开箱即用的交互与 UI 套件。
 - 支持通过实例方法把新节点插入边、移动链式节点到其他边；提交结果仍为完美布局。
-- 节点移动内置为指针拖拽：独立预览渲染在视口层、跟随指针并随画布缩放，默认气泡在出现时从节点尺寸轮廓收成圆形（先保持轮廓再收拢，填充同步淡入），直径默认取 `min(节点短边, 点位尺寸)` 且全局可用 `StDag.nodeGhost.size` 覆盖，`StDag.dropSites` 统一配置移动点位并通过 `DragSitesLayer` 渲染、经 `moveNodeToSite` 提交；移动不依赖 DataTransfer。
+- 节点移动内置为指针拖拽：独立预览渲染在视口层、跟随指针并随画布缩放，默认气泡在出现时从节点尺寸轮廓收成圆形（先保持轮廓再收拢，填充同步淡入），最终直径默认 24 且可由 `StDag.nodeGhost.size` 覆盖，与点位和节点尺寸无关；`StDag.sites` 统一配置点位并通过唯一内置 `SitesLayer` 渲染、经 `moveNodeToSite` 提交；移动不依赖 DataTransfer。
 
 ### 1.2 非目标
 
@@ -115,7 +115,7 @@
 
 - MUST 把编辑定义为图编辑，不是自由布局拖动。
 - MUST 支持：通过实例方法把新节点插入边；链式节点（入度=出度=1）移动到另一条边；单个或批量删除节点。
-- MUST 提供内置节点移动（指针拖拽会话、独立预览、内置移动点位 `dropSites` + `DragSitesLayer` 与 `moveNodeToSite` 提交）；节点移动 MUST NOT 依赖 HTML5 DataTransfer，预览 MUST 在图坐标视口层渲染并随画布缩放（默认由节点尺寸轮廓收成圆形（先保持轮廓再收拢，填充同步淡入），直径默认取 `min(节点短边, 点位尺寸)` 并支持全局 `nodeGhost.size` 覆盖，支持 `nodeGhost.render` / `nodeGhost` 自定义并在渲染函数中传递解析后的 `size`（`nodeGhost=false` 关闭））；保留布局快照（含 `edgeRoutes`）供完全自定义 UI。
+- MUST 提供内置节点移动（指针拖拽会话、独立预览、统一点位 `sites` + 唯一 `SitesLayer` 与 `moveNodeToSite` 提交）；节点移动 MUST NOT 依赖 HTML5 DataTransfer，预览 MUST 在图坐标视口层渲染并随画布缩放（默认由节点尺寸轮廓收成圆形（先保持轮廓再收拢，填充同步淡入），最终直径默认 24 并支持全局 `nodeGhost.size` 覆盖，与点位和节点尺寸无关，支持 `nodeGhost.render` / `nodeGhost` 自定义并在渲染函数中传递解析后的 `size`（`nodeGhost=false` 关闭））；保留布局快照（含 `edgeRoutes`）供完全自定义 UI。
 - MUST NOT 在 v1 支持源节点、汇节点、分支节点的移动；必须明确拒绝。
 - MUST 在编辑提交时执行：构造候选图 → 校验 → 布局 → 几何验收 → 提交/回滚。
 - MUST 在编辑后重新校验；失败必须回滚到编辑前状态。
@@ -165,7 +165,7 @@
 - 重叠策略：共线 overlap 单独统计；当前串并联数据的共享主干属于允许 overlap；crossing 必须为零。
 - 边叠压：SVG 无 z-index，绘制顺序 = `edges` 数组顺序；结构段固定最底层，悬停边临时置顶。
 - 结构路径与命中路径：可见结构段纳入校验；透明命中路径排除。
-- 拖拽目标与节点幽灵：内置移动点位经 `DragSitesLayer` 直接在 `.st__viewport` 渲染；`StDag.dropSites` 统一接收 `enabled` / `size` / `renderSite` / `options`，其中 `options.site` 由 `DragSitesLayer` 转换为层 CSS 变量、`options.line` 由 `SitePreviewPath` 转换为路径 CSS 变量作为唯一样式生效入口；内置移动在指针拖拽激活时按 `getMoveSites` 显示目标、按指针命中高亮并经 `moveNodeToSite` 提交；节点幽灵由 `NodeGhost` 在视口层按图坐标渲染、随画布缩放并跟随指针；默认单元素 `.st__node-ghost`，自定义 `render` 直接输出自有 DOM 与定位。
+- 拖拽目标与节点幽灵：统一点位经唯一内置 `SitesLayer` 直接在 `.st__viewport` 渲染；`StDag.sites` 统一接收 `enable` / `filter` / `renderSite` / `site` / `line` / `onSiteClick`，其中 `site` 由 `SitesLayer` 转换为层 CSS 变量、`line` 转换为路径 CSS 变量作为唯一样式生效入口；节点移动使用 `enable: "node-move"` 预设，在指针拖拽激活时按被移动节点过滤显示目标、按实际渲染 DOM 命中高亮并经 `moveNodeToSite` 提交；节点幽灵由 `NodeGhost` 在视口层按图坐标渲染、随画布缩放并跟随指针；默认单元素 `.st__node-ghost`，自定义 `render` 直接输出自有 DOM 与定位。
 - 叠加层：Controls、Background、MiniMap、NodeToolbar、OverlayPortal、ViewportPortal 由本包提供；NodeToolbar 按目标节点自动定位，两个 Portal 只提供图层挂载、内容自行定位；它们读取视口/布局快照，不参与布局几何。
 
 ### 5.1 附加组件样式契约
@@ -209,12 +209,12 @@
 - 扇出/扇入端口取该节点所有出道/入道公共干线的中点；无公共干线时不返回；结果携带受影响 `edgeIds`。
 - 可用线段短于标记直径（`size`）或目标中心间距小于 `size` 时不返回；冲突按稳定顺序先到先得。
 - `getMoveSites(snapshot, nodeId, options?)` 与插入目标同构，额外排除被移动节点自身端口、相邻边的无效映射，并过滤会产生相同图或编辑预检失败的目标；相邻边无节点端口时映射为“插到邻居前/后”。
-- 落点映射集中为 `StDagHandle.moveNodeToSite` / `insertNodeAtSite`（`useStDag()` 同）；`StDag.dropSites` 统一归一化并解析内置移动落点的启用过滤、点位整体尺寸、自定义整体渲染、样式与关停；内置移动点位经 `DragSitesLayer` 直接在 `.st__viewport` 图坐标层渲染，位于点位层之后的 `NodeGhost` 以 DOM 顺序压在点位之上。
+- 落点映射集中为 `StDagHandle.moveNodeToSite` / `insertNodeAtSite`（`useStDag()` 同）；`StDag.sites` 统一归一化并解析点位启用、过滤、自定义渲染、样式、点击回调与关停；唯一 `SitesLayer` 直接在 `.st__viewport` 图坐标层渲染，位于点位层之后的 `NodeGhost` 以 DOM 顺序压在点位之上。
 - 仅保证内置 `stDagLayoutEngine` 输出；自定义布局引擎的定位配套留待后续设计。
 
 ### 6.2 链式节点移动
 
-- 画布提供节点移动的指针拖拽源与内置目标渲染：默认 `moveSource="node"` 由 `NodeWrapper` 整节点拖拽，`moveSource="handle"` 由 `NodeDragHandle` / `useNodeDragHandle` 拖拽；指针移动超过阈值后渲染独立预览（视口层、随画布缩放、默认由节点轮廓收成圆形（先保持轮廓再收拢并淡入填充，无高光/阴影），直径默认取 `min(节点短边, 落点标记尺寸)` 且全局可用 `StDag.nodeGhost.size` 覆盖，`StDag.nodeGhost.render` 或 `NodeDragHandle.nodeGhost` 可自定义并接收解析后的 `size`），不写入 DataTransfer；移动落点由 `getMoveSites` 定位、经 `DragSitesLayer` 渲染、指针命中高亮并通过 `moveNodeToSite` 提交；`StDag.dropSites` 可关停或定制启用过滤/整体尺寸/整体渲染，`StDag.onMove` 回调提交结果与落点。拖动期间支持边缘自动平移视口：开启/关闭仅由 `autoPanOnNodeMove` 控制（默认开启），边带 32px、速度随压入深度线性增长，最大速度由 `autoPanSpeed` 控制（屏幕像素/秒，默认 900，非法值回退默认，按 rAF 时间间隔推进并按对角合成限幅），指针离开边带、松手、取消或窗口失焦即停止；平移范围限制在当前内容包围盒（节点矩形与边路由点）外扩 64px 屏幕余量内（不复用 fitView padding），每个方向到达对应边界时只停止该方向，无位移时停止循环，已在边界外时不强制拉回；每帧用新视口重算指针图坐标与落点命中，预览保持跟随指针，视口变化不进入几何历史。
+- 画布提供节点移动的指针拖拽源与内置目标渲染：默认 `moveSource="node"` 由 `NodeWrapper` 整节点拖拽，`moveSource="handle"` 由 `NodeDragHandle` / `useNodeDragHandle` 拖拽；指针移动超过阈值后渲染独立预览（视口层、随画布缩放、默认由节点轮廓收成圆形（先保持轮廓再收拢并淡入填充，无高光/阴影），最终直径默认 24 且全局可用 `StDag.nodeGhost.size` 覆盖，与点位和节点尺寸无关，`StDag.nodeGhost.render` 或 `NodeDragHandle.nodeGhost` 可自定义并接收解析后的 `size`），不写入 DataTransfer；点位由唯一 `SitesLayer` 渲染，指针经实际渲染 DOM 命中高亮并通过 `moveNodeToSite` 提交，提交前确认目标 site 仍渲染存在；`StDag.sites` 可关停或定制启用/过滤/渲染/样式/点击，`StDag.onMove` 回调提交结果与落点。拖动期间支持边缘自动平移视口：开启/关闭仅由 `autoPanOnNodeMove` 控制（默认开启），边带 32px、速度随压入深度线性增长，最大速度由 `autoPanSpeed` 控制（屏幕像素/秒，默认 900，非法值回退默认，按 rAF 时间间隔推进并按对角合成限幅），指针离开边带、松手、取消或窗口失焦即停止；平移范围限制在当前内容包围盒（节点矩形与边路由点）外扩 64px 屏幕余量内（不复用 fitView padding），每个方向到达对应边界时只停止该方向，无位移时停止循环，已在边界外时不强制拉回；每帧用新视口重算指针图坐标与 DOM 命中，预览保持跟随指针，视口变化不进入几何历史。
 
 - 仅允许入度=出度=1 的节点。
 - 先从原位置摘除并修复 predecessor→successor，再插入目标边。
@@ -378,12 +378,12 @@ nodes/edges
 ## 8. 架构与 API 约束
 
 - 公共 API 以 `nodes/edges/nodeTypes/edgeStates/direction/rankGap/nodeGap/crossAlign/mainAlign/minZoom/maxZoom/fitView/layoutEngine/planarity/onInvalid/onLayoutStatus/onGraphChange` 为核心；`getLayoutSnapshot()` 提供 graph/positions/dimensions/edgeRoutes。
-- 拖拽组件：`DragSitesLayer`（内置移动点位层，直接渲染在 `.st__viewport` 图坐标层）、`NodeGhost`、`useNodeGhost`、`NodeDragHandle`、`useNodeDragHandle`、`StDag.dropSites` / `nodeGhost` / `autoPanOnNodeMove` / `autoPanSpeed` / `onMove`。
+- 拖拽组件：`SitesLayer`（唯一内置点位层，直接渲染在 `.st__viewport` 图坐标层）、`NodeGhost`、`useNodeGhost`、`NodeDragHandle`、`useNodeDragHandle`、`StDag.sites` / `nodeGhost` / `autoPanOnNodeMove` / `autoPanSpeed` / `onMove`。
 - 图状态由 `StDagProvider` 的四层状态统一管理（单个 reducer 状态树 + `Dispatch` / `Config` / `Data` / `Reactive` 四层 Context，参考 react-node-flow 的 `StoreProvider`）；`StoreUpdater` 只负责 props → store 同步，与 Provider 初始化共用同一套默认值解析；edges 是一等数据；编辑失败保持原图。
 - 状态按更新频率分层：`Config` 保存静态 `uid/domNode`；`Data` 保存解析后的 props 配置、图/布局/尺寸/点位/选中与实例能力；`Reactive` 保存 `viewport`、平移/拖拽幽灵/hover 等高频交互状态；组件通过 `useData/useReactive/useConfig/useDispatch` 直接消费，不逐层透传 props。
 - 组件分层：`StDag` 仅负责根节点与图层骨架；`Wrapper` 按需包裹 `StDagProvider`；`StoreUpdater` 无 DOM；图与布局状态在 `useStDagCanvas`、视口能力在 `useStDagViewport`、编辑事务与 handle 在 `useStDagEditing`、拖拽幽灵在 `useNodeGhost`；容器链路按 xyflow 分为 `ZoomLayer`（缩放事件与根 DOM 注册）→ `PanLayer`（空白拖拽平移与清选中）→ `Viewport`（应用 Reactive 层 transform）→ `EdgeRenderer` / `NodeRenderer` / 点位 / 幽灵，`OverlayPortal` 占位在画布外层。
 - 实例方法包括：`fitView`、`zoomIn`、`zoomOut`、`getViewport`、`getGraph`、`getNodes`、`getNode`、`getEdges`、`getEdge`、`selectNode`、`clearSelection`、`getLayoutStatus`、`getLayoutSnapshot`、`insertNodeOnEdge`、`insertNodeAfterNode`、`insertNodeBeforeNode`、`moveNodeToEdge`。
-- 落点定位导出 `getInsertionSites(snapshot, { size?, branchSlots? })` 与 `getMoveSites(snapshot, nodeId, options?)`，返回边目标、节点端口与分支槽位（含受影响 `edgeIds`），不返回无法定位、间距不足或无效移动目标；落点映射 `dag.moveNodeToSite` / `dag.insertNodeAtSite` 集中在 `utils/drop-actions.ts`；内置移动由 `StDag.dropSites` + `DragSitesLayer` 渲染目标。
+- 落点定位导出 `getInsertionSites(snapshot, { branchSlots? })` 与 `getMoveSites(snapshot, nodeId, options?)`，返回边目标、节点端口与分支槽位（含受影响 `edgeIds`），不做线段长度阈值或碰撞去重，不返回无法定位或无效移动目标；落点映射 `dag.moveNodeToSite` / `dag.insertNodeAtSite` 集中在 `utils/drop-actions.ts`；统一点位由 `StDag.sites` + `SitesLayer` 渲染。
 - Provider/hooks：`StDagProvider`、`useStDag`、`useNodes`、`useNode`、`useEdges`、`useEdge`、`useViewport`、`useSelection`、`useNodesInitialized`、`useLayoutStatus`、`useNodeDragHandle`；一个 Provider 对应一个画布实例。
 - 不保留旧 flow 数据模型；输入始终是 nodes/edges，内部只构建布局专用的串并联分解。
 - 布局引擎接口：`LayoutInput → LayoutResult`；允许同步或异步。
@@ -442,7 +442,7 @@ nodes/edges
 - nodes/edges → 布局专用串并联分解。
 - 初始分层正交布局引擎 `stDagLayoutEngine`，输出 positions/routes/ports，并自认证。
 - `StDag` 骨架：nodes/edges 渲染、校验、默认/注入布局引擎、pan/zoom/fitView、编辑事务。
-- 插入节点：拆边/扇出后/扇入前事务、校验/布局/回滚；链式节点移动 API；布局快照公开 `edgeRoutes`，`getInsertionSites` / `getMoveSites` 提供目标定位；`moveNodeToSite` / `insertNodeAtSite` 集中落点映射；内置 `StDag.dropSites` + `DragSitesLayer` 渲染移动目标。
+- 插入节点：拆边/扇出后/扇入前事务、校验/布局/回滚；链式节点移动 API；布局快照公开 `edgeRoutes`，`getInsertionSites` / `getMoveSites` 提供目标定位；`moveNodeToSite` / `insertNodeAtSite` 集中落点映射；统一 `StDag.sites` + `SitesLayer` 渲染目标。
 - 节点拖拽：内置指针拖拽会话与独立预览（视口层随画布缩放、默认轮廓动画收圆、支持自定义 nodeGhost）；`NodeDragHandle` / `useNodeDragHandle` 功能与渲染分离、`moveSource` 抓手/整节点模式、节点内交互与选中/拖拽冲突协调；移动不使用 DataTransfer；拖动边缘自动平移（`autoPanOnNodeMove` / `autoPanSpeed`，rAF 按时间推进，按内容包围盒外扩 64px 余量按轴限位，平移后重算节点幽灵与落点命中）。
 - 最终 DOM/SVG 几何提取 `extractCanvasGeometry` 与 `M/L/Q` 解析；jsdom 集成测试把实际渲染路径送入独立几何校验器。
 - 当前串并联 golden fixture 通过默认校验与内置布局认证；三路连续并行组生成 K3,3 的输入被拒绝。

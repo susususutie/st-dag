@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { StDag, type NodeDropTarget } from "st-dag";
+import { StDag, type PresetFilter } from "st-dag";
 import { COMPLEX_GRAPH, DemoCheckbox, DemoScene } from "./shared.tsx";
 
 /** 移动落点筛选：拖拽节点时按开关过滤内置落点 */
 export default function DragMoveDropPointsDemo() {
+  const [show, setShow] = useState(false);
   const [serial, setSerial] = useState(true);
   const [branchEdge, setBranchEdge] = useState(true);
   const [branchMiddle, setBranchMiddle] = useState(true);
 
-  const enabled: NodeDropTarget[] = [
+  const enabled: PresetFilter[] = [
     ...(serial ? (["serial"] as const) : []),
     ...(branchEdge ? (["branch-edge"] as const) : []),
     ...(branchMiddle ? (["branch-middle"] as const) : []),
@@ -17,6 +18,12 @@ export default function DragMoveDropPointsDemo() {
   return (
     <DemoScene
       actions={[
+        <DemoCheckbox
+          key="show"
+          label={show ? "固定常显" : "拖动显示"}
+          checked={show}
+          onChange={setShow}
+        />,
         <DemoCheckbox key="serial" label="serial" checked={serial} onChange={setSerial} />,
         <DemoCheckbox
           key="branch-edge"
@@ -36,8 +43,8 @@ export default function DragMoveDropPointsDemo() {
         fitView
         defaultNodes={COMPLEX_GRAPH.nodes}
         defaultEdges={COMPLEX_GRAPH.edges}
-        movable
-        dropSites={{ enabled }}
+        movable={!show}
+        sites={{ enable: show || "node-move", filter: enabled }}
       />
     </DemoScene>
   );

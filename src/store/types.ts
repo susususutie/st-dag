@@ -1,5 +1,4 @@
 import type {
-  DropSitesOptions,
   EdgeStates,
   FitViewOptions,
   LayoutSnapshot,
@@ -8,7 +7,9 @@ import type {
   NodeGhostRender,
   NodeTypes,
   PositionedNode,
+  ResolvedSites,
   Site,
+  SitesOptions,
   StartNodeMoveOptions,
   StDagHandle,
   StDagProps,
@@ -32,7 +33,6 @@ import type {
   PlanarityChecker,
   Validation,
 } from "../types/st.ts";
-import type { ResolvedDropSites } from "../utils/drop-targets.ts";
 
 export type NodeMoveStart = (
   nodeId: string,
@@ -66,16 +66,12 @@ export interface StDagCapabilitiesContextValue {
   startNodeMove: NodeMoveStart;
 }
 
-/** 低频点位数据：随认证布局或 dropSites 配置变化 */
+/** 低频点位数据：随认证布局或 sites 配置变化 */
 export interface StDagSitesContextValue {
-  /** 当前认证布局下经 dropSites.enabled 过滤后的全量点位 */
+  /** 当前认证布局下的原始全量点位（未经过滤） */
   sites: Site[];
-  /** dropSites === false 时为 null */
-  dropSites: {
-    size: number;
-    renderSite?: DropSitesOptions["renderSite"];
-    options?: DropSitesOptions["options"];
-  } | null;
+  /** 未配置或 sites === false 时为 null */
+  resolvedSites: ResolvedSites | null;
 }
 
 export interface StDagSelectionContextValue {
@@ -88,7 +84,7 @@ export interface StDagContextValue
   extends StDagCapabilitiesContextValue, StDagSelectionContextValue {
   /** 当前视口，随平移/缩放更新（高频 Reactive 层） */
   viewport: Viewport;
-  /** 当前认证布局下经 dropSites.enabled 过滤后的全量点位 */
+  /** 当前认证布局下的原始全量点位 */
   sites: Site[];
 }
 
@@ -135,7 +131,7 @@ export interface StDagData {
   deletable: boolean | ((node: Node, structure: NodeStructure) => boolean);
   movable: boolean | ((node: Node, structure: NodeStructure) => boolean);
   moveSource: MoveSource;
-  dropSites?: false | DropSitesOptions;
+  sitesOptions?: false | SitesOptions;
   nodeGhost?: false | NodeGhostOptions;
   autoPanOnNodeMove: boolean;
   autoPanSpeed: number;
@@ -187,7 +183,7 @@ export interface StDagDataContextValue extends StDagData {
   certifiedLayout: LayoutResult | null;
   canvasSize: Dimensions;
   nodeStructures: ReadonlyMap<string, NodeStructure>;
-  resolvedDropSites: ResolvedDropSites | null;
+  resolvedSites: ResolvedSites | null;
   sites: Site[];
   nodesInitialized: boolean;
   layoutStatus: LayoutStatus | null;

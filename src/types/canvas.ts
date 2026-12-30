@@ -83,19 +83,24 @@ export interface FitViewOptions {
   maxZoom?: number;
 }
 
-export type NodeDropTarget = "serial" | "branch-edge" | "branch-middle";
+export type PresetFilter = "serial" | "branch-edge" | "branch-middle";
 
-export type NodeDropTargetMode = "move" | "insert";
+export type SitesEnable = boolean | "node-move";
 
-export type NodeDropTargetEnabled =
-  | boolean
-  | NodeDropTarget
-  | NodeDropTarget[]
-  | ((target: Site, mode: NodeDropTargetMode) => boolean);
+export interface SitesFilterContext {
+  graph: Graph;
+  helper: {
+    /** 按被移动节点过滤合法移动落点 */
+    filterSitesByNodeId: (sites: Site[], nodeId: string) => Site[];
+  };
+}
+
+export type SitesFilter =
+  | PresetFilter
+  | PresetFilter[]
+  | ((site: Site, context: SitesFilterContext) => boolean);
 
 export interface SiteOptions {
-  /** 点位整体尺寸（图坐标像素），间距或可用线段不足的目标会被省略；默认 24 */
-  size?: number;
   /** 是否生成并行分支新增槽位；默认 false */
   branchSlots?: boolean;
 }
@@ -149,12 +154,10 @@ export interface SitesInput {
   edgeRoutes: ReadonlyMap<string, XYPosition[]>;
 }
 
-/** 内置移动点位自定义渲染状态 */
-export interface DragSiteRenderState {
-  /** 当前点位是否被指针命中高亮 */
+/** 点位自定义渲染状态 */
+export interface SiteRenderState {
+  /** 当前点位是否处于激活态 */
   active: boolean;
-  /** 解析后的点位整体尺寸（图坐标像素） */
-  size: number;
 }
 
 /** 内置 + 点位标记样式（颜色同时作用于边框与图标）；renderSite 自定义内容自行实现样式 */
@@ -192,22 +195,29 @@ export interface DropSiteLineStyle {
   active?: DropSiteLineActiveStyle;
 }
 
-export interface DropSitesStyleOptions {
+export interface SitesOptions {
+  /** 是否启用/渲染点位；movable 开启时缺省为 "node-move"，否则缺省不启用 */
+  enable?: SitesEnable;
+  /** 点位过滤；movable 开启时缺省为 ["serial"]；node-move 预设始终叠加按被移动节点过滤 */
+  filter?: SitesFilter;
+  /** 自定义渲染整个点位内容；外层定位与激活态由点位层统一管理，内容自行决定尺寸 */
+  renderSite?: (site: Site, state: SiteRenderState) => ReactNode;
   /** 内置 + 点位标记样式（renderSite 自定义内容自行实现样式） */
   site?: BuildInSiteRendererStyle;
   /** 并行分支辅助线样式 */
   line?: DropSiteLineStyle;
+  /** 新增模式点位点击回调 */
+  onSiteClick?: (site: Site) => void;
 }
 
-export interface DropSitesOptions {
-  /** 过滤移动落点；默认等同 `["serial"]`（主轴与分支内串行落点）；函数形式可逐 Site 精细控制 */
-  enabled?: NodeDropTargetEnabled;
-  /** 点位整体尺寸（图坐标像素），同时决定命中半径、落点间距与默认预览直径；缺省或非法值回退 24 */
-  size?: number;
-  /** 自定义渲染整个点位内容；外层定位、尺寸与激活态由点位层统一管理 */
-  renderSite?: (site: Site, state: DragSiteRenderState) => ReactNode;
-  /** 点位与辅助线样式选项 */
-  options?: DropSitesStyleOptions;
+export interface ResolvedSites {
+  enable: SitesEnable;
+  branchSlots: boolean;
+  matches: (site: Site, context: SitesFilterContext) => boolean;
+  renderSite?: SitesOptions["renderSite"];
+  site?: BuildInSiteRendererStyle;
+  line?: DropSiteLineStyle;
+  onSiteClick?: SitesOptions["onSiteClick"];
 }
 
 /** 内置节点移动落点提交后的事件；调用方自定义 insert 流程由业务自行处理结果 */
@@ -220,7 +230,7 @@ export interface MoveEvent {
 export interface NodeGhostRenderProps {
   /** 被拖拽节点；调试强制显示且未指定节点时为 null */
   node: Node | null;
-  /** 解析后的幽灵尺寸（图坐标像素）：nodeGhost.size 或 min(节点短边, 落点标记尺寸) */
+  /** 解析后的幽灵最终尺寸（图坐标像素）：nodeGhost.size，缺省或非法值回退 24 */
   size: number;
   /** 解析后的幽灵图坐标宽高 */
   width: number;
@@ -236,7 +246,7 @@ export interface NodeGhostRenderProps {
 export type NodeGhostRender = ReactNode | ((info: NodeGhostRenderProps) => ReactNode);
 
 export interface NodeGhostOptions {
-  /** 全局默认幽灵尺寸（图坐标像素，随画布缩放）；未设置时取 min(节点短边, dropSites.size ?? 24) */
+  /** 全局幽灵最终尺寸（图坐标像素，随画布缩放）；默认 24，与点位和节点尺寸无关 */
   size?: number;
   /** 自定义幽灵内容；未提供时为节点轮廓收成圆形的默认元素 */
   render?: NodeGhostRender;
@@ -296,6 +306,7 @@ export interface StDagProps {
   maxZoom?: number;
   /** 首次拿到认证布局后自动 fitView；对象形式同时作为 fitView() 的默认参数 */
   fitView?: boolean | FitViewOptions;
+
   /** 开启内置节点删除交互；true 使用默认规则，函数按节点/结构单独判定。默认 false */
   deletable?: boolean | ((node: Node, structure: NodeStructure) => boolean);
 
@@ -304,8 +315,8 @@ export interface StDagProps {
   movable?: boolean | ((node: Node, structure: NodeStructure) => boolean);
   /** movable 开启时的拖拽入口：node 为整节点拖拽（默认），handle 为仅抓手拖拽 */
   moveSource?: MoveSource;
-  /** 内置移动点位：false 关闭；缺省启用默认配置（serial、尺寸 24、内置 + 标记） */
-  dropSites?: false | DropSitesOptions;
+  /** 内置点位：false 关闭；movable 开启时缺省启用 node-move 预设（serial、按被移动节点过滤） */
+  sites?: false | SitesOptions;
   /** 节点幽灵：false 关闭；默认为节点轮廓收成圆形的默认元素，可配置全局尺寸与自定义渲染 */
   nodeGhost?: false | NodeGhostOptions;
   /** 节点拖动靠近画布边缘时自动平移视口；默认 true */

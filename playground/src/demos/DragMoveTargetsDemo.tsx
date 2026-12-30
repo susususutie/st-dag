@@ -1,15 +1,7 @@
-import { StDag, type DragSiteRenderState, type Site } from "st-dag";
+import { StDag, type Site } from "st-dag";
 import { BASIC_GRAPH, DemoScene } from "./shared.tsx";
 
-function CustomSite({
-  active,
-  site,
-  size,
-}: {
-  active: DragSiteRenderState["active"];
-  site: Site;
-  size: DragSiteRenderState["size"];
-}) {
+function CustomSite({ active, site }: { active: boolean; site: Site }) {
   return (
     <div
       style={{
@@ -17,8 +9,8 @@ function CustomSite({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        width: size,
-        height: size,
+        width: 24,
+        height: 24,
         border: "1px solid #ea580c",
         borderRadius: "50%",
         background: active ? "#ea580c" : "#fff7ed",
@@ -32,7 +24,7 @@ function CustomSite({
   );
 }
 
-/** dropSites.styles + renderSite：自定义整个点位内容与辅助线样式 */
+/** sites.site/line + renderSite：自定义整个点位内容与辅助线样式 */
 export default function DragMoveTargetsDemo() {
   return (
     <DemoScene>
@@ -41,20 +33,16 @@ export default function DragMoveTargetsDemo() {
         defaultEdges={BASIC_GRAPH.edges}
         movable
         fitView
-        dropSites={{
-          enabled: true,
-          size: 16,
-          options: {
-            line: {
-              color: "#fb923c",
-              width: 2,
-              dash: "6 4",
-              active: { color: "#ea580c" },
-            },
+        sites={{
+          enable: "node-move",
+          filter: ["serial", "branch-edge", "branch-middle"],
+          line: {
+            color: "#fb923c",
+            width: 2,
+            dash: "6 4",
+            active: { color: "#ea580c" },
           },
-          renderSite: (site, { active, size }) => (
-            <CustomSite site={site} size={size} active={active} />
-          ),
+          renderSite: (site, { active }) => <CustomSite site={site} active={active} />,
         }}
       />
     </DemoScene>

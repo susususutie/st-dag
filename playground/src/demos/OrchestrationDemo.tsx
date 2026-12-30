@@ -225,12 +225,9 @@ export default function OrchestrationDemo() {
         deletable
         movable
         fitView
-        dropSites={{
-          size: 30,
-          enabled: ["serial", "branch-edge", "branch-middle"],
-          options: {
-            line: { color: "#49b9ad", active: { color: "#49b9ad" } },
-          },
+        sites={{
+          filter: ["serial", "branch-edge", "branch-middle"],
+          line: { color: "#49b9ad", active: { color: "#49b9ad" } },
           renderSite: (_, { active }) => (
             <div
               style={{
@@ -238,8 +235,8 @@ export default function OrchestrationDemo() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                width: "100%",
-                height: "100%",
+                width: 24,
+                height: 24,
                 border: "1px solid #49b9ad",
                 borderRadius: 999,
                 background: active ? "#49b9ad" : "#fff",

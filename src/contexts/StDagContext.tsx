@@ -26,15 +26,9 @@ export function useStDagSites(): StDagSitesContextValue {
   return useMemo<StDagSitesContextValue>(
     () => ({
       sites: data.sites,
-      dropSites: data.resolvedDropSites
-        ? {
-            size: data.resolvedDropSites.size,
-            renderSite: data.resolvedDropSites.renderSite,
-            options: data.resolvedDropSites.options,
-          }
-        : null,
+      resolvedSites: data.resolvedSites,
     }),
-    [data.resolvedDropSites, data.sites],
+    [data.resolvedSites, data.sites],
   );
 }
 

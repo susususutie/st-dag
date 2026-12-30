@@ -12,18 +12,10 @@ const site: Site = {
 };
 
 describe("BuildInSiteRenderer", () => {
-  it("渲染内切圆与圆内十字、定位、整体状态与激活态", () => {
-    const { container, rerender } = render(
-      <BuildInSiteRenderer site={site} size={28} active={false} />,
-    );
-    const marker = container.querySelector<HTMLElement>('[data-st-drop-target="main:a->b"]')!;
-    expect(marker.className).toBe("st__site--default");
-    expect(marker.dataset.mode).toBe("move");
-    expect(marker.dataset.kind).toBe("main");
+  it("渲染内切圆与圆内十字及激活态", () => {
+    const { container, rerender } = render(<BuildInSiteRenderer site={site} active={false} />);
+    const marker = container.querySelector<HTMLElement>(".st__site--default")!;
     expect(marker.dataset.active).toBe("false");
-    expect(marker.style.left).toBe("100px");
-    expect(marker.style.top).toBe("20px");
-
     const svg = marker.querySelector("svg")!;
     expect(svg.getAttribute("viewBox")).toBe("0 0 24 24");
     const circle = svg.querySelector("circle")!;
@@ -32,7 +24,7 @@ describe("BuildInSiteRenderer", () => {
     expect(circle.getAttribute("r")).toBe("11.25");
     expect(svg.querySelector("path")?.getAttribute("d")).toBe("M12 7v10M7 12h10");
 
-    rerender(<BuildInSiteRenderer site={site} size={28} active />);
+    rerender(<BuildInSiteRenderer site={site} active />);
     expect(marker.dataset.active).toBe("true");
   });
 });

@@ -1,4 +1,4 @@
-import DragSitesLayer from "../components/DragSitesLayer.tsx";
+import SitesLayer from "../components/SitesLayer.tsx";
 import NodeGhost from "../components/NodeGhost.tsx";
 import useReactive from "../hooks/useReactive.ts";
 import EdgeRenderer from "./EdgeRenderer.tsx";
@@ -15,7 +15,7 @@ export default function Viewport() {
       <EdgeRenderer />
       <NodeRenderer />
       <div className="st__viewport-portal" data-st-viewport-portal />
-      <DragSitesLayer />
+      <SitesLayer />
       <NodeGhost />
     </div>
   );

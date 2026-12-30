@@ -36,7 +36,7 @@ export type StDagResolvedConfig = Pick<
   | "deletable"
   | "movable"
   | "moveSource"
-  | "dropSites"
+  | "sitesOptions"
   | "nodeGhost"
   | "autoPanOnNodeMove"
   | "autoPanSpeed"
@@ -64,7 +64,7 @@ export const ST_DAG_CONFIG_KEYS: ReadonlyArray<keyof StDagResolvedConfig> = [
   "deletable",
   "movable",
   "moveSource",
-  "dropSites",
+  "sitesOptions",
   "nodeGhost",
   "autoPanOnNodeMove",
   "autoPanSpeed",
@@ -97,7 +97,7 @@ export function resolveStDagConfig(props: StDagProps): StDagResolvedConfig {
     deletable: props.deletable ?? false,
     movable: props.movable ?? false,
     moveSource: props.moveSource ?? "node",
-    dropSites: props.dropSites,
+    sitesOptions: props.sites,
     nodeGhost: props.nodeGhost,
     autoPanOnNodeMove: props.autoPanOnNodeMove ?? true,
     autoPanSpeed: props.autoPanSpeed ?? DEFAULT_AUTO_PAN_SPEED,

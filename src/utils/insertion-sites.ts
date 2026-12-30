@@ -1,7 +1,6 @@
 import type { DropEndpoint, Site, SiteOptions, SitesInput } from "../types/canvas.ts";
 import type { XYPosition } from "../types/general.ts";
 import type { Edge, Graph } from "../types/st.ts";
-import { resolveSiteSize } from "./drop-targets.ts";
 import { getEdgeId } from "./editing.ts";
 import { buildLayoutStructure } from "./layout/structure.ts";
 
@@ -352,17 +351,14 @@ function buildBranchEdgeInfos(graph: Graph, groups: GroupInfo[]): Map<string, Br
 
 function computeEdgePoint(
   entry: RouteEntry,
-  size: number,
   allSegments: Array<{ edgeId: string; segments: Segment[] }>,
 ): XYPosition | null {
   const blockers = allSegments
     .filter((item) => item.edgeId !== entry.edgeId)
     .flatMap((item) => item.segments);
   const approach = entry.segments[entry.segments.length - 1];
-  const pick = (preferredHorizontal?: boolean) => {
-    const candidate = longestExclusivePiece(entry.segments, blockers, preferredHorizontal);
-    return candidate && candidate.end - candidate.start + EPSILON >= size ? candidate : null;
-  };
+  const pick = (preferredHorizontal?: boolean) =>
+    longestExclusivePiece(entry.segments, blockers, preferredHorizontal);
   const piece = pick(approach?.horizontal) ?? pick();
   if (!piece) return null;
   const middle = (piece.start + piece.end) / 2;
@@ -387,7 +383,6 @@ function compareOrder(first: number[], second: number[]): number {
 
 function edgeCandidates(
   entries: RouteEntry[],
-  size: number,
   allRoutes: ReadonlyMap<string, XYPosition[]>,
   edgeById: ReadonlyMap<string, Edge>,
   branchEdgeInfos: ReadonlyMap<string, BranchEdgeInfo>,
@@ -402,7 +397,7 @@ function edgeCandidates(
   for (const entry of entries) {
     const edge = edgeById.get(entry.edgeId);
     if (!edge) continue;
-    const point = computeEdgePoint(entry, size, allSegments);
+    const point = computeEdgePoint(entry, allSegments);
     if (!point) continue;
     const info = branchEdgeInfos.get(entry.edgeId);
     if (info) {
@@ -435,7 +430,6 @@ function edgeCandidates(
 function nodePortCandidates(
   graph: Graph,
   entries: RouteEntry[],
-  size: number,
   groups: GroupInfo[],
   axis: AxisInfo,
 ): Site[] {
@@ -474,30 +468,26 @@ function nodePortCandidates(
     const inGroup = joinGroupBySink.get(node.id);
 
     if (junctionHelper && outAnchor && inAnchor) {
-      const outOk = outAnchor.length + EPSILON >= size;
-      const inOk = inAnchor.length + EPSILON >= size;
-      if (outOk && inOk) {
-        const from = inGroup ? groupEndpoint(inGroup.groupIndex) : portEndpoint("in");
-        const to = outGroup ? groupEndpoint(outGroup.groupIndex) : portEndpoint("out");
-        sites.push({
-          key: mainSiteKey(from, to, axis),
-          kind: "main",
-          endpoints: { from, to },
-          relation: {
-            edgeIds: outEntries.map((entry) => entry.edgeId),
-            scope: "port",
-            anchorNodeId: node.id,
-          },
-          point: {
-            x: (outAnchor.point.x + inAnchor.point.x) / 2,
-            y: (outAnchor.point.y + inAnchor.point.y) / 2,
-          },
-        });
-        continue;
-      }
+      const from = inGroup ? groupEndpoint(inGroup.groupIndex) : portEndpoint("in");
+      const to = outGroup ? groupEndpoint(outGroup.groupIndex) : portEndpoint("out");
+      sites.push({
+        key: mainSiteKey(from, to, axis),
+        kind: "main",
+        endpoints: { from, to },
+        relation: {
+          edgeIds: outEntries.map((entry) => entry.edgeId),
+          scope: "port",
+          anchorNodeId: node.id,
+        },
+        point: {
+          x: (outAnchor.point.x + inAnchor.point.x) / 2,
+          y: (outAnchor.point.y + inAnchor.point.y) / 2,
+        },
+      });
+      continue;
     }
 
-    if (outAnchor && outAnchor.length + EPSILON >= size) {
+    if (outAnchor) {
       const from: DropEndpoint = node.id;
       const to: DropEndpoint = outGroup ? groupEndpoint(outGroup.groupIndex) : portEndpoint("out");
       sites.push({
@@ -511,7 +501,7 @@ function nodePortCandidates(
         point: polylinePointAt(outAnchor.points, outAnchor.length / 2),
       });
     }
-    if (inAnchor && inAnchor.length + EPSILON >= size) {
+    if (inAnchor) {
       const from: DropEndpoint = inGroup ? groupEndpoint(inGroup.groupIndex) : portEndpoint("in");
       const to: DropEndpoint = node.id;
       sites.push({
@@ -726,7 +716,6 @@ function mainSortKey(
  * 4. branch 分支内点位（fork->节点 / 节点->join / 节点->节点）
  */
 export function getInsertionSites(input: SitesInput, options: SiteOptions = {}): Site[] {
-  const size = resolveSiteSize(options.size);
   const built = buildLayoutStructure(input.graph);
   const groups = collectGroups(input.graph, built);
   const axis = buildAxisInfo(input.graph, built, groups);
@@ -744,13 +733,12 @@ export function getInsertionSites(input: SitesInput, options: SiteOptions = {}):
   const entries = routeEntries(input.graph, input.edgeRoutes);
   const { main: mainEdges, inner } = edgeCandidates(
     entries,
-    size,
     input.edgeRoutes,
     edgeById,
     branchEdgeInfos,
     axis,
   );
-  const mainPorts = nodePortCandidates(input.graph, entries, size, groups, axis);
+  const mainPorts = nodePortCandidates(input.graph, entries, groups, axis);
   const mainSites = [...mainEdges, ...mainPorts].sort(
     (first, second) =>
       mainSortKey(first, stepByNode, stepByGroup) - mainSortKey(second, stepByNode, stepByGroup),
@@ -792,23 +780,12 @@ export function getInsertionSites(input: SitesInput, options: SiteOptions = {}):
   middles.sort((first, second) => compareOrder(first.order, second.order));
   inner.sort((first, second) => compareOrder(first.order, second.order));
 
-  const candidates = [
+  return [
     ...mainSites,
     ...sides.map((item) => item.site),
     ...middles.map((item) => item.site),
     ...inner.map((item) => item.site),
   ];
-
-  const accepted: Site[] = [];
-  for (const site of candidates) {
-    const collides = accepted.some(
-      (existing) =>
-        Math.hypot(existing.point.x - site.point.x, existing.point.y - site.point.y) <
-        size - EPSILON,
-    );
-    if (!collides) accepted.push(site);
-  }
-  return accepted;
 }
 
 /** 目标稳定 key：直接使用 site.key */

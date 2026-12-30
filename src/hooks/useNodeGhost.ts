@@ -21,13 +21,12 @@ import {
   resolveAutoPanSpeed,
   type AutoPanBounds,
 } from "../utils/auto-pan.ts";
-import { DEFAULT_SITE_SIZE } from "../utils/drop-targets.ts";
 import { configuredDimensions } from "../utils/nodes.ts";
-import { filterSitesByNodeId } from "../utils/insertion-sites.ts";
 import type { NodeMoveStart } from "../contexts/StDagContext.tsx";
 
 const NODE_DRAG_THRESHOLD = 4;
 const AUTO_PAN_MAX_FRAME_DELTA = 0.05;
+const DEFAULT_NODE_GHOST_SIZE = 24;
 
 interface NodeDragSession {
   nodeId: string;
@@ -41,8 +40,6 @@ interface NodeDragSession {
   nodeWidth: number;
   nodeHeight: number;
   ghostSize: number;
-  hitRadius: number;
-  sites: Site[];
   bounds: AutoPanBounds | null;
   autoPanFrame: number | null;
   autoPanLastTime: number | null;
@@ -60,7 +57,6 @@ export interface NodeGhostDragHost {
   handleRef: { current: StDagHandle | null };
   graphRef: { current: Graph };
   movableRef: { current: StDagProps["movable"] };
-  resolvedDropSitesRef: { current: { size: number } | null };
   sitesRef: { current: Site[] };
   autoPanOnNodeMoveRef: { current: boolean };
   autoPanSpeedRef: { current: number };
@@ -74,18 +70,39 @@ function validPositive(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
-/** 解析节点幽灵尺寸：优先 nodeGhost.size，否则 min(节点短边, dropSites.size ?? 24) */
-export function resolveNodeGhostSize(
-  config: false | NodeGhostOptions | undefined,
-  nodeWidth: number,
-  nodeHeight: number,
-  targetSiteSize: number,
-): number {
+/** 解析节点幽灵最终尺寸：仅取 nodeGhost.size，缺省或非法值回退 24 */
+export function resolveNodeGhostSize(config: false | NodeGhostOptions | undefined): number {
   if (config && validPositive(config.size)) return config.size;
-  return Math.min(nodeWidth, nodeHeight, targetSiteSize);
+  return DEFAULT_NODE_GHOST_SIZE;
 }
 
-/** 节点拖拽会话与幽灵状态机：指针监听、阈值、命中、自动平移与提交都集中在这里 */
+function findSiteElement(target: EventTarget | null, root: HTMLElement): HTMLElement | null {
+  if (!target || typeof target !== "object" || !("closest" in target)) return null;
+  const element = (target as Element).closest<HTMLElement>("[data-st-drop-target]");
+  if (!element || !root.contains(element)) return null;
+  return element;
+}
+
+function siteKeyFromTarget(target: EventTarget | null, root: HTMLElement): string | null {
+  return findSiteElement(target, root)?.getAttribute("data-st-drop-target") ?? null;
+}
+
+function siteKeyAtPoint(clientX: number, clientY: number, root: HTMLElement): string | null {
+  if (typeof document === "undefined" || typeof document.elementFromPoint !== "function") {
+    return null;
+  }
+  return siteKeyFromTarget(document.elementFromPoint(clientX, clientY), root);
+}
+
+function hasRenderedSite(root: HTMLElement, key: string): boolean {
+  const elements = root.querySelectorAll<HTMLElement>("[data-st-drop-target]");
+  for (const element of elements) {
+    if (element.getAttribute("data-st-drop-target") === key) return true;
+  }
+  return false;
+}
+
+/** 节点拖拽会话与幽灵状态机：指针监听、阈值、DOM 命中、自动平移与提交都集中在这里 */
 export default function useNodeGhost(
   nodeGhost: false | NodeGhostOptions | undefined,
   host: NodeGhostDragHost,
@@ -94,7 +111,7 @@ export default function useNodeGhost(
   const nodeGhostRef = useLatestRef(nodeGhost);
   const hostRef = useLatestRef(host);
   const dragSessionRef = useRef<NodeDragSession | null>(null);
-  const activeSiteRef = useRef<Site | null>(null);
+  const activeSiteKeyRef = useRef<string | null>(null);
 
   const cleanupSession = useCallback((session: NodeDragSession) => {
     if (session.autoPanFrame !== null) {
@@ -115,10 +132,18 @@ export default function useNodeGhost(
       if (!session) return;
       dragSessionRef.current = null;
       cleanupSession(session);
-      const activeSite = activeSiteRef.current;
-      activeSiteRef.current = null;
+      const activeKey = activeSiteKeyRef.current;
+      activeSiteKeyRef.current = null;
+      let activeSite: Site | null = null;
+      if (commit && session.active && activeKey) {
+        const { rootRef, sitesRef } = hostRef.current;
+        const root = rootRef.current;
+        if (root && hasRenderedSite(root, activeKey)) {
+          activeSite = sitesRef.current.find((site) => site.key === activeKey) ?? null;
+        }
+      }
       dispatch({ type: "setReactive", payload: NODE_GHOST_RESET_REACTIVE });
-      if (!commit || !session.active || !activeSite) return;
+      if (!activeSite) return;
       const { handleRef, onMoveRef } = hostRef.current;
       const nodeId = session.nodeId;
       const pending = handleRef.current?.moveNodeToSite(nodeId, activeSite);
@@ -142,6 +167,7 @@ export default function useNodeGhost(
           width: node.width ?? 0,
           height: node.height ?? 0,
         };
+      activeSiteKeyRef.current = null;
       const session: NodeDragSession = {
         nodeId,
         pointerId: event.pointerId,
@@ -154,8 +180,6 @@ export default function useNodeGhost(
         nodeWidth: size.width,
         nodeHeight: size.height,
         ghostSize: 0,
-        hitRadius: DEFAULT_SITE_SIZE / 2,
-        sites: [],
         bounds: null,
         autoPanFrame: null,
         autoPanLastTime: null,
@@ -165,17 +189,6 @@ export default function useNodeGhost(
         handleCancel: () => {},
         handleKeyDown: () => {},
         handleBlur: () => {},
-      };
-
-      const resolveSites = () => {
-        const resolved = hostRef.current.resolvedDropSitesRef.current;
-        if (!resolved) return [];
-        session.hitRadius = resolved.size / 2;
-        return filterSitesByNodeId(
-          hostRef.current.sitesRef.current,
-          nodeId,
-          hostRef.current.graphRef.current,
-        );
       };
 
       const resolveContentBounds = (): AutoPanBounds | null => {
@@ -209,6 +222,7 @@ export default function useNodeGhost(
         clientX: number,
         clientY: number,
         currentViewport: Viewport = hostRef.current.getViewport(),
+        eventTarget: EventTarget | null = null,
       ) => {
         const root = hostRef.current.rootRef.current;
         if (!root) return;
@@ -218,18 +232,9 @@ export default function useNodeGhost(
           x: (clientX - rect.left - currentViewport.x) / zoom,
           y: (clientY - rect.top - currentViewport.y) / zoom,
         };
-        let activeSite: Site | null = null;
-        let nearest = session.hitRadius * session.hitRadius;
-        for (const site of session.sites) {
-          const dx = site.point.x - point.x;
-          const dy = site.point.y - point.y;
-          const distance = dx * dx + dy * dy;
-          if (distance <= nearest) {
-            nearest = distance;
-            activeSite = site;
-          }
-        }
-        activeSiteRef.current = activeSite;
+        const activeKey =
+          siteKeyFromTarget(eventTarget, root) ?? siteKeyAtPoint(clientX, clientY, root);
+        activeSiteKeyRef.current = activeKey;
         dispatch({
           type: "setReactive",
           payload: {
@@ -241,7 +246,7 @@ export default function useNodeGhost(
             nodeGhostOriginHeight: session.nodeHeight,
             nodeGhostX: point.x,
             nodeGhostY: point.y,
-            nodeGhostActiveKey: activeSite?.key ?? null,
+            nodeGhostActiveKey: activeKey,
             nodeGhostRender: session.nodeGhost,
           },
         });
@@ -303,7 +308,7 @@ export default function useNodeGhost(
             return;
           }
           hostNowStep.setViewport(next);
-          // 视口平移后指针下的图坐标和落点命中都变了，用新视口重算幽灵位置与高亮
+          // 视口平移后指针下点位变化，用新视口重算幽灵位置与 DOM 命中高亮
           applyPointer(session.lastClientX, session.lastClientY, next);
         }
         session.autoPanFrame = requestAnimationFrame(stepAutoPan);
@@ -318,7 +323,6 @@ export default function useNodeGhost(
 
       const refreshDragContext = () => {
         if (!session.bounds) session.bounds = resolveContentBounds();
-        if (session.sites.length === 0) session.sites = resolveSites();
       };
 
       session.handleMove = (moveEvent: PointerEvent) => {
@@ -331,20 +335,12 @@ export default function useNodeGhost(
           if (dx * dx + dy * dy < NODE_DRAG_THRESHOLD * NODE_DRAG_THRESHOLD) return;
           session.active = true;
           session.bounds = resolveContentBounds();
-          session.sites = resolveSites();
-          const hostActive = hostRef.current;
-          const targetSiteSize = hostActive.resolvedDropSitesRef.current?.size ?? DEFAULT_SITE_SIZE;
-          session.ghostSize = resolveNodeGhostSize(
-            nodeGhostRef.current,
-            session.nodeWidth,
-            session.nodeHeight,
-            targetSiteSize,
-          );
+          session.ghostSize = resolveNodeGhostSize(nodeGhostRef.current);
           session.onActivate?.();
         }
-        // 布局或点位可能在拖拽开始后才就绪，后续移动时补算包围盒与可命中点位
+        // 布局可能在拖拽开始后才就绪，后续移动时补算包围盒
         refreshDragContext();
-        applyPointer(moveEvent.clientX, moveEvent.clientY);
+        applyPointer(moveEvent.clientX, moveEvent.clientY, undefined, moveEvent.target);
         scheduleAutoPan();
       };
       session.handleUp = (upEvent: PointerEvent) => {
@@ -376,7 +372,7 @@ export default function useNodeGhost(
       if (!session) return;
       dragSessionRef.current = null;
       cleanupSession(session);
-      activeSiteRef.current = null;
+      activeSiteKeyRef.current = null;
       dispatch({ type: "setReactive", payload: NODE_GHOST_RESET_REACTIVE });
     };
   }, [cleanupSession, dispatch]);

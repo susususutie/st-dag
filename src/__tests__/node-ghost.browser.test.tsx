@@ -69,7 +69,7 @@ describe("NodeGhost（真实浏览器）", () => {
     expect(ghost.style.getPropertyValue("--st-node-ghost-origin-height")).toBe("40px");
 
     const viewport = container.querySelector<HTMLElement>(".st__viewport")!;
-    const siteLayer = container.querySelector<HTMLElement>(".st__drag-sites-layer")!;
+    const siteLayer = container.querySelector<HTMLElement>(".st__sites-layer")!;
     expect(ghost.parentElement).toBe(viewport);
     expect(
       siteLayer.compareDocumentPosition(ghost) & globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
@@ -185,8 +185,8 @@ describe("NodeGhost（真实浏览器）", () => {
     fireEvent.keyDown(window, { key: "Escape" });
   });
 
-  it("默认尺寸取 min(节点短边, 点位尺寸)，全局 nodeGhost.size 可覆盖", async () => {
-    const renderWith = (props: { ghostSize?: number; size?: number }) =>
+  it("默认最终尺寸为 24，与节点和点位尺寸无关；全局 nodeGhost.size 可覆盖", async () => {
+    const renderWith = (props: { ghostSize?: number }) =>
       render(
         <StDag
           defaultNodes={nodes}
@@ -197,7 +197,6 @@ describe("NodeGhost（真实浏览器）", () => {
           width={800}
           height={400}
           nodeGhost={props.ghostSize === undefined ? undefined : { size: props.ghostSize }}
-          dropSites={props.size === undefined ? undefined : { size: props.size, enabled: true }}
         />,
       );
     const startAndRead = async (view: ReturnType<typeof render>) => {
@@ -229,30 +228,23 @@ describe("NodeGhost（真实浏览器）", () => {
       };
     };
 
-    // 节点短边 40，落点标记 30 => 30
-    const view30 = renderWith({ size: 30 });
-    const marker30 = await startAndRead(view30);
-    expect(marker30.ghost.style.getPropertyValue("--st-node-ghost-size")).toBe("30px");
+    // 节点短边 40，未配置 nodeGhost.size => 默认 24
+    const viewDefault = renderWith({});
+    const defaultGhost = await startAndRead(viewDefault);
+    expect(defaultGhost.ghost.style.getPropertyValue("--st-node-ghost-size")).toBe("24px");
     await waitFor(
       () => {
-        const rect = marker30.ghost.getBoundingClientRect();
-        expect(rect.width).toBeCloseTo(30 * marker30.zoom, 0);
-        expect(rect.height).toBeCloseTo(30 * marker30.zoom, 0);
+        const rect = defaultGhost.ghost.getBoundingClientRect();
+        expect(rect.width).toBeCloseTo(24 * defaultGhost.zoom, 0);
+        expect(rect.height).toBeCloseTo(24 * defaultGhost.zoom, 0);
       },
       { timeout: 2000 },
     );
     fireEvent.keyDown(window, { key: "Escape" });
-    view30.unmount();
-
-    // 节点短边 40，落点标记 60 => 取节点短边 40
-    const view60 = renderWith({ size: 60 });
-    const marker60 = await startAndRead(view60);
-    expect(marker60.ghost.style.getPropertyValue("--st-node-ghost-size")).toBe("40px");
-    fireEvent.keyDown(window, { key: "Escape" });
-    view60.unmount();
+    viewDefault.unmount();
 
     // 全局显式配置优先
-    const viewExplicit = renderWith({ ghostSize: 28, size: 24 });
+    const viewExplicit = renderWith({ ghostSize: 28 });
     const explicit = await startAndRead(viewExplicit);
     expect(explicit.ghost.style.getPropertyValue("--st-node-ghost-size")).toBe("28px");
     await waitFor(

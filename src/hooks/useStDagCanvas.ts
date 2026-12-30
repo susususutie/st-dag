@@ -4,7 +4,7 @@ import type { LayoutSnapshot, PositionedNode, Site } from "../types/canvas.ts";
 import type { Dimensions, LayoutResult, LayoutStatus } from "../types/layout.ts";
 import type { Graph, NodeStructure, Validation } from "../types/st.ts";
 import type { ActiveLayout, StDagAction, StDagState } from "../store/types.ts";
-import { resolveDropSitesOptions } from "../utils/drop-targets.ts";
+import { resolveSitesOptions } from "../utils/sites.ts";
 import { getInsertionSites } from "../utils/insertion-sites.ts";
 import { collectNodeStructures } from "../utils/node-structure.ts";
 import { resolveDimensions, sameDimensions } from "../utils/nodes.ts";
@@ -179,15 +179,14 @@ export default function useStDagCanvas({ state, dispatch }: UseStDagCanvasOption
     [data.graph, data.layout],
   );
 
-  const resolvedDropSites = useMemo(
-    () => resolveDropSitesOptions(data.dropSites),
-    [data.dropSites],
+  const resolvedSites = useMemo(
+    () => resolveSitesOptions(data.sitesOptions, data.movable),
+    [data.movable, data.sitesOptions],
   );
-  const resolvedDropSitesRef = useRef(resolvedDropSites);
-  resolvedDropSitesRef.current = resolvedDropSites;
 
   const sites = useMemo<Site[]>(() => {
-    if (!resolvedDropSites || !data.layout || data.layout.graph !== data.graph) return [];
+    if (!resolvedSites || resolvedSites.enable === false) return [];
+    if (!data.layout || data.layout.graph !== data.graph) return [];
     if (!data.layout.result.status.certified) return [];
     const snapshot: LayoutSnapshot = {
       graph: data.layout.graph,
@@ -195,12 +194,8 @@ export default function useStDagCanvas({ state, dispatch }: UseStDagCanvasOption
       dimensions: data.layout.dimensions,
       edgeRoutes: data.layout.result.routes,
     };
-    const raw = getInsertionSites(snapshot, {
-      size: resolvedDropSites.size,
-      branchSlots: resolvedDropSites.branchSlots,
-    });
-    return raw.filter((site) => resolvedDropSites.matches(site, "move"));
-  }, [data.graph, data.layout, resolvedDropSites]);
+    return getInsertionSites(snapshot, { branchSlots: resolvedSites.branchSlots });
+  }, [data.graph, data.layout, resolvedSites]);
   const sitesRef = useRef<Site[]>(sites);
   sitesRef.current = sites;
 
@@ -285,8 +280,7 @@ export default function useStDagCanvas({ state, dispatch }: UseStDagCanvasOption
     certifiedLayout,
     canvasSize,
     nodeStructures,
-    resolvedDropSites,
-    resolvedDropSitesRef,
+    resolvedSites,
     sites,
     sitesRef,
     nodesInitialized: dimensionsReady,

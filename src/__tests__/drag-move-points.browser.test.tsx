@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { StDag } from "../index";
-import type { DropSitesOptions, NodeDropTargetEnabled } from "../index";
+import type { PresetFilter, SitesOptions } from "../index";
 import { COMPLEX_GRAPH } from "../../playground/src/demos/shared";
 import "../styles/style.css";
 import { saveScreenshot, waitFitView } from "./_helper.ts";
@@ -73,9 +73,9 @@ const excludedByNode: Record<string, string[]> = {
   E: ["main:[4]->[5]", "main:[5]->Target", "side:[5]:start", "side:[5]:end"],
 };
 
-const enabledAll: NodeDropTargetEnabled = ["serial", "branch-edge", "branch-middle"];
+const enabledAll: PresetFilter[] = ["serial", "branch-edge", "branch-middle"];
 
-async function dragNodeTargets(nodeId: string, dropSites?: DropSitesOptions) {
+async function dragNodeTargets(nodeId: string, sites?: SitesOptions) {
   const view = render(
     <StDag
       fitView
@@ -84,7 +84,7 @@ async function dragNodeTargets(nodeId: string, dropSites?: DropSitesOptions) {
       defaultNodes={COMPLEX_GRAPH.nodes}
       defaultEdges={COMPLEX_GRAPH.edges}
       movable
-      {...(dropSites === undefined ? {} : { dropSites })}
+      {...(sites === undefined ? {} : { sites })}
     />,
   );
   try {
@@ -102,15 +102,11 @@ async function dragNodeTargets(nodeId: string, dropSites?: DropSitesOptions) {
     await expect
       .poll(() => view.container.querySelectorAll<HTMLElement>("[data-st-drop-target]").length)
       .toBeGreaterThan(0);
-    const size = view.container
-      .querySelector<HTMLElement>("[data-st-drag-sites]")
-      ?.style.getPropertyValue("--st-site-size");
     return Array.from(view.container.querySelectorAll<HTMLElement>("[data-st-drop-target]")).map(
       (el) => ({
         key: el.dataset.stDropTarget,
         left: Number.parseFloat(el.style.left),
         top: Number.parseFloat(el.style.top),
-        size,
       }),
     );
   } finally {
@@ -132,7 +128,7 @@ describe("drag move", () => {
           defaultNodes={COMPLEX_GRAPH.nodes}
           defaultEdges={COMPLEX_GRAPH.edges}
           movable
-          dropSites={{ enabled: enabledAll }}
+          sites={{ filter: enabledAll }}
         />,
       );
       await waitFor(() =>
@@ -165,12 +161,9 @@ describe("drag move", () => {
     },
   );
 
-  it("dropSites 缺省等同默认配置并包含分支内串行落点", async () => {
+  it("sites 缺省等同 node-move 默认配置并包含分支内串行落点", async () => {
     const defaultTargets = await dragNodeTargets("A");
-    const explicitTargets = await dragNodeTargets("A", {
-      enabled: ["serial"],
-      size: 24,
-    });
+    const explicitTargets = await dragNodeTargets("A", { filter: ["serial"] });
 
     expect(defaultTargets).toEqual(explicitTargets);
     expect(defaultTargets.some((target) => target.key?.startsWith("inner:"))).toBe(true);
@@ -179,10 +172,9 @@ describe("drag move", () => {
         (target) => !target.key?.startsWith("side:") && !target.key?.startsWith("between:"),
       ),
     ).toBe(true);
-    expect(defaultTargets.every((target) => target.size === "24px")).toBe(true);
   });
 
-  it("dropSites.styles 转换为 CSS 变量并作用于点位与辅助线默认/激活态", async () => {
+  it("sites.site/line 转换为 CSS 变量并作用于点位与辅助线默认/激活态", async () => {
     const { container } = render(
       <StDag
         fitView
@@ -191,21 +183,18 @@ describe("drag move", () => {
         defaultNodes={COMPLEX_GRAPH.nodes}
         defaultEdges={COMPLEX_GRAPH.edges}
         movable
-        dropSites={{
-          enabled: ["serial", "branch-edge"],
-          size: 28,
-          options: {
-            site: {
-              background: "#fff7ed",
-              color: "#ea580c",
-              active: { background: "#ea580c", color: "#fff" },
-            },
-            line: {
-              color: "#fb923c",
-              width: 2,
-              dash: "6 4",
-              active: { color: "#ea580c", width: 3, dash: "2 2" },
-            },
+        sites={{
+          filter: ["serial", "branch-edge"],
+          site: {
+            background: "#fff7ed",
+            color: "#ea580c",
+            active: { background: "#ea580c", color: "#fff" },
+          },
+          line: {
+            color: "#fb923c",
+            width: 2,
+            dash: "6 4",
+            active: { color: "#ea580c", width: 3, dash: "2 2" },
           },
         }}
       />,
@@ -233,8 +222,8 @@ describe("drag move", () => {
     const line = marker.parentElement?.querySelector(".st__site-line polyline") as SVGElement;
     const circle = marker.querySelector("circle") as SVGElement;
     const cross = marker.querySelector("path") as SVGElement;
-    expect(getComputedStyle(marker).width).toBe("28px");
-    expect(getComputedStyle(marker).height).toBe("28px");
+    expect(getComputedStyle(marker).width).toBe("24px");
+    expect(getComputedStyle(marker).height).toBe("24px");
     expect(getComputedStyle(circle).fill).toBe("rgb(255, 247, 237)");
     expect(getComputedStyle(circle).stroke).toBe("rgb(234, 88, 12)");
     expect(getComputedStyle(cross).stroke).toBe("rgb(234, 88, 12)");

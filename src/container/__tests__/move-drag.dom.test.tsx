@@ -66,11 +66,7 @@ function startNodeMove(nodeId: string, clientX = 10, clientY = 20) {
 function placePointerAtSite(key: string) {
   const target = document.querySelector<HTMLElement>(`[data-st-drop-target="${key}"]`);
   if (!target) throw new Error(`缺少落点 ${key}`);
-  fireEvent.pointerMove(window, {
-    pointerId: 1,
-    clientX: Number.parseFloat(target.style.left),
-    clientY: Number.parseFloat(target.style.top),
-  });
+  fireEvent.pointerMove(target, { pointerId: 1, clientX: 10, clientY: 20 });
 }
 
 describe("画布内置节点移动", () => {
@@ -165,7 +161,7 @@ describe("画布内置节点移动", () => {
     fireEvent.pointerUp(window, { pointerId: 1 });
     expect(onMove).not.toHaveBeenCalled();
   });
-  it("dropSites.renderSite 自定义整个点位，size 非法回退 24", async () => {
+  it("sites.renderSite 自定义整个点位，只接收 active", async () => {
     const { container } = render(
       <StDag
         defaultNodes={nodes}
@@ -176,11 +172,10 @@ describe("画布内置节点移动", () => {
         width={800}
         height={400}
         movable
-        dropSites={{
-          enabled: ["serial"],
-          size: 0,
+        sites={{
+          filter: ["serial"],
           renderSite: (site, state) => (
-            <span data-testid="custom-site" data-size={state.size} data-active={state.active}>
+            <span data-testid="custom-site" data-active={String(state.active)}>
               {site.key}
             </span>
           ),
@@ -192,17 +187,11 @@ describe("画布内置节点移动", () => {
     await waitFor(() =>
       expect(container.querySelector('[data-testid="custom-site"]')).toBeTruthy(),
     );
-    expect(container.querySelector(".st__drag-site")).toBeTruthy();
+    const box = container.querySelector<HTMLElement>(".st__site")!;
+    expect(box).toBeTruthy();
     const custom = container.querySelector<HTMLElement>('[data-testid="custom-site"]')!;
-    expect(custom.getAttribute("data-size")).toBe("24");
     expect(custom.getAttribute("data-active")).toBe("false");
-    const box = container.querySelector<HTMLElement>(".st__drag-site")!;
-    expect(box.style.getPropertyValue("--st-site-size")).toBe("24px");
-    fireEvent.pointerMove(window, {
-      pointerId: 1,
-      clientX: Number.parseFloat(box.style.left),
-      clientY: Number.parseFloat(box.style.top),
-    });
+    fireEvent.pointerMove(box, { pointerId: 1, clientX: 10, clientY: 20 });
     await waitFor(() =>
       expect(
         container.querySelector('[data-testid="custom-site"]')?.getAttribute("data-active"),
@@ -211,7 +200,7 @@ describe("画布内置节点移动", () => {
     fireEvent.keyDown(window, { key: "Escape" });
   });
 
-  it("dropSites=false 时不渲染点位", async () => {
+  it("sites=false 时不渲染点位", async () => {
     const { container } = render(
       <StDag
         defaultNodes={nodes}
@@ -222,7 +211,7 @@ describe("画布内置节点移动", () => {
         width={800}
         height={400}
         movable
-        dropSites={false}
+        sites={false}
       />,
     );
     await waitFor(() => expect(container.querySelector('[data-edge-id="b->t"]')).toBeTruthy());
@@ -231,6 +220,56 @@ describe("画布内置节点移动", () => {
     expect(container.querySelector("[data-st-drop-target]")).toBeNull();
     expect(container.querySelector("[data-st-drop-target]")).toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
+  });
+
+  it("提交前确认目标点位仍存在：激活点位被过滤隐藏后松手不提交", async () => {
+    const onMove = vi.fn();
+    const { container, rerender } = render(
+      <StDag
+        defaultNodes={nodes}
+        defaultEdges={edges}
+        nodeTypes={{ card: CardNode }}
+        layoutEngine={makeEngine()}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        movable
+        sites={{ filter: ["serial"] }}
+        onMove={onMove}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector('[data-edge-id="b->t"]')).toBeTruthy());
+    startNodeMove("a");
+    await waitFor(() => expect(container.querySelector("[data-st-drop-target]")).toBeTruthy());
+    const target = container.querySelector<HTMLElement>("[data-st-drop-target]")!;
+    const key = target.getAttribute("data-st-drop-target") ?? "";
+    placePointerAtSite(key);
+    await waitFor(() =>
+      expect(
+        container.querySelector<HTMLElement>(`[data-st-drop-target="${key}"]`)?.dataset.active,
+      ).toBe("true"),
+    );
+
+    rerender(
+      <StDag
+        defaultNodes={nodes}
+        defaultEdges={edges}
+        nodeTypes={{ card: CardNode }}
+        layoutEngine={makeEngine()}
+        planarity={alwaysPlanar}
+        width={800}
+        height={400}
+        movable
+        sites={{ filter: ["branch-edge"] }}
+        onMove={onMove}
+      />,
+    );
+    await waitFor(() =>
+      expect(container.querySelector(`[data-st-drop-target="${key}"]`)).toBeNull(),
+    );
+    fireEvent.pointerUp(window, { pointerId: 1 });
+    await waitFor(() => expect(container.querySelector("[data-st-node-ghost]")).toBeNull());
+    expect(onMove).not.toHaveBeenCalled();
   });
 
   it("nodeGhost=false 时关闭幽灵但保留拖拽与移动落点", async () => {

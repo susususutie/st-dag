@@ -348,7 +348,7 @@
 
 /* ---------- 内置点位、预览线 ---------- */
 
-.st__drag-sites-layer {
+.st__sites-layer {
   position: absolute;
   inset: 0;
   isolation: isolate;
@@ -386,25 +386,27 @@
   stroke-dasharray: var(--st-site-line-dasharray-active);
 }
 
-.st__drag-site {
+.st__site {
   position: absolute;
   z-index: 2;
-  box-sizing: border-box;
-  width: var(--st-site-size, 24px);
-  height: var(--st-site-size, 24px);
   transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+.st__site[data-mode="insert"] {
+  cursor: pointer;
+}
+.st__site[data-mode="move"] {
+  cursor: default;
+}
+.st__site[data-mode="move"] > * {
   pointer-events: none;
 }
 
 .st__site--default {
-  position: absolute;
-  z-index: 2;
   width: var(--st-site-size);
   height: var(--st-site-size);
   box-sizing: border-box;
   color: var(--st-site-color);
-  cursor: pointer;
-  transform: translate(-50%, -50%);
   transition: color 120ms ease;
 
   > svg {
@@ -428,16 +430,6 @@
     stroke-width: 2;
     stroke-linecap: round;
   }
-}
-.st__site--default[data-mode="insert"] {
-  cursor: copy;
-}
-.st__site--default[data-mode="move"] {
-  cursor: default;
-  pointer-events: none;
-}
-.st__site--default[data-mode="move"] > svg {
-  pointer-events: none;
 }
 .st__site--default[data-active="true"] {
   color: var(--st-site-color-active);
@@ -585,16 +577,6 @@
   border: 1px solid var(--st-minimap-viewport-stroke);
   background: var(--st-minimap-viewport-fill);
   pointer-events: none;
-}
-
-.st__minimap-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  color: var(--st-minimap-empty-color);
-  font-size: 12px;
 }
 
 /* NodeToolbar */
