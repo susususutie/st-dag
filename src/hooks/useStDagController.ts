@@ -54,6 +54,8 @@ export default function useStDagController(
     getViewport: viewport.getViewport,
     movable: data.movable,
     deletable: data.deletable,
+    onBeforeDelete: data.onBeforeDelete,
+    onDelete: data.onDelete,
     onGraphChange: data.onGraphChange,
     onLayoutStatus: data.onLayoutStatus,
   });

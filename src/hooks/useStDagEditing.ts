@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef } from "react";
 import type {
+  DeleteEvent,
   EditOutcome,
   EditResult,
   FitViewOptions,
@@ -66,6 +67,8 @@ export interface UseStDagEditingOptions {
   getViewport: () => Viewport;
   movable: StDagProps["movable"];
   deletable: StDagProps["deletable"];
+  onBeforeDelete?: StDagProps["onBeforeDelete"];
+  onDelete?: (event: DeleteEvent) => void;
   onGraphChange?: (graph: Graph) => void;
   onLayoutStatus?: (status: LayoutStatus) => void;
 }
@@ -96,10 +99,14 @@ export default function useStDagEditing({
   getViewport,
   movable,
   deletable,
+  onBeforeDelete,
+  onDelete,
   onGraphChange,
   onLayoutStatus,
 }: UseStDagEditingOptions) {
   const deletableRef = useLatestRef(deletable);
+  const onBeforeDeleteRef = useLatestRef(onBeforeDelete);
+  const onDeleteRef = useLatestRef(onDelete);
   const movableRef = useLatestRef(movable);
   const onLayoutStatusRef = useLatestRef(onLayoutStatus);
   const onGraphChangeRef = useLatestRef(onGraphChange);
@@ -439,12 +446,51 @@ export default function useStDagEditing({
         return performEdit(outcome, branchOrder);
       },
       deleteNodes: async (nodeIds) => {
-        if (nodeIds.length === 0) return { ok: true, graph: graphRef.current };
+        const requestedNodeIds = [...new Set(nodeIds)];
+        if (requestedNodeIds.length === 0) return { ok: true, graph: graphRef.current };
         const current = graphRef.current;
+        const structures = collectNodeStructures(current);
+        let finalIds = requestedNodeIds;
+        const beforeDelete = onBeforeDeleteRef.current;
+        if (beforeDelete) {
+          let resolved: readonly string[];
+          try {
+            resolved = await beforeDelete({
+              nodeIds: requestedNodeIds,
+              graph: current,
+              nodeStructures: structures,
+            });
+          } catch (error) {
+            return {
+              ok: false,
+              code: "delete-before-failed",
+              reason: error instanceof Error ? error.message : `删除前解析失败：${String(error)}`,
+            };
+          }
+          if (graphRef.current !== current) {
+            return {
+              ok: false,
+              code: "graph-changed",
+              reason: "图在删除前解析期间发生变化，删除已取消",
+            };
+          }
+          if (
+            !Array.isArray(resolved) ||
+            resolved.some((id) => typeof id !== "string" || id.length === 0)
+          ) {
+            return {
+              ok: false,
+              code: "delete-before-failed",
+              reason: "onBeforeDelete 必须返回非空字符串节点 id 数组",
+            };
+          }
+          finalIds = [...new Set(resolved)];
+          if (finalIds.length === 0) return { ok: true, graph: current };
+        }
+
         const deletableOption = deletableRef.current;
         const policy = typeof deletableOption === "function" ? deletableOption : undefined;
-        const structures = collectNodeStructures(current);
-        for (const id of new Set(nodeIds)) {
+        for (const id of finalIds) {
           const node = current.nodes.find((item) => item.id === id);
           if (!node) continue;
           const structure = structures.get(id) ?? createNodeStructureFallback(node);
@@ -463,13 +509,25 @@ export default function useStDagEditing({
             };
           }
         }
-        const result = await performEdit(deleteNodesEdit(current.nodes, current.edges, nodeIds));
+        const result = await performEdit(deleteNodesEdit(current.nodes, current.edges, finalIds));
         if (
           result.ok &&
           selectedIdRef.current !== null &&
-          nodeIds.includes(selectedIdRef.current)
+          finalIds.includes(selectedIdRef.current)
         ) {
           clearSelection();
+        }
+        if (result.ok) {
+          const nodes = finalIds
+            .map((id) => current.nodes.find((item) => item.id === id))
+            .filter((node): node is Graph["nodes"][number] => Boolean(node));
+          const remainingPairs = new Set(
+            result.graph.edges.map((edge) => `${edge.source}->${edge.target}`),
+          );
+          const edges = current.edges.filter(
+            (edge) => !remainingPairs.has(`${edge.source}->${edge.target}`),
+          );
+          onDeleteRef.current?.({ nodes, edges });
         }
         return result;
       },

@@ -34,6 +34,8 @@ export type StDagResolvedConfig = Pick<
   | "height"
   | "fitView"
   | "deletable"
+  | "onBeforeDelete"
+  | "onDelete"
   | "movable"
   | "moveSource"
   | "sitesOptions"
@@ -62,6 +64,8 @@ export const ST_DAG_CONFIG_KEYS: ReadonlyArray<keyof StDagResolvedConfig> = [
   "height",
   "fitView",
   "deletable",
+  "onBeforeDelete",
+  "onDelete",
   "movable",
   "moveSource",
   "sitesOptions",
@@ -95,6 +99,8 @@ export function resolveStDagConfig(props: StDagProps): StDagResolvedConfig {
         ? normalizeFitViewOptions(props.fitView)
         : (props.fitView ?? false),
     deletable: props.deletable ?? false,
+    onBeforeDelete: props.onBeforeDelete,
+    onDelete: props.onDelete,
     movable: props.movable ?? false,
     moveSource: props.moveSource ?? "node",
     sitesOptions: props.sites,

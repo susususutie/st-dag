@@ -26,7 +26,7 @@ export interface NodeProps<T = Record<string, unknown>> {
   moveSource: MoveSource;
   /** 当前节点在图结构中的位置信息，供业务判断删除/移动权限等策略 */
   structure: NodeStructure;
-  /** 删除当前节点，走画布编辑事务；失败时返回原因 */
+  /** 删除当前节点（经 onBeforeDelete 决策后原子删除）；失败时返回原因 */
   deleteNode: () => Promise<EditResult>;
 }
 
@@ -309,6 +309,10 @@ export interface StDagProps {
 
   /** 开启内置节点删除交互；true 使用默认规则，函数按节点/结构单独判定。默认 false */
   deletable?: boolean | ((node: Node, structure: NodeStructure) => boolean);
+  /** 删除前解析最终要删除的节点 id 集合；返回空数组取消删除 */
+  onBeforeDelete?: OnBeforeDelete;
+  /** 删除成功后的业务通知（仅成功且实际删除时触发） */
+  onDelete?: (event: DeleteEvent) => void;
 
   // 节点拖拽移动相关
   /** 开启节点移动交互；true 使用默认规则，函数按节点/结构单独判定。默认 false */
@@ -371,7 +375,8 @@ export type EditResultCode =
   | "planarity-unavailable"
   | "invalid-graph"
   | "layout-failed"
-  | "graph-changed";
+  | "graph-changed"
+  | "delete-before-failed";
 
 /** 画布编辑事务结果；失败时原图保持不变 */
 export type EditResult =
@@ -383,6 +388,27 @@ export type EditResult =
       validation?: Validation;
       layoutStatus?: LayoutStatus;
     };
+
+/** 删除前决策上下文：提供本次请求节点与当前完整图 */
+export interface BeforeDeleteParams {
+  /** 本次直接请求删除的节点 id（已去重） */
+  nodeIds: readonly string[];
+  /** 当前完整图数据：包含所有节点（含 node.data）与边 */
+  graph: Graph;
+  /** 当前图全部节点的结构信息 */
+  nodeStructures: ReadonlyMap<string, NodeStructure>;
+}
+
+/** 返回最终要删除的节点 id 集合；返回空数组取消删除 */
+export type OnBeforeDelete = (
+  params: BeforeDeleteParams,
+) => readonly string[] | Promise<readonly string[]>;
+
+/** 删除成功后的通知事件：被删除的节点与实际移除的边 */
+export interface DeleteEvent {
+  nodes: Node[];
+  edges: Edge[];
+}
 
 export interface StDagHandle {
   fitView: (options?: FitViewOptions) => void;

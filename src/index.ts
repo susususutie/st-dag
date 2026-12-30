@@ -16,6 +16,8 @@ export { default as useSelection } from "./hooks/useSelection.ts";
 export { default as useNodesInitialized } from "./hooks/useNodesInitialized.ts";
 export { default as useLayoutStatus } from "./hooks/useLayoutStatus.ts";
 export { default as useNodeDragHandle } from "./hooks/useNodeDragHandle.ts";
+export { default as useStDagState } from "./hooks/useStDagState.ts";
+export type { StDagSetGraph, StDagStateInitial, StDagStateResult } from "./hooks/useStDagState.ts";
 export type {
   NodeDragHandleAttributes,
   UseNodeDragHandleOptions,

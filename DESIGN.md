@@ -228,6 +228,7 @@
 - 是否允许删除由业务判读：`deletable` 为 `true` 时放行可交互中间节点；传入函数时由函数 `(node, structure) => boolean` 同时约束内置删除按钮与 `deleteNodes` 实例方法。库提供 `structure`（是否并行、分支数、分支序号/大小、是否源/目标、是否可交互等）事实，不内置业务策略；`getNodeStructure(graph, id)` 提供同源查询。
 - 通过统一编辑事务提交；删除选中节点时清空选择。
 - 外层 `deletable` 为 opt-in 的删除交互开关（boolean 或函数），经节点 props 下发为解析后的 boolean；自定义节点自行实现删除 DOM。
+- 业务级联删除/取消通过 `onBeforeDelete({ nodeIds, graph, nodeStructures })` 在删除前返回最终节点 id 数组（空数组取消删除），内置删除按钮 / 节点 `deleteNode()` / `deleteNodes()` 全部走同一入口；返回集合一次性进入 `deleteNodes` 事务，统一做结构重连、junction 清理/补位、合法性校验与布局认证，失败整批回滚。`onDelete({ nodes, edges })` 仅在删除成功且实际删除节点后触发，携带被删除节点快照与实际移除的边，仅作业务通知。受控模式通过 `useStDagState` 维护通用 `nodes/edges`（导出 `nodes/edges/setGraph/updateNode/removeNodes`），`setGraph` 直接作为 `onGraphChange` 接收完整图快照，并在内部校验图合法性、禁止删除/替换已有 source/target 结构节点；非受控模式直接提交内部图。回调抛错/返回非法值/异步期间图变化以 `delete-before-failed` / `graph-changed` 失败。
 
 ### 6.4 事务模型
 

@@ -216,54 +216,49 @@ interface NodeStructure {
 
 `deletable` 判定为 `false` 时，节点不显示内置删除按钮；`deleteNodes()` 遇到内置禁止或函数拒绝时返回 `undeletable-node`。结构信息会作为 `structure` prop 传给节点组件。
 
-`movable` 与 `deletable` 同构（`boolean | ((node, structure) => boolean)`），用于控制节点是否可移动；`source/target/junction` 与不可交互节点内置不可移动。`moveSource` 是 `StDag` 的全局配置（默认 `"node"`）：`"node"` 时由外层 `NodeWrapper` 承载整节点拖拽；`"handle"` 时整节点不作为拖拽源，由自定义节点渲染 `NodeDragHandle`。移动事务通过 `moveNodeToEdge` / `moveNodeAfterNode` / `moveNodeBeforeNode` 执行，候选图校验或布局失败时回滚。
+需要级联删除或删除前确认时传 `onBeforeDelete({ nodeIds, graph, nodeStructures })`：它在删除前基于当前完整图返回最终要删除的节点 id 数组（`nodeIds` 为本次直接请求删除的去重 id 集合），返回空数组表示取消删除；支持同步或返回 Promise。**内置删除按钮、自定义节点 `deleteNode()` 与 `deleteNodes()` 全部经过同一入口，返回的节点一次性原子删除、布局并提交**，不会逐个删除。最终集合统一校验 `deletable`/source/target 约束；回调抛错、返回非法值、异步期间图变化或校验/布局失败时整批回滚。`onDelete({ nodes, edges })` 仅在删除成功且实际删除节点后触发，回调参数是被删除的节点快照与实际移除的边，仅作业务通知，不负责状态更新；受控状态由 `onGraphChange` / `useStDagState` 同步。内部隐藏 junction 节点由删除事务自动清理或补位，不应由业务回调返回。
 
-### 节点删除
+**受控与非受控：**
 
-默认（非受控模式）下用 `defaultNodes` / `defaultEdges` 初始化，编辑后画布内部图状态自动更新：
-
-```tsx
-const ref = useRef<StDagHandle>(null);
-
-<StDag ref={ref} defaultNodes={nodes} defaultEdges={edges} deletable fitView />;
-
-const result = await ref.current?.deleteNodes(["a", "b"]);
-if (!result?.ok) {
-  console.error(result?.code, result?.reason);
-}
-```
-
-受控模式（传入 `nodes` / `edges`）下需在 `onGraphChange` 同步图状态。
-
-需要内置删除按钮时开启 `deletable`；自定义节点从 props 读取 `deletable`、`structure` 与 `deleteNode()` 自行渲染入口（按钮需阻止事件冒泡，避免触发节点选中）：
+- **非受控模式**（`defaultNodes` / `defaultEdges`）：编辑事务直接提交到画布内部图，不需要外部状态。
+- **受控模式**（传入 `nodes` / `edges`）：使用 `useStDagState` 维护完整图快照，其 `setGraph` 可直接传给 `StDag.onGraphChange`，也支持外部主动传入完整图或函数式更新；`setGraph` 内部会做图合法性校验并拒绝删除/替换已有 source/target 结构节点，非法更新不会写入状态。所有成功编辑（新增、移动、删除、级联删除）由 StDag 完成校验与布局后通过 `onGraphChange(nextGraph)` 一次性同步。
 
 ```tsx
-function CardNode({ id, data, deletable, structure, deleteNode }: NodeProps) {
+import { StDag, useStDagState } from "st-dag";
+
+function ControlledDag() {
+  const { nodes, edges, setGraph } = useStDagState({
+    nodes: initialNodes,
+    edges: initialEdges,
+  });
+
   return (
-    <div>
-      {String(data.label ?? id)}
-      {structure.parallel && <small>{structure.branchCount} 条并行分支</small>}
-      {deletable && (
-        <button
-          type="button"
-          onPointerDown={(event) => event.stopPropagation()}
-          onKeyDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.stopPropagation();
-            void deleteNode();
-          }}
-        >
-          删除
-        </button>
-      )}
-    </div>
+    <StDag
+      nodes={nodes}
+      edges={edges}
+      onGraphChange={setGraph}
+      deletable
+      onBeforeDelete={onBeforeDelete}
+    />
   );
 }
-
-<StDag defaultNodes={nodes} defaultEdges={edges} nodeTypes={{ card: CardNode }} deletable />;
 ```
 
-playground 的「节点删除」示例演示了非受控模式下的内置节点删除、单节点并行分支合并与批量删除；`source/target` 由画布内置禁止删除。
+`setGraph(update)`：`update` 可以是完整 `Graph` 或 `(previous) => next`；传给 `StDag.onGraphChange` 时接收编辑事务提交的完整图。校验失败会抛出错误且保持原状态；相同 `nodes`/`edges` 引用的更新会被忽略。
+
+常见简单变更可直接使用 hook 提供的辅助方法，内部复用 `setGraph` 的校验：
+
+- `updateNode(nodeId, patchOrUpdater)`：更新单个节点的非 `id` 字段（如 `data`/`type`），保持边与结构不变；不存在或试图修改 `id` 会抛错；
+- `removeNodes(nodeIds)`：按 st-dag 删除语义重连剩余图（折叠串行链、收缩并行分支、必要时补 junction），删除 source/target 或不可删节点会抛错且不改状态。
+
+```tsx
+const { nodes, edges, setGraph, updateNode, removeNodes } = useStDagState(initialGraph);
+
+updateNode("a", { data: { label: "新名称" } });
+removeNodes(["b"]);
+```
+
+hook 返回值：`{ nodes, edges, setGraph, updateNode, removeNodes }`。
 
 ### 节点拖拽与移动点位
 
@@ -520,17 +515,17 @@ function Inspector() {
 <StDag defaultNodes={graph.nodes} defaultEdges={graph.edges} />
 ```
 
-受控使用时，通过 `onGraphChange` 同步状态并将 `nodes/edges` 作为受控 props 传入。
+受控使用时，通过 `useStDagState` 维护通用 `nodes/edges`，并将 `setGraph` 作为 `onGraphChange` 传入；`setGraph` 会在内部校验图合法性并禁止删除/替换 source/target 结构节点。
 
 ```tsx
-import { useState } from "react";
-import { StDag, type Graph } from "st-dag";
-
-const initialGraph: Graph = { nodes: initialNodes, edges: initialEdges };
+import { StDag, useStDagState } from "st-dag";
 
 function App() {
-  const [graph, setGraph] = useState(initialGraph);
-  return <StDag nodes={graph.nodes} edges={graph.edges} onGraphChange={setGraph} />;
+  const { nodes, edges, setGraph } = useStDagState({
+    nodes: initialNodes,
+    edges: initialEdges,
+  });
+  return <StDag nodes={nodes} edges={edges} onGraphChange={setGraph} />;
 }
 ```
 
@@ -633,13 +628,13 @@ const edges = [
 ## 公共导出
 
 - 组件：`StDag`（默认导出与命名导出同名）、`StDagProvider`、`NodeDragHandle`
-- 拖拽：`useNodeDragHandle`、`StDag.sites` / `nodeGhost` / `autoPanOnNodeMove` / `autoPanSpeed` / `onMove`、`useStDag().moveNodeToSite` / `insertNodeAtSite`
+- 拖拽与受控状态：`useNodeDragHandle`、`useStDagState`、`StDag.sites` / `nodeGhost` / `autoPanOnNodeMove` / `autoPanSpeed` / `onMove`、`useStDag().moveNodeToSite` / `insertNodeAtSite`
 - Hooks：`useStDag`、`useNodes`、`useNode`、`useEdges`、`useEdge`、`useViewport`、`useSelection`、`useNodesInitialized`、`useLayoutStatus`
 - 辅助函数：`getNodesBounds`（自定义 Portal 内容计算节点整体包围盒）
 - 附加组件：`Controls`、`ControlButton`、`Background`、`MiniMap`、`NodeToolbar`、`useStDagContext`
 - 画布层：`OverlayPortal`、`ViewportPortal`
 - 编辑、布局、校验与 DOM 几何纯函数属于内部实现，不对外导出；通过 `StDag` 实例方法与 hooks 使用
-- 类型：保留 `StDag` 前缀的只有组件/实例绑定名称（`StDagProps`、`StDagHandle`、`StDagProviderProps`、`StDagContextValue`、`StDagSnapshot`）。领域类型不带前缀：`Node`、`Edge`、`Graph`、`Viewport`、`Direction`、`Dimensions`、`NodeProps`、`NodeTypes`、`PositionedNode`、`NodeStructure`、`NodeDragHandleProps`、`MoveSource`、`EdgeStates`、`Site`、`SiteOptions`、`SitesInput`、`DropEndpoint`、`MainDropSite`、`BranchDropSite`、`PresetFilter`、`SitesEnable`、`SitesFilter`、`SitesFilterContext`、`SitesOptions`、`ResolvedSites`、`MoveEvent`、`BuildInSiteRendererStyle`、`DropSiteLineStyle`、`DropSiteLineActiveStyle`、`SiteRenderState`、`NodeGhostRender`、`NodeGhostRenderProps`、`NodeGhostOptions`、`StartNodeMoveOptions`、`Padding`、`FitViewOptions`、`PanelPosition`、`LayoutSnapshot`、`CrossAlign`、`MainAlign`、`BranchOrder`、`LayoutOptions`、`LayoutInput`、`LayoutResult`、`LayoutStatus`、`LayoutPorts`、`LayoutEngine`、`SyncLayoutEngine`、`Validation`、`ValidationOptions`、`EditResult`、`EditResultCode`、`EditOutcome`、`EditSuccess`、`EditFailure`、`EditFailureCode` 等
+- 类型：保留 `StDag` 前缀的只有组件/实例绑定名称（`StDagProps`、`StDagHandle`、`StDagProviderProps`、`StDagContextValue`、`StDagSnapshot`）。领域类型不带前缀：`Node`、`Edge`、`Graph`、`Viewport`、`Direction`、`Dimensions`、`NodeProps`、`NodeTypes`、`PositionedNode`、`NodeStructure`、`NodeDragHandleProps`、`MoveSource`、`EdgeStates`、`Site`、`SiteOptions`、`SitesInput`、`DropEndpoint`、`MainDropSite`、`BranchDropSite`、`PresetFilter`、`SitesEnable`、`SitesFilter`、`SitesFilterContext`、`SitesOptions`、`ResolvedSites`、`BeforeDeleteParams`、`OnBeforeDelete`、`DeleteEvent`、`StDagStateInitial`、`StDagStateResult`、`StDagSetGraph`、`StDagNodeUpdate`、`MoveEvent`、`BuildInSiteRendererStyle`、`DropSiteLineStyle`、`DropSiteLineActiveStyle`、`SiteRenderState`、`NodeGhostRender`、`NodeGhostRenderProps`、`NodeGhostOptions`、`StartNodeMoveOptions`、`Padding`、`FitViewOptions`、`PanelPosition`、`LayoutSnapshot`、`CrossAlign`、`MainAlign`、`BranchOrder`、`LayoutOptions`、`LayoutInput`、`LayoutResult`、`LayoutStatus`、`LayoutPorts`、`LayoutEngine`、`SyncLayoutEngine`、`Validation`、`ValidationOptions`、`EditResult`、`EditResultCode`、`EditOutcome`、`EditSuccess`、`EditFailure`、`EditFailureCode` 等
 
 ## 0.x 命名迁移
 

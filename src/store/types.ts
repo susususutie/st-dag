@@ -1,4 +1,5 @@
 import type {
+  DeleteEvent,
   EdgeStates,
   FitViewOptions,
   LayoutSnapshot,
@@ -6,6 +7,7 @@ import type {
   NodeGhostOptions,
   NodeGhostRender,
   NodeTypes,
+  OnBeforeDelete,
   PositionedNode,
   ResolvedSites,
   Site,
@@ -129,6 +131,8 @@ export interface StDagData {
   height?: number;
   fitView: boolean | FitViewOptions;
   deletable: boolean | ((node: Node, structure: NodeStructure) => boolean);
+  onBeforeDelete?: OnBeforeDelete;
+  onDelete?: (event: DeleteEvent) => void;
   movable: boolean | ((node: Node, structure: NodeStructure) => boolean);
   moveSource: MoveSource;
   sitesOptions?: false | SitesOptions;
