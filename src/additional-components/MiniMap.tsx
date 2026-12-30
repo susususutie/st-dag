@@ -321,11 +321,7 @@ export default function MiniMap({
             }}
           />
         </div>
-      ) : (
-        <div className="st__minimap-empty" data-testid="st-minimap-empty">
-          暂无布局
-        </div>
-      )}
+      ) : null}
     </div>
   );
 }

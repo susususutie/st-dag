@@ -175,11 +175,12 @@ describe("MiniMap", () => {
     expect(minimap?.style.top).toBe("48px");
   });
 
-  it("空布局显示空状态", () => {
+  it("空布局不渲染场景与空状态提示", () => {
     const { container } = render(withContext(makeContextValue(), <MiniMap />));
 
-    expect(screen.getByTestId("st-minimap-empty").textContent).toContain("暂无布局");
+    expect(container.querySelector(".st__minimap-scene")).toBeNull();
     expect(container.querySelector(".st__minimap-node")).toBeNull();
+    expect(screen.queryByTestId("st-minimap-empty")).toBeNull();
     expect(screen.queryByTestId("st-minimap-viewport")).toBeNull();
   });
 
