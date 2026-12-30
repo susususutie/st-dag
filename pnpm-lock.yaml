@@ -252,6 +252,9 @@ importers:
       '@vitest/browser-playwright':
         specifier: ^5.1.2
         version: 5.1.2(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))(playwright@1.66.1)(vitest@5.1.2)
+      '@zumer/snapdom':
+        specifier: ^3.11.1
+        version: 3.11.1
       bumpp:
         specifier: ^12.3.0
         version: 12.3.0
@@ -279,6 +282,9 @@ importers:
 
   playground:
     dependencies:
+      '@zumer/snapdom':
+        specifier: ^3.11.1
+        version: 3.11.1
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -1098,6 +1104,9 @@ packages:
     resolution: {integrity: sha512-jdpqcFEhvwdUEdHxxN80wBLjKpYDtIs3RzFb9vwOeLImKpGKrEvvDIybiziTtVXqFmccmIwVjz0hoM+mQiY2ng==}
     cpu: [x64]
     os: [win32]
+
+  '@zumer/snapdom@3.11.1':
+    resolution: {integrity: sha512-/IcJZ8kaY7cxIz9rUZJY8owekn5I9RE/Dmq7qKMUfG9sNovKIwkNPLb+mGIJE40LXwJnEPCibOExya6HJMAPWQ==}
 
   ansi-regex@5.0.1:
     resolution: {integrity: sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==}
@@ -2058,6 +2067,8 @@ snapshots:
 
   '@yuku-toolchain/win32-x64@0.30.1':
     optional: true
+
+  '@zumer/snapdom@3.11.1': {}
 
   ansi-regex@5.0.1: {}
 

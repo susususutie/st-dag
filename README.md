@@ -459,6 +459,108 @@ function ZoomHud() {
 
 覆盖层默认位于视口层之上，内容无需再设置 `z-index`；可交互内容要阻止 `pointerdown` / `click` / `wheel` 冒泡，否则会触发画布平移、清空选中或缩放。只读的图例、提示条设置 `pointer-events: none`，避免挡住画布拖拽。
 
+## 导出图片（snapdom 示例）
+
+st-dag 不内置截图 API；需要导出时，用 `@zumer/snapdom`（或 `html-to-image` 等 DOM 截图库）截取一个**按内容尺寸离屏渲染的导出画布**，不要截当前画布：
+
+- 当前画布的视口层带 `translate/scale` 且被容器裁剪，直接截图的结果会随当前平移、缩放和容器尺寸变化。
+- 导出画布尺寸 = 内容包围盒 + 四边 `padding`，`fitView` 用 `{ padding, minZoom: 1, maxZoom: 1 }` 固定 1:1，输出与视口状态无关。
+- 导出画布不渲染 `Background`、`Controls`、`MiniMap`、点位等交互 UI；背景色直接传给 snapdom 的 `backgroundColor`（纯色填充，不是 `Background` 点阵/网格）。
+- 等布局 `certified`、节点测量完成、`document.fonts.ready` 后再截取；导出画布挂在 `position: fixed; left: -100000px` 一类可测量但不可见的位置，不要用 `display: none`。
+- `getNodesBounds` 只接受有正尺寸的节点；图中含 0×0 junction 等隐藏节点时，先过滤再计算包围盒。
+- `ViewportPortal` 内容（如业务分组框）只有渲染进导出画布才会进图；渲染了就要把其超出节点包围盒的范围并入画布尺寸，并给 `fitView.padding` 对应方向补上外扩量，否则贴边会被裁。是否包含由业务在导出画布内条件渲染决定。
+- 如果主画布外层包了业务自己的 `StDagProvider`，导出画布需另起一层独立 `StDagProvider` 或放在该 Provider 外，否则会复用主画布状态。
+- `@zumer/snapdom` 需要业务自行安装，只在导出时按需加载。
+
+```tsx
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  StDag,
+  getNodesBounds,
+  useLayoutStatus,
+  useNodesInitialized,
+  type StDagHandle,
+} from "st-dag";
+import "st-dag/style.css";
+
+const EXPORT_ID = "st-dag-export";
+const PADDING = 32;
+const BACKGROUND = "#ffffff";
+
+/** 导出画布尺寸就绪后，等布局认证、节点测量与字体就绪再截取 */
+function ExportReady({ onReady }: { onReady: () => void }) {
+  const certified = Boolean(useLayoutStatus()?.certified);
+  const initialized = useNodesInitialized();
+  useEffect(() => {
+    if (!certified || !initialized) return;
+    let cancelled = false;
+    void (async () => {
+      await document.fonts.ready;
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      if (cancelled) return;
+      const element = document.getElementById(EXPORT_ID);
+      if (!element) return;
+      const { snapdom } = await import("@zumer/snapdom");
+      // dpr: 1 保证输出像素 = CSS 尺寸；需要高清图时调大 scale/dpr
+      const shot = await snapdom(element, { backgroundColor: BACKGROUND, dpr: 1 });
+      await shot.download({ format: "png", filename: "st-dag" });
+      onReady();
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [certified, initialized, onReady]);
+  return null;
+}
+
+export default function ExportableDag({ nodes, edges }) {
+  const ref = useRef<StDagHandle>(null);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+
+  const startExport = () => {
+    // 过滤 0×0 隐藏节点（junction 等），否则 getNodesBounds 返回 null
+    const measured = (ref.current?.getNodes() ?? []).filter((node) => {
+      const width = node.measured?.width ?? node.width;
+      const height = node.measured?.height ?? node.height;
+      return typeof width === "number" && width > 0 && typeof height === "number" && height > 0;
+    });
+    const bounds = getNodesBounds(measured);
+    if (!bounds) return;
+    setSize({
+      width: Math.ceil(bounds.width + PADDING * 2),
+      height: Math.ceil(bounds.height + PADDING * 2),
+    });
+  };
+
+  const finishExport = useCallback(() => setSize(null), []);
+
+  return (
+    <>
+      <button type="button" onClick={startExport}>
+        导出 PNG
+      </button>
+      <StDag ref={ref} nodes={nodes} edges={edges} fitView />
+      {size && (
+        <div style={{ position: "fixed", left: -100000, top: 0 }} aria-hidden>
+          <StDag
+            id={EXPORT_ID}
+            nodes={nodes}
+            edges={edges}
+            width={size.width}
+            height={size.height}
+            fitView={{ padding: PADDING, minZoom: 1, maxZoom: 1 }}
+          >
+            <ExportReady onReady={finishExport} />
+          </StDag>
+        </div>
+      )}
+    </>
+  );
+}
+```
+
+需要上传 Blob 时改用 `const blob = await shot.toBlob({ format: "png", scale: 1, dpr: 1 })`。含配置面板（padding、背景色）与可选 `ViewportPortal` 组框的完整示例见 `playground/src/demos/ExportImageDemo.tsx`。
+
 ## Provider 与 hooks
 
 `StDag` 可以独立使用，也可以放在 `StDagProvider` 内；兄弟组件或 `children` 中可通过 hooks 读取画布状态和实例方法。

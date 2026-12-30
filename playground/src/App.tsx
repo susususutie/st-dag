@@ -18,6 +18,7 @@ import NodeToolbarDemo from "./demos/NodeToolbarDemo.tsx";
 import ViewportPortalDemo from "./demos/ViewportPortalDemo.tsx";
 import OverlayPortalDemo from "./demos/OverlayPortalDemo.tsx";
 import OrchestrationDemo from "./demos/OrchestrationDemo.tsx";
+import ExportImageDemo from "./demos/ExportImageDemo.tsx";
 
 interface Scene {
   key: string;
@@ -76,6 +77,10 @@ const SCENES: Array<{ group: string; items: Scene[] }> = [
   {
     group: "应用示例",
     items: [{ key: "orchestration", label: "编排流程", render: <OrchestrationDemo /> }],
+  },
+  {
+    group: "扩展",
+    items: [{ key: "export-image", label: "导出图片（snapdom）", render: <ExportImageDemo /> }],
   },
 ];
 

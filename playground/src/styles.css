@@ -476,3 +476,44 @@ body {
   font-size: 10px;
   color: #999;
 }
+
+/* ========== 导出图片示例（ExportImageDemo） ========== */
+.demo-export-layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.demo-export-main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.demo-export-main > .st-dag {
+  position: absolute;
+  inset: 0;
+}
+.demo-export-preview {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  width: 360px;
+  padding: 12px;
+  overflow: auto;
+  border-left: 1px solid #ddd;
+  color: #555;
+  font-size: 12px;
+}
+.demo-export-preview img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid #ddd;
+  background: #fff;
+}
+.demo-export-offscreen {
+  position: fixed;
+  top: 0;
+  left: -100000px;
+  pointer-events: none;
+}
