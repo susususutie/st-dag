@@ -55,11 +55,12 @@ function resolvedSize(node: Pick<PositionedNode, "width" | "height" | "measured"
   const width = node.measured?.width ?? node.width;
   const height = node.measured?.height ?? node.height;
   if (typeof width !== "number" || typeof height !== "number") return null;
-  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
+  // 与 configuredDimensions 一致：尺寸是否已知看定义而非正数，0×0（如隐藏 junction）合法
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width < 0 || height < 0) return null;
   return { width, height };
 }
 
-/** 计算一组已定位节点的包围盒；尺寸取 measured 优先，其次节点配置的 width/height */
+/** 计算一组已定位节点的包围盒；尺寸取 measured 优先，其次节点配置的 width/height；0×0 按点参与计算，尺寸缺失或非法返回 null */
 export function getNodesBounds(
   nodes: readonly Pick<PositionedNode, "position" | "width" | "height" | "measured">[],
 ): NodesBounds | null {
